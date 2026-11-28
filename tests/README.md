@@ -28,8 +28,8 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 | `miracast/` | Wi-Fi Display logic, profiles, link-daemon helpers; shell end-to-end runs against mock wpa_supplicant / sink / portal | dbus-daemon, dbus-fast for the daemon and portal runs |
 | `settings/` | `coel-settings` and `settings.toml` | python (tomllib) |
 | `hyprland/` | workspace grid logic and the settings.lua TOML parser, under Lua 5.5 | lua |
-| `quickshell/` | the overview's layout logic, under Node | node |
-| `nixos/` | the session hub / VT guard as a NixOS VM test (slow) | nix |
+| `quickshell/` | the overview's and the desktop's layout logic and the fingerprint tool parsing, under Node | node |
+| `nixos/` | NixOS VM tests (slow): the session hub / VT guard, and the boot splash -> login screen handoff | nix |
 | `hyprland-swipe/` | synthetic trackpad swipes for a nested Hyprland | — |
 | `coeltest/` | the runner itself, plus its own `meta` suite | — |
 
@@ -70,5 +70,5 @@ How each kind of test returns data (this is what "not a CLI" means here):
 3. `python3 tests/run.py --check` (and the `meta` suite) fail until every test-looking file is registered.
 4. For a flake check, add a line to `checks` in `flake.nix` (`name = suite "<id>" [ tools ];`).
 
-`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, settings, gcast-castv2/
+`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, settings, gcast-castv2/
 discover/hls, miracast-wfd/profiles/linkd, test-runner); the ones that need a private D-Bus, gstreamer or a VM run through the runner.

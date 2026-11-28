@@ -26,6 +26,21 @@ Rules:
   LC_ALL=C grep -c -P '\xee[\x80-\xbf][\x80-\xbf]|\xef[\x80-\xa3][\x80-\xbf]|\xf3[\xb0-\xbf][\x80-\xbf][\x80-\xbf]' <file>
   ```
 
+## Tests go in `tests/` and into the flake's checks.
+
+Any test written for this system must be kept, not left in a scratch or temp
+location:
+
+1. Put it under `tests/<component>/`.
+2. Register it as a `Suite(...)` in `tests/coeltest/registry.py` (the `meta`
+   suite fails on unregistered test files).
+3. Add it to `checks` in `flake.nix` (`name = suite "<id>" [ tools ];`) and run
+   `nix build .#checks.x86_64-linux.<name>` to see it pass.
+
+If it can't run in the build sandbox (needs a VM, a private D-Bus, gstreamer or
+a person), steps 1 and 2 still apply; say so to the user and list it with the
+others in `tests/README.md`. How to write each kind of test is in that file.
+
 ## Keep documentation small. Docs are reference, not a changelog.
 
 Earlier sessions turned several docs into session-by-session changelogs

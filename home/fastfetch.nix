@@ -1,15 +1,20 @@
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 let
   # Nix string literals have no escape for arbitrary byte values, so the
   # ANSI escape byte used by the box-drawing/color-swatch entries below is
   # generated at build time via a trivial derivation instead of being
   # pasted directly into this file as an invisible control character.
-  esc = builtins.readFile (
-    pkgs.runCommand "fastfetch-esc-byte" { } ''printf '\033' > $out''
-  );
+  esc = builtins.readFile (pkgs.runCommand "fastfetch-esc-byte" { } ''printf '\033' > $out'');
 
   logoPath = "${config.xdg.configHome}/fastfetch/ascii-logo.txt";
+  # Icons by codepoint (home/icons.nix), so a rewrite can't silently drop them.
+  icons = import ./icons.nix { inherit lib; };
 in
 {
   # Omarchy-specific `omarchy-*` helper commands swapped for NixOS/flake
@@ -35,22 +40,22 @@ in
         "break"
         {
           type = "custom";
-          format = "${esc}[90m┌────────────────────Hardware───────────────────┐";
+          format = "${esc}[90m┌──────────────────────Hardware──────────────────────┐";
         }
         {
           type = "host";
-          key = " PC ";
+          key = "${icons.ff-host} PC ";
           keyColor = "#ff99da";
         }
         {
           type = "cpu";
-          key = "│ ├ ";
+          key = "│ ├${icons.ff-cpu} ";
           showPeCoreCount = true;
           keyColor = "#ff99da";
         }
         {
           type = "gpu";
-          key = "│ ├ ";
+          key = "│ ├${icons.ff-gpu} ";
           detectionMethod = "pci";
           keyColor = "#ff99da";
         }
@@ -66,7 +71,7 @@ in
         }
         {
           type = "memory";
-          key = "│ ├ ";
+          key = "│ ├${icons.ff-memory} ";
           keyColor = "#ff99da";
         }
         {
@@ -91,34 +96,34 @@ in
         }
         {
           type = "command";
-          key = "│ ├󰘬";
+          key = "│ ├󰘬 ";
           keyColor = "#7acdcd";
           text = "git -C \"$HOME/.nixos\" rev-parse --abbrev-ref HEAD";
         }
         {
           type = "command";
-          key = "│ ├󰔫";
+          key = "│ ├󰔫 ";
           keyColor = "#7acdcd";
           text = ''grep -A15 "\"nixpkgs\": {" "$HOME/.nixos/flake.lock" | grep -m1 '"ref"' | sed -E 's/.*"ref": *"([^"]+)".*/\1/' '';
         }
         {
           type = "kernel";
-          key = "│ ├ ";
+          key = "│ ├${icons.ff-kernel} ";
           keyColor = "#7acdcd";
         }
         {
           type = "wm";
-          key = "│ ├ ";
+          key = "│ ├${icons.ff-wm} ";
           keyColor = "#7acdcd";
         }
         {
           type = "de";
-          key = " DE";
+          key = "${icons.ff-de} DE";
           keyColor = "#7acdcd";
         }
         {
           type = "terminal";
-          key = "│ ├ ";
+          key = "│ ├${icons.ff-terminal} ";
           keyColor = "#7acdcd";
         }
         {
@@ -139,7 +144,7 @@ in
         }
         {
           type = "terminalfont";
-          key = "└ └ ";
+          key = "└ └${icons.ff-font} ";
           keyColor = "#7acdcd";
         }
         {
@@ -151,11 +156,12 @@ in
           type = "custom";
           format = "${esc}[90m┌────────────────Age / Uptime / Update───────────────┐";
         }
+        # Age from /nix (created at install): / is a tmpfs, new on every boot.
         {
           type = "command";
           key = "󱦟 OS Age ";
           keyColor = "#ff99da";
-          text = "echo $(( ($(date +%s) - $(stat -c %W /)) / 86400 )) days";
+          text = "echo $(( ($(date +%s) - $(stat -c %W /nix)) / 86400 )) days";
         }
         {
           type = "uptime";
@@ -164,7 +170,7 @@ in
         }
         {
           type = "command";
-          key = " Update ";
+          key = "${icons.ff-update} Update ";
           keyColor = "#ff99da";
           text = "stat -c %y /run/current-system | cut -d' ' -f1";
         }

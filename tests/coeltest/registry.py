@@ -100,7 +100,10 @@ SUITES = [
     Suite("desk-layout", "Quickshell: desktop card layout (recipes, pins, mode pins) (Node)", "quickshell", "node",
           "quickshell/desk-layout.test.js", cmds=("node",), nix=("nodejs",)),
 
-    Suite("session-hub", "Session hub / VT guard / greetd (NixOS VM test, minutes)", "nixos", "nixos", "nixos/session-hub-test.nix",
+    Suite("fingerprint", "Quickshell: fprintd output parsing for the enrollment modal (Node)", "quickshell", "node",
+          "quickshell/fingerprint.test.js", cmds=("node",), nix=("nodejs",)),
+
+    Suite("session-hub","Session hub / VT guard / greetd (NixOS VM test, minutes)", "nixos", "nixos", "nixos/session-hub-test.nix",
           ("slow",), cmds=("nix",), timeout=1800,
           command=("nix", "build", "--impure", "--no-link", "--print-out-paths", "--expr",
                    'let f = builtins.getFlake "path:{repo}"; pkgs = import f.inputs.nixpkgs { system = "x86_64-linux"; }; '

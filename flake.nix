@@ -73,6 +73,8 @@
           hyprland-grid = suite "hyprland-grid" [ checkPkgs.lua5_5 ];
           hyprland-settings = suite "hyprland-settings" [ checkPkgs.lua5_5 ];
           overview-layout = suite "overview-layout" [ checkPkgs.nodejs ];
+          desk-layout = suite "desk-layout" [ checkPkgs.nodejs ];
+          fingerprint = suite "fingerprint" [ checkPkgs.nodejs ];
           settings = suite "settings" [ ];
           gcast-castv2 = suite "gcast-castv2" [ checkPkgs.openssl ];
           gcast-discover = suite "gcast-discover" [ ];

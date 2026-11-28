@@ -80,6 +80,7 @@ Item {
   // here rather than bubbled up through Launcher.qml's Scope, since nothing
   // else needs to react to it opening/closing.
   SshKeygenModal { id: sshKeygenModal; existingAliases: ssh.hosts.map(h => h.name) }
+  FingerprintModal { id: fingerprintModal }
 
   onPanelOpenChanged: if (panelOpen) {
     query = "";
@@ -99,6 +100,7 @@ Item {
     ssh.refresh();
     clipboard.refresh();
     if (emoji.entries.length === 0) emoji.refresh();
+    fingerprintModal.refresh();
   }
 
   // ----- category/item data -----
@@ -142,7 +144,7 @@ Item {
         }))) },
       { id: "ssh", label: "ssh", icon: "hard-drives", items: ssh.categoryItems().map(h => Object.assign({}, h, { groupLabel: "hosts" })).concat([
         { id: "sshKeygen", label: "New SSH key", sub: "generate · ssh-keygen", icon: "key", right: "", groupLabel: "tools" },
-        { label: "Edit SSH config", sub: "~/.ssh/config", icon: "hard-drives", right: "", command: ["ghostty", "-e", "fresh", "/home/joelsgc/.ssh/config"], groupLabel: "tools" },
+        { label: "Edit SSH config", sub: "~/.ssh/config", icon: "hard-drives", right: "", command: ["ghostty", "-e", "micro", "/home/joelsgc/.ssh/config"], groupLabel: "tools" },
       ]) },
       { id: "actions", label: "actions", icon: "lightning", items: [
         { id: "dnd", label: "Do not disturb", sub: "silence notifications", icon: "bell-slash", right: toggles.dndOn ? "[on]" : "[off]", rightColor: toggles.dndOn ? colors[3] : mutedColor, groupLabel: "toggles" },
@@ -175,6 +177,9 @@ Item {
         { id: "suspend", label: "Suspend", sub: "", icon: "moon", right: "", danger: true, command: ["systemctl", "suspend"] },
         { id: "reboot", label: "Reboot", sub: "", icon: "arrow-clockwise", right: "", danger: true, command: ["systemctl", "reboot"] },
         { id: "poweroff", label: "Shut down", sub: "", icon: "power", right: "", danger: true, command: ["systemctl", "poweroff"] },
+        { id: "fpEnroll", label: "Enroll fingerprint", sub: "add a finger · fprintd", icon: "fingerprint", right: "", groupLabel: "fingerprints" },
+        { id: "fpRemove", label: "Remove fingerprint", sub: "delete enrolled fingers", icon: "trash",
+          right: fingerprintModal.listed ? fingerprintModal.enrolled.length + " enrolled" : "", rightColor: mutedColor, groupLabel: "fingerprints" },
       ] },
       // Deliberately last: fuzzyList() builds search results by walking
       // `categories` in array order with no score-based sort across
@@ -668,6 +673,11 @@ Item {
     if (it.id === "monochrome") { toggles.toggleMonochrome(); msg = "toggling monochrome…"; return; }
     if (it.id === "eyecandy") { toggles.toggleEyeCandy(); msg = "eye candy " + (toggles.eyeCandyOff ? "off" : "on"); return; }
     if (it.id === "sshKeygen") { sshKeygenModal.openNew(); closeRequested(); return; }
+    if (it.id === "fpEnroll" || it.id === "fpRemove") {
+      fingerprintModal.openFor(it.id === "fpRemove" ? "remove" : "enroll");
+      closeRequested();
+      return;
+    }
     if (it.danger) {
       const id = it.id || it.label;
       if (armedId !== id) {

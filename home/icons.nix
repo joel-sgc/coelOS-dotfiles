@@ -1,5 +1,5 @@
-# Nerd Font icons for rofi-based menus (home/os-commands.nix), defined
-# once, by codepoint.
+# Nerd Font icons for the rofi-based menus (home/os-commands.nix) and fastfetch
+# (home/fastfetch.nix), defined once, by codepoint.
 #
 # Why codepoints and not the glyphs themselves: these are private-use
 # characters, and an AI assistant that reads a file containing one can't see
@@ -74,4 +74,18 @@ builtins.mapAttrs (_: glyph) {
   # unlike everything above they're new picks, not restorations.
   enroll = "F0415"; # md-plus
   delete = "F01B4"; # md-delete
+
+  # fastfetch (home/fastfetch.nix) labels that were blank since the file was
+  # first written: new picks, checked against FiraCode Nerd Font 3.4's glyph
+  # names. The labels that still had icons keep theirs inline.
+  ff-host = "F0322"; # md-laptop
+  ff-cpu = "F0EE0"; # md-cpu_64_bit
+  ff-gpu = "F08AE"; # md-expansion_card
+  ff-memory = "F035B"; # md-memory
+  ff-kernel = "F0EC0"; # md-penguin
+  ff-wm = "F359"; # linux-hyprland
+  ff-de = "F07C0"; # md-desktop_classic
+  ff-terminal = "F018D"; # md-console
+  ff-font = "F06D6"; # md-format_font
+  ff-update = "F06B0"; # md-update
 }

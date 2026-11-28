@@ -1,0 +1,578 @@
+<div align="center">
+
+<img src="home/quickshell/assets/coelos-wordmark.png" alt="coelOS" width="420">
+
+**A flake-based NixOS desktop with its own shell, login system and casting stack.**
+
+Hyprland underneath, a hand-written Quickshell environment on top, one One Dark palette from boot splash to TTY.
+
+[![NixOS 26.05](https://img.shields.io/badge/NixOS-26.05-61afef?style=for-the-badge&logo=nixos&logoColor=white&labelColor=282c34)](https://nixos.org)
+[![Hyprland](https://img.shields.io/badge/Hyprland-patched-2bbac5?style=for-the-badge&labelColor=282c34)](https://hypr.land)
+[![Quickshell](https://img.shields.io/badge/Quickshell-QML-89ca78?style=for-the-badge&logo=qt&logoColor=white&labelColor=282c34)](https://quickshell.org)
+[![Home Manager](https://img.shields.io/badge/Home_Manager-flakes-d55fde?style=for-the-badge&labelColor=282c34)](https://github.com/nix-community/home-manager)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-e5c07b?style=for-the-badge&labelColor=282c34)](LICENSE)
+
+<img src="assets/screenshots/desktop.png" alt="The coelOS desktop" width="900">
+
+</div>
+
+---
+
+## Contents
+
+- [Overview](#overview)
+- [Gallery](#gallery)
+- [The shell](#the-shell)
+- [Window management](#window-management)
+- [Boot, login and sessions](#boot-login-and-sessions)
+- [Casting and displays](#casting-and-displays)
+- [Networking and services](#networking-and-services)
+- [Hardware](#hardware)
+- [Applications](#applications)
+- [Theming](#theming)
+- [Configuration](#configuration)
+- [Keybindings](#keybindings)
+- [Commands](#commands)
+- [Installation](#installation)
+- [Testing](#testing)
+- [Repository layout](#repository-layout)
+- [Status and known limits](#status-and-known-limits)
+- [License and credits](#license-and-credits)
+
+---
+
+## Overview
+
+coelOS is a personal daily-driver system, built on a Framework Laptop 13 (AMD). Instead of assembling a bar, launcher, notification daemon, lock screen and login manager from separate projects, it implements them as **one Quickshell environment** that shares state, design and data.
+
+| Area | What coelOS does |
+|---|---|
+| **Shell** | Bar, launcher, notifications, OSD, lock screen, greeter, power menu, polkit agent, screen-share picker, overview and wallpaper, all in QML |
+| **Desktop** | Context-aware cards that rearrange themselves for class, deep work, printing, gaming, music and evening |
+| **Live activities** | A morphing "island" in the bar for print progress, calendar warnings, music and assistant results |
+| **Workspaces** | A 5-row workspace grid with a patched, finger-following 3-finger swipe and a zoomable overview |
+| **Sessions** | A permanent login screen that doubles as the lock screen, multi-user switching and a RAM-only guest account |
+| **Casting** | A from-scratch Miracast (Wi-Fi Direct) source and a Google Cast sender |
+| **Boot** | Plymouth hands off to the greeter and then to the desktop as one continuous picture |
+| **Config** | Declarative flake plus a live-reloading `settings.toml` that needs no rebuild |
+
+### Architecture
+
+```mermaid
+flowchart TB
+    flake["flake.nix"] --> sys["configuration.nix<br/>+ modules/"]
+    flake --> hm["home.nix<br/>+ home/"]
+    toml["settings.toml<br/>(no rebuild)"] -.-> hypr
+
+    sys --> greet["greetd + cage<br/>session hub"]
+    sys --> daemons["root daemons<br/>Miracast link, VPN routes,<br/>VT guard, Fn lock"]
+    hm --> hypr["Hyprland<br/>(Lua config)"]
+    hm --> qs["Quickshell"]
+    hm --> units["user services<br/>idle, calendar sync,<br/>clipboard, Bluetooth agent"]
+
+    greet --> hypr
+    hypr <--> qs
+    daemons <--> qs
+    units --> qs
+```
+
+### Flake inputs
+
+| Input | Purpose |
+|---|---|
+| `nixpkgs` (26.05) | Base system |
+| `nixpkgs-unstable` | Selected newer packages, such as FreeCAD |
+| `nixpkgs-pinned` | A frozen revision for hand-vendored packages, so updates don't rebuild them |
+| `home-manager` | User environment |
+| `zen-browser` | Zen browser, wrapped with locked preferences and policies |
+| `nix-flatpak` | Declarative Flatpaks |
+| `steam-config-nix` | Declarative per-game Steam settings |
+
+---
+
+## Gallery
+
+| | |
+|:---:|:---:|
+| <img src="assets/screenshots/launcher.png" alt="Launcher"><br/>**Launcher** | <img src="assets/screenshots/overview.png" alt="Workspace overview"><br/>**Workspace overview** |
+| <img src="assets/screenshots/system-dropdown.png" alt="System monitor"><br/>**System monitor** | <img src="assets/screenshots/network-dropdown.png" alt="Network panel"><br/>**Network panel** |
+| <img src="assets/screenshots/island.png" alt="Live activity island"><br/>**Live-activity island** | <img src="assets/screenshots/greeter.png" alt="Login screen"><br/>**Login and lock screen** |
+| <img src="assets/screenshots/casting.png" alt="Display and casting modal"><br/>**Displays and casting** | <img src="assets/screenshots/power-menu.png" alt="Power menu"><br/>**Power menu** |
+| <img src="assets/screenshots/fingerprint.png" alt="Fingerprint manager"><br/>**Fingerprint manager** | |
+
+---
+
+## The shell
+
+Everything lives in [home/quickshell/](home/quickshell/). It hot-reloads from the repository, so QML edits appear without a rebuild.
+
+### Bar and dropdowns
+
+The top bar carries the logo/launcher button, grid-aware workspace chips, a centred clock with the activity island, the system tray and status buttons. Each button opens a dropdown that grows out of it.
+
+| Dropdown | Highlights |
+|---|---|
+| **Network** | Wi-Fi scan, connect, forget and edit (autoconnect, manual IP/DNS, cloned MAC), hotspot, VPN and Tailscale controls |
+| **Ethernet** | Per-port roles (uplink, shared connection, bridge, off), VLANs, routing view, staged edits applied as a visible job, diagnostics |
+| **Bluetooth** | Pairing with passkey and PIN flows through a custom BlueZ agent, connect progress and readable failure reasons |
+| **Audio** | Outputs and inputs, default device, live mic level, card profiles and ports, **volume locks** that stop apps auto-adjusting your mic |
+| **Power** | Battery detail, wattage history, power profiles, brightness, session actions |
+| **System** | A btop-style monitor: CPU, memory, disks, network graphs and a sortable, filterable, killable process table |
+| **Calendar** | Month view, local to-dos stored in SQLite, read-only synced Google Calendar events |
+| **Notifications** | Searchable history, per-app mute, Do Not Disturb, inline reply and actions |
+| **Tray** | Themed re-rendering of application tray menus, including submenus |
+
+### Launcher
+
+A keyboard-first replacement for rofi, opened with <kbd>Super</kbd>+<kbd>Space</kbd>.
+
+| Category | Does |
+|---|---|
+| `launch` | Shortcuts and installed applications |
+| `ssh` | Hosts from `~/.ssh/config`, plus an SSH key generator |
+| `actions` | Do Not Disturb, keep awake, mic mute, monochrome shader, eye candy, mode override, screenshot, recording, colour picker |
+| `convert` | Units, live currency rates, number bases, text to hex |
+| `math` | Roots, logs, factorials, combinations, percentages, `ans` recall |
+| `system` | About, rebuild, update, garbage collect, lock, suspend, reboot, shut down, fingerprint enrollment and removal |
+| `clipboard` | History with real text and image previews |
+| emoji | Search, or browse with <kbd>Super</kbd>+<kbd>.</kbd> |
+
+Search bangs `@g`, `@ddg` and `@yt` jump straight to the browser.
+
+### Desktop cards and modes
+
+Empty workspaces show a **desktop board** of cards: Next up, Weather, Kanban, Pomodoro, 3D printer, Now playing, Phone (KDE Connect), Home server and Calendar. Cards come in several sizes, can be pinned or minimized, and glide between hero, rail and shelf positions.
+
+A **mode** is inferred from what is actually happening, and each one picks its own layout, notification behaviour and sound setting. The first match wins:
+
+| Priority | Mode | Triggered by |
+|:---:|---|---|
+| 1 | **Gaming** | A focused fullscreen game |
+| 2 | **Class** | A timed event from a calendar feed labelled `class` |
+| 3 | **Deep work** | A running Pomodoro, or a focus calendar block |
+| 4 | **Printing** | The 3D printer is busy or just finished |
+| 5 | **Music** | Something is playing |
+| 6 | **Evening** | Wind-down: tomorrow first, open items |
+| 7 | **Morning / default** | Countdown to the next event and today's timeline |
+
+Modes can be overridden from the desktop chip or the launcher, for one change, one hour or indefinitely.
+
+A **time-of-day greeting** plays on the first unlock of the day, or after a long absence, then settles each line into its card's position.
+
+### Live-activity island
+
+A pill beside the clock that surfaces information by urgency:
+
+| Tier | Behaviour |
+|---|---|
+| **Ambient** | Compact chips for the most urgent activities |
+| **Glance** | Expands for a few seconds, then collapses |
+| **Interrupt** | Stays until dismissed, for things like a failed print or a class starting |
+| **Card** | Hover or click for detail and controls |
+
+Current sources are the 3D printer (progress, camera, temperatures, pause/resume/stop), the calendar, MPRIS music and the screen assistant. On an empty desktop, chips fly down into their matching cards.
+
+### Other surfaces
+
+- **OSD** for volume, brightness, media, Caps Lock and Fn lock
+- **Polkit agent** with a dedicated fingerprint view
+- **Fingerprint manager** in the launcher: pick a finger, follow the scan progress ring, remove prints, with your password required for changes
+- **Screen-share picker** replacing the stock portal picker, with screen, window and region sources
+- **Power menu** on the hardware power key, with a cancellable countdown
+- **SSH key generator** running the real `ssh-keygen`
+- **Sound pack** of synthesized UI sounds ([synth.py](home/quickshell/sounds/synth.py)), swappable and mode-aware
+- **Eye-candy switch** that flattens animations, rounding and effects everywhere at once
+- **Ask the screen** (<kbd>Super</kbd>+<kbd>A</kbd>): sends a screenshot to Claude Code and copies the answer. Note that this uploads whatever is on screen.
+
+---
+
+## Window management
+
+Hyprland is configured entirely in **Lua** ([hyprland.lua](home/hyprland/hyprland.lua)) and launched through UWSM.
+
+- **Workspace grid:** five rows, unbounded sideways, with each row remembering the column you left ([grid.lua](home/hyprland/grid.lua), unit tested).
+- **Multi-monitor aware:** each monitor keeps its own row position, and stepping skips workspaces another monitor is using.
+- **Patched swipe:** [hyprland-grid-swipe.patch](patches/hyprland-grid-swipe.patch) makes workspaces follow three fingers on both axes, and streams four-finger gestures to the overview.
+- **Overview:** a zooming map of every row with window search and drag-and-drop between workspaces.
+- **Motion:** quick, precise bezier animations with no overshoot.
+
+> [!NOTE]
+> The Hyprland patch needs re-checking after every Hyprland update.
+
+---
+
+## Boot, login and sessions
+
+### One continuous picture
+
+```mermaid
+flowchart LR
+    A["Plymouth<br/>coelOS splash"] --> B["cage<br/>same backdrop"] --> C["Greeter<br/>wordmark glides<br/>into auth card"] --> D["Session intro<br/>dissolves into<br/>desktop"]
+```
+
+No black frames between splash and login screen, achieved with small patches to [greetd](patches/greetd-keep-vt-mode.patch) and [cage](patches/cage-coel-backdrop.patch), and verified by a NixOS VM test that captures frames from power-on.
+
+### Session hub
+
+The login screen stays on VT1 permanently and is also the lock screen. Sessions run on their own virtual terminals behind it.
+
+| Component | Role |
+|---|---|
+| [session-hub.nix](modules/session-hub.nix) | Greeter on VT1, idle session hosts on VT7 and VT8 |
+| [coel-hub.py](scripts/coel-hub.py) | Authenticates, starts, locks and resumes sessions |
+| [coel-vt-guard.py](scripts/coel-vt-guard.py) | Blocks any switch into a session that did not come through the hub, and handles blanking and suspend at the login screen |
+
+**Authentication:** the login screen takes the password first (which unlocks the GNOME keyring), then requires a fingerprint as a second factor on accounts that have one enrolled. The in-session lock screen runs password and fingerprint as independent stacks, so either one unlocks it.
+
+**Guest account:** passwordless at the login screen only, home in a 4 GB RAM disk that is wiped on logout, with no sudo, Nix builds, VPN traffic or network changes ([guest.nix](modules/guest.nix)).
+
+**Idle timeline** (defaults): lock at 10 minutes, screen off at 15, suspend at about 20.
+
+> [!TIP]
+> Recovery: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F2</kbd> is always a plain console. You can also boot a previous generation, or remove `services.coel-hub.enable`.
+
+---
+
+## Casting and displays
+
+<kbd>Super</kbd>+<kbd>P</kbd> opens a display modal for arranging monitors (with keep-or-revert) and casting. Saved layouts are written back to `settings.toml`.
+
+### Miracast: `coel-miracast`
+
+A custom Wi-Fi Display source that talks to `wpa_supplicant` directly, because NetworkManager's Wi-Fi P2P API did not surface displays here.
+
+```mermaid
+flowchart LR
+    ui["CLI / display modal"] --> linkd["miracast-linkd<br/>root daemon: scan,<br/>Wi-Fi Direct, DHCP"]
+    ui --> engine["source engine<br/>RTSP, WFD negotiation"]
+    engine --> pipe["PipeWire capture<br/>x264 + AAC<br/>MPEG-TS over RTP"]
+    linkd --> tv(("TV"))
+    pipe --> tv
+```
+
+**Work in progress: needs further testing.** It has cast 1080p30 with system audio to a Fire TV Stick and a Roku, with declarative per-display quirk profiles. Details and hard-won protocol notes: [modules/miracast/README.md](modules/miracast/README.md).
+
+### Google Cast: `coel-gcast`
+
+Screen and audio encoded to live HLS and played on the device through a standard-library CASTV2 client. Expect a few seconds of latency. **Tested against a mock device only.** See [modules/gcast/README.md](modules/gcast/README.md).
+
+---
+
+## Networking and services
+
+| Feature | Notes |
+|---|---|
+| **NetworkManager + systemd-resolved** | Split-horizon DNS, so VPN and tailnet names resolve through their own links |
+| **Tailscale** | Exit node, accepted routes and Tailscale SSH, applied declaratively |
+| **University VPN** | `openconnect` with the GlobalProtect protocol, unprivileged login plus an on-demand root tunnel unit, keyring password and optional TOTP ([wrapper contract](modules/globalprotect/globalprotect-vpn-automation.md)) |
+| **Policy routing** | A reconciler lets the LAN, VPN and Tailscale exit node coexist |
+| **ProtonVPN / WireGuard** | Available alongside the above |
+| **Home server** | Self-healing `sshfs` user service at `~/server` that never blocks the session when the server is down |
+| **Calendar sync** | iCal feeds merged every 15 minutes, with secret URLs kept outside the repo |
+| **KDE Connect** | Phone battery, notifications, ring and file sending |
+| **3D printer** | LAN MQTT and camera client with credentials stored in the keyring |
+| **Firewall** | nftables with firewalld |
+| **Discovery** | Avahi in browse-only mode, so the machine announces nothing on shared networks |
+
+---
+
+## Hardware
+
+| Area | Setup |
+|---|---|
+| **Disk** | LUKS-encrypted btrfs system and ext4 home |
+| **Audio** | PipeWire with ALSA and Pulse compatibility; Bluetooth never auto-drops into hands-free |
+| **Fingerprint** | `fprintd`, managed from the launcher or the command-line helpers |
+| **Power** | Power profiles, lid suspend, battery alerts |
+| **Removable media** | Automount through udiskie |
+| **Filesystems** | NTFS, HFS+, APFS (experimental writes) and exFAT, with per-filesystem tooling toggles |
+| **Phones** | MTP in Dolphin, Android platform tools |
+| **Monitors** | Per-monitor rules in `settings.toml`, plus kanshi |
+
+### Framework Fn lock firmware
+
+Fn lock lives entirely in the Framework embedded controller, invisible to Linux. [modules/fnlock/](modules/fnlock/) patches the EC's writable firmware slot to report its state, built reproducibly in a container, and drives an on-screen indicator.
+
+> [!CAUTION]
+> Flashing EC firmware can brick a laptop. Read the [fnlock guide](modules/fnlock/README.md) first, keep a backup, and never flash the read-only slot. The automatic jump service (`ec-jump-rw.nix`) is untested, and each EC jump counts toward the TPM lockout limit.
+
+---
+
+## Applications
+
+| Category | Included |
+|---|---|
+| **Terminal and shell** | Ghostty, zsh with editor-style selection keys, Starship, eza, direnv + nix-direnv, kmscon on the TTYs |
+| **Editors** | micro (with LSP for Nix, Python, Go, Rust, Lua, Bash, TS/JS), VS Code (FHS) |
+| **Development** | Git and GitHub CLI, Python + uv, Node + pnpm, Go, GCC, JDK 17, SQLite, devenv, Claude Code, nixd, nixfmt |
+| **Embedded and robotics** | Arduino IDE and CLI, DYNAMIXEL Wizard 2.0, Raspberry Pi Imager |
+| **CAD and fabrication** | FreeCAD, KiCad, OrcaSlicer, Bambu Studio, Onshape |
+| **Browsers** | Zen (default, with uBlock Origin and Bitwarden), Chromium |
+| **Web apps** | Slack, WhatsApp, GroupMe, Onshape as standalone windows, with a URL router that opens matching links in the right one |
+| **Media and graphics** | VLC, Stremio, GIMP, FFmpeg, Satty, gpu-screen-recorder |
+| **Gaming** | Steam with declarative per-game config, Sober, Modrinth |
+| **Virtualisation** | libvirt + virt-manager, Podman, SPICE USB redirection |
+| **Security and network tools** | Wireshark, John the Ripper, arp-scan, rclone, WireGuard tools |
+| **Compatibility** | Flatpak, AppImage via binfmt, nix-ld, steam-run |
+| **Files** | Dolphin with thumbnailers and KIO extras |
+
+Launcher entries are tidied declaratively: noise is hidden, broken entries are fixed, and dead AppImage shortcuts are pruned on activation.
+
+---
+
+## Theming
+
+A single static One Dark variant, based on [tal7aouy's theme](https://github.com/tal7aouy/theme), defined in [onedark.nix](home/theme/onedark.nix). Colours deliberately do not follow the wallpaper.
+
+| Swatch | Role | Hex |
+|:---:|---|---|
+| ![bg](https://img.shields.io/badge/-282c34-282c34?style=flat-square) | Background | `#282c34` |
+| ![surface](https://img.shields.io/badge/-404754-404754?style=flat-square) | Surface | `#404754` |
+| ![fg](https://img.shields.io/badge/-abb2bf-abb2bf?style=flat-square) | Foreground | `#abb2bf` |
+| ![blue](https://img.shields.io/badge/-61afef-61afef?style=flat-square) | Primary | `#61afef` |
+| ![yellow](https://img.shields.io/badge/-e5c07b-e5c07b?style=flat-square) | Primary (pair) | `#e5c07b` |
+| ![green](https://img.shields.io/badge/-89ca78-89ca78?style=flat-square) | Success | `#89ca78` |
+| ![purple](https://img.shields.io/badge/-d55fde-d55fde?style=flat-square) | Accent | `#d55fde` |
+| ![cyan](https://img.shields.io/badge/-2bbac5-2bbac5?style=flat-square) | Accent | `#2bbac5` |
+| ![red](https://img.shields.io/badge/-ef596f-ef596f?style=flat-square) | Emphasis | `#ef596f` |
+| ![error](https://img.shields.io/badge/-f44747-f44747?style=flat-square) | Error | `#f44747` |
+
+Applied to Hyprland, Quickshell, Plymouth, the greeter, Ghostty, micro, kmscon, GTK and Qt.
+
+**Type and icons:** JetBrains Mono and Phosphor in the shell, FiraCode Nerd Font in terminals, Papirus (blue) file icons, and a Material Design Dark cursor converted from its Windows original at build time.
+
+**Wallpapers:** a vendored One Dark collection, picked at random each login and cross-faded by Quickshell.
+
+---
+
+## Configuration
+
+### Runtime settings (no rebuild)
+
+[settings.toml](settings.toml) is watched and applied on save. Broken values fall back to safe defaults.
+
+| Table | Controls |
+|---|---|
+| `[display]`, `[monitors.*]` | Scale, resolution, position, rotation, mirroring |
+| `[idle]` | Lock, screen-off and suspend timers |
+| `[env]` | Session environment variables |
+| `[sounds]` | Volume and sound pack |
+| `[modes.*]` | Enablement, DND, sounds, pinned cards, triggers |
+| `[config.*]` | Any Hyprland option, passed through |
+
+```sh
+coel-settings set display.scale 1.25
+coel-settings get monitors
+coel-settings validate
+```
+
+### Secrets
+
+No secrets belong in the repository. These are stored per user:
+
+| Secret | Location | Set with |
+|---|---|---|
+| VPN password and TOTP seed | Keyring | `coel-vpn-set-password`, `coel-vpn-set-mfa-secret` |
+| Printer address and access code | Keyring | `coel-bambu-setup` |
+| Calendar feed URLs | `~/.config/coel/gcal-url` | One per line, optionally prefixed with a label such as `class` |
+
+---
+
+## Keybindings
+
+| Keys | Action |
+|---|---|
+| <kbd>Super</kbd>+<kbd>T</kbd> | Terminal |
+| <kbd>Super</kbd>+<kbd>Space</kbd> | Launcher |
+| <kbd>Super</kbd>+<kbd>V</kbd> / <kbd>.</kbd> | Clipboard history / emoji |
+| <kbd>Super</kbd>+<kbd>A</kbd> | Ask the screen |
+| <kbd>Super</kbd>+<kbd>P</kbd> | Displays and casting |
+| <kbd>Super</kbd>+<kbd>L</kbd> / <kbd>M</kbd> | Lock / log out |
+| <kbd>Super</kbd>+<kbd>W</kbd> | Close window |
+| <kbd>Super</kbd>+<kbd>F</kbd> | Toggle floating (<kbd>Shift</kbd>: fullscreen) |
+| <kbd>Super</kbd>+<kbd>B</kbd> | New random wallpaper |
+| <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | Notifications |
+| <kbd>Super</kbd>+Arrows | Move focus (<kbd>Shift</kbd>: resize) |
+| <kbd>Super</kbd>+<kbd>Ctrl</kbd>+Arrows | Move across the grid (<kbd>Shift</kbd>: carry window) |
+| <kbd>Super</kbd>+<kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Change row (<kbd>Shift</kbd>: carry window) |
+| <kbd>Super</kbd>+<kbd>1</kbd>…<kbd>0</kbd> | Column in the current row (<kbd>Shift</kbd>: carry window) |
+| <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>5</kbd> | Send window to a row and follow |
+| <kbd>Super</kbd> + mouse drag | Move (left) or resize (right) |
+| <kbd>Print</kbd> | Screenshot |
+| <kbd>F4</kbd> | Restart the shell |
+| Power key | Power menu |
+
+| Gesture | Action |
+|---|---|
+| Three fingers, any direction | Move across the workspace grid |
+| Four fingers up / down | Open / close the overview |
+
+---
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `coel-rebuild` | `nixos-rebuild switch` for this flake |
+| `coel-update` | Update flake inputs, then rebuild |
+| `coel-purge` | Delete old generations and collect garbage |
+| `coel-settings` | Read, edit and apply `settings.toml` |
+| `coel-screenshot`, `coel-screenrecord` | Capture; recording supports audio and webcam overlay flags |
+| `coel-displays`, `coel-power-menu` | Open those modals |
+| `coel-set-wallpaper`, `coel-random-wallpaper` | Wallpaper |
+| `coel-miracast`, `coel-gcast`, `coel-cast-scan` | Casting and discovery |
+| `coel-vpn-connect`, `-disconnect`, `-status` | University VPN |
+| `coel-gcal-sync` | Sync calendars now |
+| `coel-hub lock` | Lock and return to the login screen |
+| `coel-fingerprint-enroll`, `-delete` | Fingerprints |
+| `coel-bambu-setup` | Store printer credentials |
+| `coel-theme-test` | Visual theme check |
+
+The shell is scriptable over IPC:
+
+```sh
+quickshell ipc -p ~/.nixos/home/quickshell show              # list every target
+quickshell ipc -p ~/.nixos/home/quickshell call launcher toggle
+quickshell ipc -p ~/.nixos/home/quickshell call modes set deep_work
+```
+
+---
+
+## Installation
+
+> [!WARNING]
+> This configuration is built for one specific machine and user. Treat it as a reference to borrow from. Applying it unchanged to another computer will not work and could leave you unable to log in.
+
+**1. Clone to `~/.nixos`.** Several modules load the live repository from that path.
+
+```sh
+git clone https://github.com/joel-sgc/coelOS-dotfiles ~/.nixos
+cd ~/.nixos
+```
+
+**2. Adapt it to your machine.**
+
+| Change | Where |
+|---|---|
+| Replace hardware config | `nixos-generate-config --show-hardware-config > hardware-configuration.nix` |
+| Username, home directory and UID | [flake.nix](flake.nix), [home.nix](home.nix), [configuration.nix](configuration.nix), [server-mount.nix](home/server-mount.nix), the VPN polkit rule |
+| Git identity | [git.nix](home/git.nix) |
+| Monitors | [settings.toml](settings.toml) |
+| Tailscale exit node and operator, time zone | [configuration.nix](configuration.nix) |
+| Disk UUID and USB controller udev rules | [configuration.nix](configuration.nix) |
+| Wi-Fi interface for Miracast | `services.miracast.interface` |
+| Backlight device | [Osd.qml](home/quickshell/Osd.qml) and related power code |
+
+**3. Remove what you don't need.** Review these first: `modules/fnlock` (**especially `ec-jump-rw.nix`**), `modules/globalprotect*`, `home/globalprotect.nix`, `home/server-mount.nix`, `home/dynamixel-wizard.nix`, `home/steam.nix`.
+
+**4. Build before switching.**
+
+```sh
+git add -A    # flakes only see tracked files
+nix build .#nixosConfigurations.coelos.config.system.build.toplevel --no-link
+sudo nixos-rebuild switch --flake ~/.nixos#coelos
+```
+
+Log out and back in afterwards so the new login screen takes over.
+
+---
+
+## Testing
+
+Every test lives under [tests/](tests/) and runs from one runner with a CLI and a terminal UI.
+
+```sh
+python3 tests/run.py             # all fast suites
+python3 tests/run.py --tui       # pick suites interactively
+python3 tests/run.py --all       # include VM and GStreamer tests
+nix flake check                  # sandboxed suites
+```
+
+| Component | Coverage |
+|---|---|
+| Miracast | Protocol logic, profiles, daemon, and end-to-end runs against mock supplicant, TV and portal |
+| Google Cast | Protocol client, discovery, HLS server, engine against a mock device |
+| Bluetooth | Pairing agent against a fake BlueZ on a private bus |
+| Hyprland | Workspace grid and settings parser under Lua 5.5 |
+| Quickshell | Overview and desktop layout logic, and fingerprint tool parsing, under Node |
+| Settings | `coel-settings` behaviour |
+| NixOS VM | Session hub and VT guard; splash-to-greeter handoff |
+
+See [tests/README.md](tests/README.md) for how to add one.
+
+---
+
+## Repository layout
+
+```text
+.
+├── flake.nix                 # inputs, checks, the coelos system
+├── configuration.nix         # system configuration
+├── hardware-configuration.nix
+├── home.nix                  # Home Manager entry point
+├── settings.toml             # live runtime settings
+├── modules/                  # NixOS modules
+│   ├── miracast/  gcast/  castlib/
+│   ├── fnlock/  globalprotect/
+│   └── greeter, boot-splash, session-hub, guest, tty, filesystems, …
+├── home/                     # Home Manager modules
+│   ├── quickshell/           # the whole desktop shell
+│   ├── hyprland/             # Lua config, grid, settings loader
+│   └── theme/, settings/, bluetooth-agent/, …
+├── patches/                  # Hyprland, greetd and cage patches
+├── scripts/                  # helper scripts and the session hub
+├── assets/                   # wallpapers, cursors, boot theme, icons
+└── tests/                    # test suites and runner
+```
+
+### Further reading
+
+| Document | Subject |
+|---|---|
+| [Quickshell notes](home/quickshell/STATUS.md) | Design decisions, QML pitfalls, per-component behaviour |
+| [Miracast](modules/miracast/README.md) | Protocol, profiles, debugging |
+| [Google Cast](modules/gcast/README.md) | Design and risks |
+| [Fn lock](modules/fnlock/README.md) | Firmware build, flashing, recovery |
+| [VPN wrappers](modules/globalprotect/globalprotect-vpn-automation.md) | Command and status contract |
+| [Tests](tests/README.md) | Runner and conventions |
+| [AGENTS.md](AGENTS.md) | Rules for AI coding assistants working here |
+
+---
+
+## Status and known limits
+
+| Item | State |
+|---|---|
+| Google Cast on real hardware | Not yet tested |
+| Miracast | Work in progress: audio timing changes need re-testing; some latency and slight lip-sync drift |
+| Miracast LPCM and VA-API encoding | Experimental, off by default |
+| Fingerprint manager | New; not yet tried against a real sensor |
+| Automatic EC firmware jump | Untested |
+| Second-monitor desktop rail, Kanban drag-and-drop, phone island chips | Not built |
+| Screen-share "sharing" indicator | Not built |
+| Login screen | Fingerprint timeout can delay password-only login |
+| Notification replies | Not yet tested with a real reply-capable app |
+
+---
+
+## License and credits
+
+coelOS is free software under the **[GNU Affero General Public License v3.0 or later](LICENSE)**. You may use, study, change and share it. If you distribute a modified version, or let others use one over a network, you must release its source under the same license.
+
+Third-party material keeps its own license and is **not** relicensed:
+
+| Material | Source |
+|---|---|
+| Wallpapers | [Narmis-E/onedark-wallpapers](https://github.com/Narmis-E/onedark-wallpapers), with its [license](assets/wallpapers/LICENSE) |
+| Colour palette | [tal7aouy/theme](https://github.com/tal7aouy/theme) |
+| Icons | [Phosphor](https://github.com/phosphor-icons/web) |
+| Cursor | Material Design Dark by JepriCreations |
+| Emoji data | See [emoji-data.LICENSE](home/quickshell/scripts/emoji-data.LICENSE) |
+| Patches | Follow the license of the project each one modifies (Hyprland, greetd, cage, libtsm, Framework EC) |
+| Web app icons and product names | Property of their respective owners |
+
+<div align="center">
+
+**Built with Nix, QML, Lua and Python.**
+
+</div>

@@ -27,6 +27,7 @@ Scope {
   readonly property var flow: agent.flow
 
   property bool active: false
+  onActiveChanged: Globals.polkitActive = active
   property bool done: false
   property string phase: "input"
   property var targetScreen: null

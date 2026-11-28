@@ -10,17 +10,22 @@ no dependence on NetworkManager's Wi-Fi P2P (see below).
 
 ## State
 
+**Work in progress: needs further testing.** Casting has worked on both displays below, but the
+later audio changes have not been re-tested and the cast tab in the display modal needs more
+real-hardware use.
+
 | Display | Link | Stream | Status |
 |---|---|---|---|
 | Fire TV Stick | Wi-Fi Direct GO negotiation, we are client (`192.168.49.x`) | 1080p30 H.264 + AAC | Works, a bit choppy. Audio-timestamp fix and PMT/relay rework not re-tested on it |
 | Roku Express 898 | We *join* its existing group (it is already a GO); `172.29.243.x` | 1080p30 High 4.1 + AAC | Screen + audio worked; later smoothing change not re-tested |
 
-No Quickshell modal exists yet; `state.json` and the socket are its interface.
+The Quickshell front end is the cast tab of the display modal
+(`home/quickshell/displays/CastBackend.qml`), which drives `coel-miracast`.
 
 ## Layers
 
 ```
- front ends: coel-miracast CLI (done), Quickshell modal (todo), any script
+ front ends: coel-miracast CLI (done), Quickshell cast tab, any script
         |  state.json (read)      linkd.sock (JSON lines)
  miracast-linkd (root, hardened)   linkd/      wpa_supplicant D-Bus: scan, peers, WFD IE, P2P connect, DHCP unit
         |  link ready: p2p-wlp1s0-N has an IP

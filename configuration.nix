@@ -305,12 +305,6 @@
   services.libinput.touchpad.naturalScrolling = true;
   services.fprintd.enable = true;
 
-  # Lets the wheel group enroll fingerprints without the enroll-itself-
-  # needs-auth chicken/egg problem (enrolling normally requires an already-
-  # authenticated session, which is circular the first time). Ported from
-  # the old dotfiles' configs/polkit-fprint.rules.
-  security.polkit.extraConfig = builtins.readFile ./scripts/polkit-fprint-enroll.js;
-
   # Suspends on lid-close even on AC power (systemd's default otherwise
   # ignores lid-close while plugged in). Power-key handling isn't touched
   # here -- Hyprland covers it separately (systemd-inhibit + coel-power-menu

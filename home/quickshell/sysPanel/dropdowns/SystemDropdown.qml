@@ -430,11 +430,9 @@ Item {
             // count, and a multi-threaded one can read 300%+) -- dividing
             // by the actual core count here matches the "total" figure
             // at the top of the panel, which is already normalized
-            // across all cores from /proc/stat. dropdownRoot.cores.length
-            // over a literal nproc since it's the same live core count
-            // the per-core cpu grid above already uses.
+            // across all cores from /proc/stat.
             thr: parseInt(m[4]), memMb: rssKb / 1024,
-            // cpu: parseFloat(m[6]) / dropdownRoot.coreCount,
+            cpu: parseFloat(m[6]) / dropdownRoot.coreCount,
           });
         }
         // Reassigning `processes` (a plain JS array) hands the ListView a

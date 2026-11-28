@@ -23,6 +23,10 @@ import QtQuick
 Singleton {
   property bool eyeCandyOff: false
 
+  // True while Polkit.qml's password dialog is up. Other full-screen modals
+  // that can trigger it hide meanwhile, so it gets the keyboard.
+  property bool polkitActive: false
+
   // Hyprland's own window corner radius (decoration:rounding, i.e. settings.toml
   // [config.decoration]), re-read on every config reload. Desktop widget cards
   // use it so they round like windows do. eyeCandyOff still wins where checked.
