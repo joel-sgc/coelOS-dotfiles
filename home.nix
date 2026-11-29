@@ -84,7 +84,9 @@
     steam-run # run non-NixOS/dynamically-linked binaries: steam-run <cmd>
 
     # Desktop apps
-    stremio-linux-shell
+    # Built against mpv-unwrapped: it only needs libmpv, and the wrapped mpv
+    # drags in yt-dlp -> deno -> rusty-v8, which can mean compiling V8 locally.
+    (stremio-linux-shell.override { mpv = mpv-unwrapped; })
     gimp
     # spotify
 
