@@ -23,7 +23,6 @@
     ./hypridle.nix
     ./os-commands.nix
     ./udiskie.nix
-    ./kanshi.nix
     ./poweralertd.nix
     ./zen-browser.nix
     ./mimeapps.nix

@@ -44,7 +44,6 @@
     ./home/udiskie.nix
     ./home/poweralertd.nix
     ./home/bluetooth-agent.nix
-    ./home/kanshi.nix
     ./home/qt-theme.nix
     ./home/cursor.nix
 

@@ -287,7 +287,7 @@ Screen and audio encoded to live HLS and played on the device through a standard
 | **Removable media** | Automount through udiskie |
 | **Filesystems** | NTFS, HFS+, APFS (experimental writes) and exFAT, with per-filesystem tooling toggles |
 | **Phones** | MTP in Dolphin, Android platform tools |
-| **Monitors** | Per-monitor rules in `settings.toml`, plus kanshi |
+| **Monitors** | Per-monitor rules in `settings.toml` |
 
 ### Framework Fn lock firmware
 
