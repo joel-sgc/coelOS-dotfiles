@@ -29,6 +29,8 @@ function text(s, color, size, maxWidth) {
 }
 function muted(s, size, maxWidth) { return text(s, C.mu, size, maxWidth); }
 function ring(pct, color, size) { return { k: "ring", p: pct, color: color || C.cy, size: size || 14 }; }
+// A turning circle-notch; still when eye candy is off.
+function spin(color, size) { return { k: "spin", color: color || C.bl, size: size || 13 }; }
 function eq(color, on) { return { k: "eq", color: color || C.gr, on: on !== false }; }
 function dot(color, size, blink) { return { k: "dot", color: color || C.fg, size: size || 7, blink: !!blink }; }
 // A small camera frame, h tall; its width follows the camera's aspect (w is ignored).

@@ -413,7 +413,8 @@ No secrets belong in the repository. These are stored per user:
 
 | Command | Purpose |
 |---|---|
-| `coel-rebuild` | `nixos-rebuild switch` for this flake |
+| `coel-job` | Rebuild, update, switch generations or purge in the background, shown on the bar (see [modules/system-job](modules/system-job/README.md)) |
+| `coel-rebuild` | `nixos-rebuild switch` for this flake, in a terminal |
 | `coel-update` | Update flake inputs, then rebuild |
 | `coel-purge` | Delete old generations and collect garbage |
 | `coel-settings` | Read, edit and apply `settings.toml` |

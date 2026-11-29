@@ -21,6 +21,7 @@
     ./modules/fnlock/nixos/fnlock.nix
     ./modules/miracast
     ./modules/gcast
+    ./modules/system-job
     # On trial (started Oct 2026): returns the EC to the patched RW firmware at
     # boot after an EC reset. Each jump is an unclean power-off that counts
     # toward the TPM lockout limit -- see modules/fnlock/README.md. Remove this
@@ -43,6 +44,13 @@
   # and is wiped when it logs out. Not an admin, no Nix builds, no VPN, no
   # network changes. See modules/guest.nix and home/guest.nix.
   services.coel-guest.enable = true;
+
+  # Rebuild / Update / Purge / rollback as background jobs on the pill.
+  services.coel-job = {
+    enable = true;
+    user = "joelsgc";
+    flake = "/home/joelsgc/.nixos";
+  };
 
   ##############################################################################
   # Boot / Bootloader

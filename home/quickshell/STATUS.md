@@ -148,6 +148,10 @@ purpose (the island docks against its left edge).
   card / follow-up / history / discreet mode are not built.
 - Not built yet: interrupt sounds (step 6 sound pack), glances filing into the bell.
 
+- System jobs (design: `example/System Jobs.dc(1).html`): `services/SystemJob` +
+  `island/sources/SystemJob*`/`Job*`; backend and its rules in `modules/system-job/README.md`.
+  UI testing: `ipc call island demo job-build|queued|purge|done|fail|evalfail|live`.
+
 ## Modes and the desktop (`modes/Modes.qml`, `desktop/`)
 
 Design: `example/Desktop Board.dc.html` (+ Prototype). Modes is a singleton; inference lives

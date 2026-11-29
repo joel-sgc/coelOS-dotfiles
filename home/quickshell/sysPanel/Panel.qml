@@ -10,6 +10,7 @@ import "./dropdowns"
 import "../island"
 import "../island/sources"
 import "../desktop/data"
+import "../services"
 
 // One PanelWindow per screen, same Variants-over-Quickshell.screens pattern
 // as Border.qml (which already did this) -- Panel used to be a single bare
@@ -108,7 +109,7 @@ Scope {
   IslandEngine {
     id: island
     dnd: panelScope.notifications ? panelScope.notifications.quiet : false
-    sources: [printerSource, assistantSource, calendarSource, musicSource, demoSource]
+    sources: [printerSource, assistantSource, calendarSource, musicSource, demoSource, systemSource]
   }
   // A glance the desktop made redundant: flash its card instead.
   Connections {
@@ -125,6 +126,7 @@ Scope {
   CalendarSource { id: calendarSource; engine: island }
   MusicSource { id: musicSource; engine: island }
   DemoSource { id: demoSource; engine: island }
+  SystemJobSource { id: systemSource; engine: island; screenFn: () => panelScope.focusedScreen() }
 
   // coel-ask-screen (scripts/coel-ask-screen.sh) calls these; keep the names.
   IpcHandler {
@@ -139,6 +141,7 @@ Scope {
   //   island demo print|heat|pause|fault|fail|done|clear|live (printer; live = back to the real one)
   //   island demo rec|clear-demo                          (recording chip; no real source yet)
   //   island demo ai|ai-done|ai-fail                     (assistant)
+  //   island demo job-build|job-queued|job-purge|job-done|job-fail|job-evalfail|job-live (system jobs)
   IpcHandler {
     target: "island"
     function demo(what: string): void {
@@ -147,10 +150,13 @@ Scope {
       else if (what === "ai-fail") assistantSource.fail("claude failed");
       else if (what === "rec") demoSource.demo(what);
       else if (what === "clear-demo") demoSource.demo("clear");
+      else if (what.startsWith("job-")) SystemJob.demo(what.slice(4));
       else printerSource.demo(what);
     }
     function dismiss(): void { island.cancel(); island.dismissInterrupt(""); }
     function card(): void { island.openCard("auto", true, null); }
+    // `ipc call island system job|purge|log`: the system card on its own.
+    function system(tab: string): void { SystemJob.showCard(tab); }
   }
 
   Timer {

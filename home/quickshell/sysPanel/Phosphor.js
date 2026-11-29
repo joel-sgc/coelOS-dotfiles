@@ -232,6 +232,18 @@ const codepoints = {
   "paper-plane-tilt": 0xe398,
   "battery-low": 0xe0c4,
   thermometer: 0xe5c6,
+
+  // system jobs (island card, launcher generations)
+  "lock-key": 0xe2fe,
+  circle: 0xe18a,
+  minus: 0xe32a,
+  "clock-counter-clockwise": 0xe1a0,
+  "arrow-u-up-left": 0xe08a,
+  copy: 0xe1ca,
+  "arrow-left": 0xe058,
+  funnel: 0xe266,
+  "arrow-down": 0xe03e,
+  "git-commit": 0xe27a,
 };
 
 function icon(name) {

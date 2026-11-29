@@ -18,7 +18,7 @@ Item {
     id: loader
     anchors.verticalCenter: parent.verticalCenter
     sourceComponent: ({
-      icon: iconC, text: textC, ring: ringC, eq: eqC, dot: dotC, thumb: thumbC, space: spaceC
+      icon: iconC, text: textC, ring: ringC, eq: eqC, dot: dotC, thumb: thumbC, space: spaceC, spin: spinC
     })[partRoot.part.k] || spaceC
   }
 
@@ -30,6 +30,11 @@ Item {
       font.family: partRoot.part.fill ? partRoot.fillFamily : "Phosphor"
       font.pixelSize: partRoot.part.size
     }
+  }
+
+  Component {
+    id: spinC
+    Spinner { color: partRoot.part.color; size: partRoot.part.size }
   }
 
   Component {

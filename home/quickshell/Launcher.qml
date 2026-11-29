@@ -74,6 +74,14 @@ Scope {
     return screen;
   }
 
+  // The system card's "generations" button.
+  Connections {
+    target: SystemJob
+    function onGenerationsRequested() {
+      launcherScope.openCategoryRequested(launcherScope.resolveFocusedScreen(), "generations");
+    }
+  }
+
   // `quickshell ipc call launcher toggle` -- what home/hyprland.nix's
   // super+space / super+shift+space binds actually run now, replacing the
   // direct `rofi -show drun` / `coel-main-menu` exec they used to.

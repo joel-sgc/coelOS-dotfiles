@@ -97,7 +97,11 @@ SUITES = [
     Suite("overview-layout", "Quickshell: workspace overview layout logic (Node)", "quickshell", "node", "quickshell/layout.test.js",
           cmds=("node",), nix=("nodejs",)),
 
-    Suite("desk-layout", "Quickshell: desktop card layout (recipes, pins, mode pins) (Node)", "quickshell", "node",
+    Suite("system-job", "System jobs: coel-job parsing, queue and whole runs against fake nix tools", "system-job",
+          "python", "system_job/test_coel_job.py", ("unit",)),
+    Suite("system-job-view", "Quickshell: system job chip, glance and preview text (Node)", "system-job", "node",
+          "quickshell/system-job.test.js", cmds=("node",), nix=("nodejs",)),
+    Suite("desk-layout","Quickshell: desktop card layout (recipes, pins, mode pins) (Node)", "quickshell", "node",
           "quickshell/desk-layout.test.js", cmds=("node",), nix=("nodejs",)),
 
     Suite("fingerprint", "Quickshell: fprintd output parsing for the enrollment modal (Node)", "quickshell", "node",

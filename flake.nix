@@ -76,6 +76,8 @@
           desk-layout = suite "desk-layout" [ checkPkgs.nodejs ];
           fingerprint = suite "fingerprint" [ checkPkgs.nodejs ];
           settings = suite "settings" [ ];
+          system-job = suite "system-job" [ ];
+          system-job-view = suite "system-job-view" [ checkPkgs.nodejs ];
           gcast-castv2 = suite "gcast-castv2" [ checkPkgs.openssl ];
           gcast-discover = suite "gcast-discover" [ ];
           gcast-hls = suite "gcast-hls" [ ];

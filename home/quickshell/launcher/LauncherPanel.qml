@@ -10,6 +10,8 @@ import "../sysPanel/Convert.js" as Convert
 import "Match.js" as Match
 import "backends"
 import "../modes"
+import "../services"
+import "../island/Job.js" as Job
 
 // ===== LAUNCHER PANEL =====
 // Content for Launcher.qml's Spotlight overlay -- ported from the "Spotlight"
@@ -101,6 +103,37 @@ Item {
     clipboard.refresh();
     if (emoji.entries.length === 0) emoji.refresh();
     fingerprintModal.refresh();
+    SystemJob.refreshGenerations();
+  }
+
+  // ----- system jobs (services/SystemJob, System Jobs board) -----
+  function generationItems() {
+    const now = new Date();
+    return SystemJob.generations.map(g => ({
+      id: "gen" + g.generation, genNumber: g.generation, gen: g, label: "gen " + g.generation,
+      sub: Job.when(g.date, now) + " · " + g.kind, icon: "clock-counter-clockwise",
+      right: g.current ? "● current" : g.booted ? "◆ booted" : g.kernel,
+      rightColor: g.current ? colors[3] : g.booted ? colors[2] : mutedColor,
+    }));
+  }
+  function runGeneration(it, shiftHeld, ctrlHeld) {
+    const n = it.genNumber;
+    if (it.gen.current) { armedId = ""; msg = "generation " + n + " is already running"; return; }
+    if (ctrlHeld) {
+      SystemJob.loadDiff(n);
+      SystemJob.showCard("diff");
+      closeRequested();
+      return;
+    }
+    if (!shiftHeld && armedId !== it.id) {
+      armedId = it.id;
+      const cur = SystemJob.current;
+      msg = "press ⏎ again to switch to " + n + (cur && cur.kernel !== it.gen.kernel ? " · kernel differs, reboot to use it" : "");
+      return;
+    }
+    armedId = "";
+    SystemJob.start([shiftHeld ? "boot" : "switch", n]);
+    closeRequested();
   }
 
   // ----- category/item data -----
@@ -168,11 +201,15 @@ Item {
         ["sqrt16", "square root"], ["root(3)(27)", "nth root"], ["log(2)(1024)", "log base 2"],
         ["5!", "factorial"], ["ncr(10, 3)", "combinations"], ["120 + 15%", "percent of"],
       ].map(([ex, d]) => ({ label: ex, sub: d, icon: "function", right: "", fill: true })) },
+      { id: "generations", label: "generations", icon: "clock-counter-clockwise", items: generationItems() },
       { id: "system", label: "system", icon: "gear-six", items: [
         { label: "About this system", sub: "fastfetch", icon: "info", right: "", command: ["ghostty", "--class=com.joelsgc.info", "-e", "bash", "-c", "fastfetch; read -n1 -r"] },
-        { label: "Purge", sub: "nix-collect-garbage", icon: "trash", right: "", command: ["ghostty", "--class=com.joelsgc.floating", "-e", "coel-purge"] },
-        { label: "Rebuild", sub: "nixos-rebuild switch", icon: "arrow-counter-clockwise", right: "", command: ["ghostty", "--class=com.joelsgc.floating", "-e", "coel-rebuild"] },
-        { label: "Update", sub: "+ upgrade flake inputs", icon: "arrows-clockwise", right: "", command: ["ghostty", "--class=com.joelsgc.floating", "-e", "coel-update"] },
+        { id: "jobRebuild", label: "Rebuild", sub: "nixos-rebuild switch", icon: "arrow-counter-clockwise", right: "" },
+        { id: "jobUpdate", label: "Update", sub: "+ upgrade flake inputs", icon: "arrows-clockwise", right: "" },
+        { id: "jobPurge", label: "Purge", sub: "preview first", icon: "broom",
+          right: SystemJob.estimate ? "~" + SystemJob.estimate.text : "", rightColor: "#d19a66" },
+        { id: "jobGenerations", label: "Generations", sub: "switch back", icon: "clock-counter-clockwise",
+          right: (SystemJob.generations.length || "") + " ›" },
         { label: "Lock", sub: "", icon: "lock", right: "super+l", command: ["coel-hub", "lock"] },
         { id: "suspend", label: "Suspend", sub: "", icon: "moon", right: "", danger: true, command: ["systemctl", "suspend"] },
         { id: "reboot", label: "Reboot", sub: "", icon: "arrow-clockwise", right: "", danger: true, command: ["systemctl", "reboot"] },
@@ -244,7 +281,20 @@ Item {
   property string clipPreviewImagePath: ""
   readonly property string clipPreviewImageFile: "/tmp/quickshell-clip-preview.bin"
   readonly property var currentPreviewItem: list.length > 0 ? list[Math.min(selIndex, list.length - 1)] : null
-  onCurrentPreviewItemChanged: updateClipboardPreview(false)
+  onCurrentPreviewItemChanged: {
+    updateClipboardPreview(false);
+    const cur = currentPreviewItem;
+    if (panelOpen && cur && cur.genNumber !== undefined && !cur.gen.current) genDiffDelay.restart();
+  }
+  // `nvd diff` takes a moment: only for the generation the selection rests on.
+  Timer {
+    id: genDiffDelay
+    interval: 300
+    onTriggered: {
+      const cur = panelRoot.currentPreviewItem;
+      if (cur && cur.genNumber !== undefined) SystemJob.loadDiff(cur.genNumber);
+    }
+  }
 
   function updateClipboardPreview(force) {
     const cur = currentPreviewItem;
@@ -607,8 +657,20 @@ Item {
     searchInput.forceActiveFocus();
     scrollSelectedIntoView();
   }
-  function runItem(it, shiftHeld) {
+  function runItem(it, shiftHeld, ctrlHeld) {
     if (!it) return;
+    if (it.genNumber !== undefined) { runGeneration(it, shiftHeld, ctrlHeld); return; }
+    if (it.id === "jobRebuild" || it.id === "jobUpdate") {
+      SystemJob.start([it.id === "jobRebuild" ? "rebuild" : "update"]);
+      closeRequested();
+      return;
+    }
+    if (it.id === "jobPurge") { SystemJob.showCard("purge"); closeRequested(); return; }
+    if (it.id === "jobGenerations") {
+      query = "";
+      pickCat(categories.findIndex(c => c.id === "generations"));
+      return;
+    }
     if (it.sshHost !== undefined) {
       if (shiftHeld) {
         Quickshell.execDetached(["wl-copy", "ssh " + it.sshHost]);
@@ -706,6 +768,7 @@ Item {
   Keys.onPressed: (event) => {
     if (event.key === Qt.Key_Escape) {
       event.accepted = true;
+      if (armedId.startsWith("gen")) { armedId = ""; msg = ""; return; }
       if (hasQuery) { query = ""; selIndex = 0; return; }
       closeRequested();
       return;
@@ -730,7 +793,8 @@ Item {
       case Qt.Key_Return:
       case Qt.Key_Enter:
         event.accepted = true;
-        runItem(currentItem(), (event.modifiers & Qt.ShiftModifier) !== 0);
+        runItem(currentItem(), (event.modifiers & Qt.ShiftModifier) !== 0,
+                (event.modifiers & Qt.ControlModifier) !== 0);
         break;
     }
   }
@@ -819,7 +883,7 @@ Item {
             required property var modelData
             required property int index
             readonly property bool active: index === panelRoot.catIndex
-            implicitWidth: chipRow.implicitWidth + 20
+            implicitWidth: chipRow.implicitWidth + 12
             implicitHeight: 22
             radius: Globals.eyeCandyOff ? 0 : 6
             color: active ? "#2f343e" : (chipMouse.containsMouse ? "#353b45" : "transparent")
@@ -828,12 +892,14 @@ Item {
               anchors.centerIn: parent
               spacing: 6
               Text {
+                anchors.verticalCenter: parent.verticalCenter
                 text: Phosphor.icon(chip.modelData.icon)
                 font.family: "Phosphor"
                 font.pixelSize: 13
                 color: chip.active ? panelRoot.colors[0] : panelRoot.mutedColor
               }
               Text {
+                anchors.verticalCenter: parent.verticalCenter
                 text: chip.modelData.label
                 font.family: "JetBrains Mono"
                 font.pixelSize: 13
@@ -984,10 +1050,12 @@ Item {
                   anchors.right: parent.right
                   anchors.rightMargin: 10
                   anchors.verticalCenter: parent.verticalCenter
-                  text: itemRow.it.right || ""
+                  text: itemRow.it.genNumber !== undefined && panelRoot.armedId === itemRow.it.id
+                    ? "confirm?" : itemRow.it.right || ""
                   font.family: "JetBrains Mono"
                   font.pixelSize: 12
-                  color: itemRow.it.rightColor || panelRoot.mutedColor
+                  color: itemRow.it.genNumber !== undefined && panelRoot.armedId === itemRow.it.id
+                    ? panelRoot.colors[1] : itemRow.it.rightColor || panelRoot.mutedColor
                 }
               }
             }
@@ -1173,6 +1241,23 @@ Item {
                     if (cur.sshKey) out.push({ k: "key", v: cur.sshKey, c: "#7f848e" });
                     return out;
                   }
+                  if (cur.genNumber !== undefined) {
+                    const g = cur.gen, now = SystemJob.current, d = SystemJob.diffs[g.generation];
+                    const other = !!now && now.kernel !== g.kernel;
+                    const out = [{ k: "from", v: g.kind }, { k: "made", v: Job.when(g.date, new Date()) },
+                                 { k: "kernel", v: g.kernel + (other ? "  (≠ now)" : ""), c: other ? panelRoot.colors[2] : "" }];
+                    if (g.delta) out.push({ k: "delta", v: Job.deltaShort(g.delta) + (g.disk ? " · " + g.disk : "") });
+                    if (!g.current) {
+                      let v = "comparing…";
+                      if (d) v = d.error || Job.diffRows(d).slice(0, 5).map(r => r.sym + " " + r.name + " "
+                        + Job.shortVersion(r.from) + (r.sym === "↑" ? " → " : "") + Job.shortVersion(r.to)).join("\n")
+                        + (Job.diffRows(d).length > 5 ? "\n+ " + (Job.diffRows(d).length - 5) + " more" : "") || "same packages";
+                      out.push({ k: "vs now", v: v, c: "#7f848e" });
+                      out.push({ k: "⇧⏎", v: "boot it next restart", c: "#7f848e" });
+                      out.push({ k: "ctrl⏎", v: "full diff", c: "#7f848e" });
+                    }
+                    return out;
+                  }
                   const out = [{ k: "type", v: cur.cat }];
                   if (cur.right && /\+/.test(cur.right)) out.push({ k: "keys", v: cur.right, c: panelRoot.colors[2] });
                   if (cur.danger && panelRoot.armedId === (cur.id || cur.label)) out.push({ k: "status", v: "confirm?", c: panelRoot.colors[1] });
@@ -1183,7 +1268,7 @@ Item {
                   required property var modelData
                   width: previewCol.width
                   spacing: 8
-                  Text { Layout.preferredWidth: 44; text: modelData.k; color: panelRoot.mutedColor; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                  Text { Layout.preferredWidth: 48; Layout.alignment: Qt.AlignTop; text: modelData.k; color: panelRoot.mutedColor; font.family: "JetBrains Mono"; font.pixelSize: 12 }
                   Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.v; color: modelData.c || panelRoot.fgColor; font.family: "JetBrains Mono"; font.pixelSize: 12 }
                 }
               }
@@ -1203,6 +1288,9 @@ Item {
                 text: {
                   const cur = previewCol.cur;
                   if (!cur) return "";
+                  if (cur.genNumber !== undefined)
+                    return cur.gen.current ? "already running"
+                      : panelRoot.armedId === cur.id ? "confirm: switch to " + cur.genNumber : "switch to " + cur.genNumber;
                   if (cur.conv) return "copy result";
                   if (cur.calc) return cur.calc.ok ? "copy result · saves as ans" : "nothing to copy";
                   if (cur.clipboardLine !== undefined) return "copy to clipboard";
