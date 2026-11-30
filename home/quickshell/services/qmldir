@@ -3,3 +3,6 @@ singleton Music 1.0 Music.qml
 singleton Phone 1.0 Phone.qml
 singleton Sounds 1.0 Sounds.qml
 singleton SystemJob 1.0 SystemJob.qml
+singleton ShareHub 1.0 ShareHub.qml
+ShareDemo 1.0 ShareDemo.qml
+ShareDaemon 1.0 ShareDaemon.qml

@@ -1,0 +1,57 @@
+# coel-share: the hub daemon behind the shell's share UI. Share networks plug in
+# as backends (see README.md); each backend's module registers its command here.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  cfg = config.services.coel-share;
+  settings = pkgs.writeText "coel-share.json" (builtins.toJSON { inherit (cfg) backends; });
+in
+{
+  options.services.coel-share = {
+    enable = lib.mkEnableOption "the file sharing hub (coel-shared)";
+
+    backends = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+      default = { };
+      description = ''
+        Share backends by network name (airdrop, quickshare, localsend): the
+        command that starts each one. coel-shared appends `--dir DIR`, where the
+        backend puts what it receives.
+      '';
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    # Started by the shell's first connection.
+    systemd.user.sockets.coel-share = {
+      description = "File sharing hub socket";
+      wantedBy = [ "sockets.target" ];
+      socketConfig = {
+        ListenStream = "%t/coel-share.sock";
+        SocketMode = "0600";
+      };
+    };
+
+    systemd.user.services.coel-share = {
+      description = "File sharing hub";
+      requires = [ "coel-share.socket" ];
+      # wl-paste and wl-copy for the clipboard; coel-pick-file is in the user's profile.
+      path = [
+        pkgs.wl-clipboard
+        pkgs.networkmanager
+        "/etc/profiles/per-user/%u"
+      ];
+      serviceConfig = {
+        ExecStart = "${pkgs.python3}/bin/python3 -I ${./coel_shared.py} --config ${settings}";
+        Restart = "on-failure";
+        # Backends get time to hand the radio back.
+        TimeoutStopSec = 40;
+      };
+    };
+  };
+}

@@ -16,6 +16,19 @@
 // weight -- every weight shares the same codepoint per icon name, only the
 // glyph shapes differ between font files).
 const codepoints = {
+  // share/ and island/sources/ShareSource.qml
+  "share-fat": 0xed52, // ph-share-fat
+  "share-network": 0xe408, // ph-share-network
+  "device-mobile-camera": 0xe1e2, // ph-device-mobile-camera
+  "device-tablet": 0xe1e6, // ph-device-tablet
+  "warning-circle": 0xe4e2, // ph-warning-circle
+  "link-simple": 0xe2e6, // ph-link-simple
+  "file-pdf": 0xe702, // ph-file-pdf
+  "file-zip": 0xe958, // ph-file-zip
+  "file": 0xe230, // ph-file
+  "folder-open": 0xe256, // ph-folder-open
+  "minus-circle": 0xe32c, // ph-minus-circle
+
   cpu: 0xe610, // ph-cpu
 
   bluetooth: 0xe0da, // ph-bluetooth

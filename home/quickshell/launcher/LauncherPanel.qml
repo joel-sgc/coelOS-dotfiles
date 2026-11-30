@@ -8,6 +8,7 @@ import "../sysPanel/Phosphor.js" as Phosphor
 import "../sysPanel/Calc.js" as Calc
 import "../sysPanel/Convert.js" as Convert
 import "Match.js" as Match
+import "../share/Share.js" as Share
 import "backends"
 import "../modes"
 import "../services"
@@ -104,6 +105,7 @@ Item {
     if (emoji.entries.length === 0) emoji.refresh();
     fingerprintModal.refresh();
     SystemJob.refreshGenerations();
+    ShareHub.request({ op: "sources" });
   }
 
   // ----- system jobs (services/SystemJob, System Jobs board) -----
@@ -160,6 +162,42 @@ Item {
     return items;
   }
 
+  // ----- share (services/ShareHub, share/ShareModal) -----
+  // The device ctrl+⏎ sends to: your first one.
+  readonly property var shareRecent: ShareHub.ownDevices.length ? ShareHub.ownDevices[0] : null
+  function shareItems() {
+    const src = ShareHub.sources, shot = src.shot, clip = src.clipboard;
+    const note = ShareHub.demo ? [{ k: "note", v: "demo, nothing is sent", c: colors[2] }] : [];
+    const items = [];
+    const add = (it) => items.push(Object.assign({ groupLabel: "share", right: "", sendable: true }, it));
+    if (shot) add({ id: "shareShot", share: "shot", label: "Last screenshot", sub: shot.name, icon: "image", right: shot.ago || "",
+                    rows: [{ k: "size", v: shot.size }, { k: "taken", v: shot.taken }, { k: "res", v: shot.res }].concat(note) });
+    if (clip) add({ id: "shareClip", share: "clipboard", label: "Clipboard", sub: clip.text, icon: "clipboard-text", right: clip.kind,
+                    rows: [{ k: "kind", v: clip.kind }].concat(note) });
+    add({ id: "shareFiles", share: "files", label: "Share files…", sub: "pick with the file chooser", icon: "folder-open", rows: note });
+    for (const d of ShareHub.ownDevices) {
+      const net = Share.TRANSPORTS[ShareHub.via(d)];
+      add({ id: "shareTo-" + d.id, share: "", shareDevice: d.id, sendable: false, groupLabel: "recent", label: d.name,
+            sub: (net ? net.label : "no network") + " · your device", icon: Share.KIND_ICONS[d.kind] || "device-mobile", right: "›",
+            rows: [{ k: "via", v: net ? net.label : "none" }].concat(note) });
+    }
+    const everyone = ShareHub.visibility.airdrop === "everyone";
+    add({ id: "shareVisible", shareToggle: true, sendable: false, groupLabel: "receiving", label: "Visible to everyone",
+          sub: ShareHub.off.airdrop ? "AirDrop · " + ShareHub.off.airdrop : "AirDrop · 10 min", icon: "broadcast", right: everyone ? "[on]" : "[ ]",
+          rightColor: everyone ? colors[3] : mutedColor, rows: note });
+    return items;
+  }
+  function runShare(it, ctrlHeld) {
+    if (it.shareToggle) {
+      ShareHub.setVisibility("airdrop", ShareHub.visibility.airdrop === "everyone" ? "off" : "everyone");
+      return;
+    }
+    // ctrl+⏎: straight to your first device; the modal shows how it goes.
+    if (ctrlHeld && it.sendable && shareRecent) ShareHub.openAndSend(it.share, shareRecent.id);
+    else ShareHub.openModal(it.share || "files", it.shareDevice || "");
+    closeRequested();
+  }
+
   function buildCategories() {
     return [
       { id: "launch", label: "launch", icon: "rocket-launch", items: [
@@ -201,6 +239,7 @@ Item {
         ["sqrt16", "square root"], ["root(3)(27)", "nth root"], ["log(2)(1024)", "log base 2"],
         ["5!", "factorial"], ["ncr(10, 3)", "combinations"], ["120 + 15%", "percent of"],
       ].map(([ex, d]) => ({ label: ex, sub: d, icon: "function", right: "", fill: true })) },
+      { id: "share", label: "share", icon: "share-fat", items: shareItems() },
       { id: "generations", label: "generations", icon: "clock-counter-clockwise", items: generationItems() },
       { id: "system", label: "system", icon: "gear-six", items: [
         { label: "About this system", sub: "fastfetch", icon: "info", right: "", command: ["ghostty", "--class=com.joelsgc.info", "-e", "bash", "-c", "fastfetch; read -n1 -r"] },
@@ -660,6 +699,7 @@ Item {
   function runItem(it, shiftHeld, ctrlHeld) {
     if (!it) return;
     if (it.genNumber !== undefined) { runGeneration(it, shiftHeld, ctrlHeld); return; }
+    if (it.share !== undefined || it.shareToggle) { runShare(it, ctrlHeld); return; }
     if (it.id === "jobRebuild" || it.id === "jobUpdate") {
       SystemJob.start([it.id === "jobRebuild" ? "rebuild" : "update"]);
       closeRequested();
@@ -1221,6 +1261,11 @@ Item {
                 model: {
                   const cur = previewCol.cur;
                   if (!cur) return [];
+                  if (cur.rows) {
+                    if (cur.sendable && panelRoot.shareRecent)
+                      return cur.rows.concat([{ k: "ctrl⏎", v: "send to " + panelRoot.shareRecent.name, c: "#7f848e" }]);
+                    return cur.rows;
+                  }
                   if (cur.conv) return cur.conv.rows;
                   if (cur.calc) {
                     const c = cur.calc, out = [{ k: "expr", v: c.pretty }];
@@ -1291,6 +1336,8 @@ Item {
                   if (cur.genNumber !== undefined)
                     return cur.gen.current ? "already running"
                       : panelRoot.armedId === cur.id ? "confirm: switch to " + cur.genNumber : "switch to " + cur.genNumber;
+                  if (cur.shareToggle) return ShareHub.visibility.airdrop === "everyone" ? "stop being visible" : "be visible for 10 min";
+                  if (cur.rows) return "share…";
                   if (cur.conv) return "copy result";
                   if (cur.calc) return cur.calc.ok ? "copy result · saves as ans" : "nothing to copy";
                   if (cur.clipboardLine !== undefined) return "copy to clipboard";

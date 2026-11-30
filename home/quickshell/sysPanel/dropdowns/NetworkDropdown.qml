@@ -126,23 +126,24 @@ Item {
   }
 
   // Band/channel per SSID -- not exposed by Quickshell.Networking at all,
-  // polled from nmcli's own scan cache instead. Keyed by SSID (dedupe by
-  // strongest signal, same as the network list itself effectively is).
+  // polled from nmcli's own scan cache instead. Keyed by SSID: the access
+  // point in use wins (a dual-band router lists one SSID per band), else the
+  // first listed.
   property var scanDetails: ({})
   Process {
     id: scanDetailsProc
-    command: ["sh", "-c", "nmcli -t -f SSID,CHAN,FREQ device wifi list ifname '" + dropdownRoot.ifaceName + "' 2>/dev/null"]
+    command: ["sh", "-c", "nmcli -t -f IN-USE,SSID,CHAN,FREQ device wifi list ifname '" + dropdownRoot.ifaceName + "' 2>/dev/null"]
     stdout: StdioCollector {
       onStreamFinished: {
         const details = {};
         for (const line of text.split("\n")) {
           const parts = line.split(":");
-          if (parts.length < 3) continue;
-          const ssid = parts[0], chan = parts[1], freqStr = parts[2];
+          if (parts.length < 4) continue;
+          const inUse = parts[0] === "*", ssid = parts[1], chan = parts[2], freqStr = parts[3];
           if (!ssid) continue;
           const freq = parseInt(freqStr);
           const band = freq >= 4900 ? "5 GHz" : "2.4 GHz";
-          if (!details[ssid]) details[ssid] = { band, channel: chan };
+          if (!details[ssid] || inUse) details[ssid] = { band, channel: chan };
         }
         dropdownRoot.scanDetails = details;
       }

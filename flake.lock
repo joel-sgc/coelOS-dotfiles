@@ -105,6 +105,48 @@
         "type": "github"
       }
     },
+    "owly": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794422944,
+        "narHash": "sha256-LtNUgXddvMXQTlRKUhbD4iyhNfeZ06LOt6TSdkdkk5k=",
+        "owner": "t4t5",
+        "repo": "owly",
+        "rev": "21171d8f9a08bfa2c625a1fa338e877a67913e54",
+        "type": "github"
+      },
+      "original": {
+        "owner": "t4t5",
+        "ref": "v0.4.3",
+        "repo": "owly",
+        "type": "github"
+      }
+    },
+    "quickshare-direct": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791408685,
+        "narHash": "sha256-hR51qmBaEyGJTCJtqg3dmZ3QlBh47rYUQ45qr7wFW1g=",
+        "owner": "papshmeare",
+        "repo": "quickshare-direct",
+        "rev": "34ed9447f175089ec94a87868574f55f024da6d1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "papshmeare",
+        "repo": "quickshare-direct",
+        "rev": "34ed9447f175089ec94a87868574f55f024da6d1",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
@@ -112,6 +154,8 @@
         "nixpkgs": "nixpkgs",
         "nixpkgs-pinned": "nixpkgs-pinned",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "owly": "owly",
+        "quickshare-direct": "quickshare-direct",
         "steam-config-nix": "steam-config-nix",
         "zen-browser": "zen-browser"
       }

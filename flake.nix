@@ -23,7 +23,20 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Quick Share (modules/quickshare), patched there. Pinned by commit
+    # (release qsd-v0.1.5): review the diff, root scripts included, before bumping.
+    quickshare-direct = {
+      url = "github:papshmeare/quickshare-direct/34ed9447f175089ec94a87868574f55f024da6d1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-flatpak.url = "github:gmodena/nix-flatpak";
+
+    # AirDrop (modules/airdrop). Pinned to a release: bump the tag by hand.
+    owly = {
+      url = "github:t4t5/owly/v0.4.3";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # Declarative per-game Steam config (Proton version, launch options,
     # DLL overrides, mod files). Steam has no home-manager module of its
@@ -76,6 +89,15 @@
           desk-layout = suite "desk-layout" [ checkPkgs.nodejs ];
           fingerprint = suite "fingerprint" [ checkPkgs.nodejs ];
           settings = suite "settings" [ ];
+          share = suite "share" [ checkPkgs.nodejs ];
+          share-hub = suite "share-hub" [ ];
+          # `cargo test`, including our filename patch, as part of the package build.
+          quickshare = import ./modules/quickshare/package.nix {
+            pkgs = checkPkgs;
+            inherit (inputs) quickshare-direct;
+          };
+          # `cargo test`, as part of the package build.
+          airdrop-bridge = checkPkgs.callPackage ./modules/airdrop/bridge.nix { inherit (inputs) owly; };
           system-job = suite "system-job" [ ];
           system-job-view = suite "system-job-view" [ checkPkgs.nodejs ];
           gcast-castv2 = suite "gcast-castv2" [ checkPkgs.openssl ];

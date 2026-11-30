@@ -21,6 +21,8 @@
     ./modules/fnlock/nixos/fnlock.nix
     ./modules/miracast
     ./modules/gcast
+    ./modules/airdrop
+    ./modules/quickshare/trial.nix
     ./modules/system-job
     # On trial (started Oct 2026): returns the EC to the patched RW firmware at
     # boot after an EC reset. Each jump is an unclean power-off that counts
@@ -135,6 +137,16 @@
 
   # Google Cast sender (modules/gcast, see its README.md): coel-gcast scan / cast / stop.
   services.gcast.enable = true;
+
+  # AirDrop via Owly (modules/airdrop, see its README.md).
+  services.airdrop.enable = true;
+
+  # Quick Share hardware trial (modules/quickshare, see its README.md).
+  services.quickshare-trial = {
+    enable = true;
+    user = "joelsgc";
+    wifiInterface = "wlp1s0";
+  };
 
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];

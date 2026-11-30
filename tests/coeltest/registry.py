@@ -107,6 +107,22 @@ SUITES = [
     Suite("fingerprint", "Quickshell: fprintd output parsing for the enrollment modal (Node)", "quickshell", "node",
           "quickshell/fingerprint.test.js", cmds=("node",), nix=("nodejs",)),
 
+    Suite("share", "Quickshell: share modal's network choice and grid movement (Node)", "quickshell", "node",
+          "quickshell/share.test.js", cmds=("node",), nix=("nodejs",)),
+
+    Suite("share-hub", "File sharing: the coel-shared hub against a fake backend", "share", "python",
+          "share/test_coel_shared.py"),
+
+    Suite("airdrop-bridge", "AirDrop backend: radio policy and probe parsing (cargo, in modules/airdrop/bridge)", "share",
+          "nixos", "modules/airdrop/bridge/src/policy.rs", ("slow",), cmds=("nix",), timeout=1800, repo_path=True,
+          command=("nix", "build", "--no-link", "--print-out-paths", "-L",
+                   "path:{repo}#checks.x86_64-linux.airdrop-bridge")),
+
+    Suite("quickshare", "Quick Share: the patched library, incoming file names included (cargo)", "share", "nixos",
+          "modules/quickshare/safe-filenames.patch", ("slow",), cmds=("nix",), timeout=1800, repo_path=True,
+          command=("nix", "build", "--no-link", "--print-out-paths", "-L",
+                   "path:{repo}#checks.x86_64-linux.quickshare")),
+
     Suite("session-hub","Session hub / VT guard / greetd (NixOS VM test, minutes)", "nixos", "nixos", "nixos/session-hub-test.nix",
           ("slow",), cmds=("nix",), timeout=1800,
           command=("nix", "build", "--impure", "--no-link", "--print-out-paths", "--expr",

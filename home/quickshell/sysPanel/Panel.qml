@@ -109,7 +109,7 @@ Scope {
   IslandEngine {
     id: island
     dnd: panelScope.notifications ? panelScope.notifications.quiet : false
-    sources: [printerSource, assistantSource, calendarSource, musicSource, demoSource, systemSource]
+    sources: [printerSource, assistantSource, calendarSource, musicSource, demoSource, systemSource, shareSource]
   }
   // A glance the desktop made redundant: flash its card instead.
   Connections {
@@ -127,6 +127,7 @@ Scope {
   MusicSource { id: musicSource; engine: island }
   DemoSource { id: demoSource; engine: island }
   SystemJobSource { id: systemSource; engine: island; screenFn: () => panelScope.focusedScreen() }
+  ShareSource { id: shareSource; engine: island }
 
   // coel-ask-screen (scripts/coel-ask-screen.sh) calls these; keep the names.
   IpcHandler {

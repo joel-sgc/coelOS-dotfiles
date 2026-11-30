@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import "./sysPanel"
 import "./desktop"
 import "./services"
+import "./share"
 
 ShellRoot {
   id: root
@@ -138,6 +139,9 @@ ShellRoot {
     id: notifications
     onToggleRequested: (screen) => panel.openPanelRequested(screen, "notifications")
   }
+
+  // Share modal (AirDrop, Quick Share, LocalSend) -- see share/ShareModal.qml
+  ShareModal {}
 
   // Workspace overview (four-finger swipe up) -- see Overview.qml
   Overview {}

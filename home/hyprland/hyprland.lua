@@ -453,6 +453,8 @@ hl.bind("Print",           hl.dsp.exec_cmd(sound .. "launcher & coel-screenshot"
 hl.bind("XF86PowerOff",    hl.dsp.exec_cmd("coel-power-menu"))
 -- Screenshot the whole screen silently, have claude solve it, copy the answer.
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("coel-ask-screen"))
+-- Share what was just copied (quickshell/share/ShareModal.qml).
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. " share clipboard"))
 -- The laptop's F9 display key sends Super+P, not an XF86 keysym.
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd(sound .. "launcher & coel-displays"))
 -- F10, airplane mode: the kernel flips the radios itself (rfkill input

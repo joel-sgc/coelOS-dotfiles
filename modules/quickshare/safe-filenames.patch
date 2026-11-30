@@ -1,0 +1,83 @@
+Keep received files inside the download folder. Upstream pushes the sender-chosen file name onto the
+download path unchecked, so an accepted transfer can create files anywhere the user can write.
+
+diff --git a/src/hdl/inbound.rs b/src/hdl/inbound.rs
+index 9048fd2..797495b 100644
+--- a/src/hdl/inbound.rs
++++ b/src/hdl/inbound.rs
+@@ -71,6 +71,23 @@ mod dest_name_tests {
+     }
+ }
+ 
++/// The sender's file name as one component of the download folder. It is theirs
++/// to choose: "../x" or "/home/me/.profile" must not leave the folder.
++fn safe_file_name(name: &str) -> String {
++    let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
++    let clean: String = base.chars().filter(|c| !c.is_control()).collect();
++    // No hidden files, "." or "..".
++    let mut clean = clean.trim().trim_start_matches('.').trim().to_string();
++    while clean.len() > 200 {
++        clean.pop();
++    }
++    if clean.is_empty() {
++        "file".to_string()
++    } else {
++        clean
++    }
++}
++
+ /// Pick the on-disk name for a received file: keep the sender's name, but if its
+ /// extension is missing or generic (e.g. a `.tmp` cache file), fix it from the
+ /// declared MIME type so e.g. a PDF sent as `cache123.tmp` lands as `cache123.pdf`.
+@@ -1259,7 +1276,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin> InboundRequest<S> {
+             let mut total_bytes: u64 = 0;
+ 
+             for file in &introduction.file_metadata {
+-                let resolved_name = dest_file_name(file.name(), file.mime_type());
++                let resolved_name =
++                    dest_file_name(&safe_file_name(file.name()), file.mime_type());
+                 info!("File name: {} (as {})", file.name(), resolved_name);
+ 
+                 let mut dest = get_download_dir();
+@@ -2044,3 +2062,41 @@ impl InboundRequest<crate::hdl::MigratableStream> {
+         Ok(())
+     }
+ }
++
++#[cfg(test)]
++mod safe_file_name_tests {
++    use super::safe_file_name;
++
++    #[test]
++    fn a_name_cannot_leave_the_download_folder() {
++        for name in [
++            "/etc/passwd",
++            "../../.config/autostart/x.desktop",
++            "a/../../b",
++            "..\\..\\b",
++            "..",
++            ".",
++            "",
++            "dir/",
++            ".bashrc",
++            " .. ",
++            "a\0b\n",
++        ] {
++            let safe = safe_file_name(name);
++            let mut parts = std::path::Path::new(&safe).components();
++            assert!(
++                matches!(parts.next(), Some(std::path::Component::Normal(_))) && parts.next().is_none(),
++                "{name:?} became {safe:?}"
++            );
++            assert!(!safe.starts_with('.') && !safe.chars().any(char::is_control));
++        }
++    }
++
++    #[test]
++    fn ordinary_names_are_kept() {
++        for name in ["photo.jpg", "My Report (2).pdf", "archive.tar.gz", "résumé.txt"] {
++            assert_eq!(safe_file_name(name), name);
++        }
++        assert!(safe_file_name(&"é".repeat(500)).len() <= 200);
++    }
++}
