@@ -1,6 +1,7 @@
 //! What the library's state messages mean, and when a transfer has to be given
 //! up. No I/O, so it can be tested.
 
+use std::hash::Hash;
 use std::collections::HashMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -268,9 +269,80 @@ impl Receives {
     }
 }
 
+/// Addresses (with their channel) already tried. A phone's answers once: later
+/// connects to it time out until it advertises another. Forgotten after a
+/// while, in case one that was never reached stays in use.
+pub struct Spent<K>(Vec<(K, Instant)>);
+
+impl<K: PartialEq> Spent<K> {
+    const FOR: Duration = Duration::from_secs(60);
+
+    pub fn new() -> Self {
+        Spent(Vec::new())
+    }
+
+    pub fn mark(&mut self, key: K, now: Instant) {
+        self.0.retain(|(k, at)| *k != key && now.duration_since(*at) < Self::FOR);
+        self.0.push((key, now));
+    }
+
+    pub fn has(&self, key: &K, now: Instant) -> bool {
+        self.0.iter().any(|(k, at)| k == key && now.duration_since(*at) < Self::FOR)
+    }
+}
+
+/// The newest advertisement of each phone in a search. A phone's old address can
+/// stay cached, so what was heard last wins, not what is strongest.
+pub struct Sightings<I, K, V>(HashMap<I, (K, V, Instant)>);
+
+impl<I: Eq + Hash, K: PartialEq, V: Clone> Sightings<I, K, V> {
+    /// Unheard for this long is no longer reported.
+    const FOR: Duration = Duration::from_secs(15);
+
+    pub fn new() -> Self {
+        Sightings(HashMap::new())
+    }
+
+    /// Whether this is news: a new phone, or a new address or channel for it.
+    pub fn saw(&mut self, id: I, key: K, value: V, now: Instant) -> bool {
+        let news = match self.0.get(&id) {
+            Some((old, _, at)) => *old != key || now.duration_since(*at) >= Self::FOR,
+            None => true,
+        };
+        self.0.insert(id, (key, value, now));
+        news
+    }
+
+    pub fn heard(&self, now: Instant) -> Vec<V> {
+        self.0.values().filter(|(_, _, at)| now.duration_since(*at) < Self::FOR).map(|(_, v, _)| v.clone()).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_newest_advertisement_of_a_phone_wins() {
+        let (t, mut seen) = (Instant::now(), Sightings::new());
+        assert!(seen.saw("phone", 1, "old", t));
+        assert!(!seen.saw("phone", 1, "old", t));
+        assert!(seen.saw("phone", 2, "new", t + Duration::from_secs(1)));
+        assert_eq!(seen.heard(t + Duration::from_secs(2)), ["new"]);
+        // Silence drops it, and hearing it again is news.
+        assert!(seen.heard(t + Duration::from_secs(16)).is_empty());
+        assert!(seen.saw("phone", 2, "new", t + Duration::from_secs(20)));
+    }
+
+    #[test]
+    fn a_tried_address_is_left_alone_for_a_while() {
+        let (t, mut spent) = (Instant::now(), Spent::new());
+        spent.mark(("a", 1), t);
+        assert!(spent.has(&("a", 1), t + Duration::from_secs(59)));
+        // The same phone's next channel is another matter.
+        assert!(!spent.has(&("a", 2), t));
+        assert!(!spent.has(&("a", 1), t + Duration::from_secs(60)));
+    }
     use rqs_lib::hdl::info::TransferPayloadKind;
 
     fn meta(payload: TransferPayload, ack: u64, total: u64) -> TransferMetadata {

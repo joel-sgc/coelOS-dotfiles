@@ -7,6 +7,12 @@
 
 - **Sending** finds phones over Bluetooth (the phone has Quick Share open on "Receive" or is visible to everyone),
   then moves to the phone's direct link or the shared network. Folders can't be sent; links go as a text file.
+- Phones rotate their Bluetooth address and L2CAP channel number, and an advertised pair answers only once. So the
+  bridge runs its own search (not the library's, which picks the strongest cached entry): it forgets cached receivers
+  when a search starts, takes the newest advertisement, and a send waits for an unused one (`Spent`, 60 s). Don't
+  remove devices during a send: the GATT fallback needs the entry.
+- **Never abort a task that is starting a Bluetooth search**: bluer only registers the stop afterwards, and the search
+  stays on. The search is LE only. If it ever sticks: `bluetoothctl power off`, then `on`.
 - **Receiving** exists only while "everyone" visibility is on (10 minutes) or a request is open. It always asks.
 - Limits (`bridge/src/track.rs`): prompt 60 s, phone's answer 90 s, no progress 90 s.
 
@@ -42,4 +48,3 @@ it; untried).
 ## Open
 
 - Receiving 300 MB over the direct link ran at about 2 MB/s.
-- The backend is not yet tried with a phone (only the library, through its CLI).

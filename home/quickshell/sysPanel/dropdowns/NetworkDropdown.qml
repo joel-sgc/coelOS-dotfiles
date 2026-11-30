@@ -406,7 +406,7 @@ Item {
     // first successful connect, so there's nothing to prefetch yet.
     if (m === "edit") {
       profileDetailsProc.command = ["nmcli", "-t", "-f",
-        "ipv4.method,ipv4.addresses,ipv4.gateway,ipv4.dns,wifi.cloned-mac-address,connection.autoconnect"
+        "ipv4.method,ipv4.addresses,ipv4.gateway,ipv4.dns,802-11-wireless.cloned-mac-address,connection.autoconnect"
           + (isEnterprise(entry.sec) ? ",802-1x.eap,802-1x.phase2-auth,802-1x.identity,802-1x.anonymous-identity,802-1x.ca-cert,802-1x.system-ca-certs,802-1x.client-cert,802-1x.private-key" : ""),
         "connection", "show", entry.ssid];
       profileDetailsProc.running = true;
@@ -427,7 +427,7 @@ Item {
         const addr = (d["ipv4.addresses"] || "").split(",")[0] || "";
         const gw = d["ipv4.gateway"] || "";
         const dns = (d["ipv4.dns"] || "").split(",").filter(s => s.length > 0).join(" ");
-        const mac = (d["wifi.cloned-mac-address"] || "").trim() === "random" ? "Random" : "Stable";
+        const mac = (d["802-11-wireless.cloned-mac-address"] || "").trim() === "random" ? "Random" : "Stable";
         const auto = d["connection.autoconnect"] !== "no";
         const path = v => (v || "").replace(/^file:\/\//, "").replace(/\\0$/, "").replace(/^--$/, "");
         const eapKey = (d["802-1x.eap"] || "").split(",")[0].toLowerCase();
@@ -441,10 +441,13 @@ Item {
           validate: path(d["802-1x.ca-cert"]) ? "CA file" : (d["802-1x.system-ca-certs"] === "yes" ? "System CAs" : "None"),
           clientCert: path(d["802-1x.client-cert"]), privKey: path(d["802-1x.private-key"]),
         } : {};
-        dropdownRoot.draft = Object.assign({}, dropdownRoot.draft, {
+        const read = Object.assign({}, dropdownRoot.draft, {
           ipMode, addr, gw, dns, origIpMode: ipMode, origAddr: addr, origGw: gw, origDns: dns,
-          mac, origMac: mac, auto,
+          mac, origMac: mac, auto, origAuto: auto,
         }, ent);
+        // What the profile holds, so saving writes only what was edited.
+        if (dropdownRoot.isEnterprise(read.sec)) read.origEnt = JSON.stringify(dropdownRoot.enterpriseArgs(read));
+        dropdownRoot.draft = read;
       }
     }
   }
@@ -559,9 +562,14 @@ Item {
         const modifyArgs = ["nmcli", "connection", "modify", entry.ssid];
         let needsReconnect = false;
 
+        // One modify for everything: two at once overwrite each other.
+        if (draft.origAuto !== undefined && draft.auto !== draft.origAuto)
+          modifyArgs.push("connection.autoconnect", draft.auto ? "yes" : "no");
         if (isEnterprise(draft.sec)) {
-          for (const x of enterpriseArgs(draft)) modifyArgs.push(x);
-          needsReconnect = true;
+          if (draft.origEnt !== undefined && JSON.stringify(enterpriseArgs(draft)) !== draft.origEnt) {
+            for (const x of enterpriseArgs(draft)) modifyArgs.push(x);
+            needsReconnect = true;
+          }
         } else if (draft.sec !== "open" && draft.pass.length > 0) {
           modifyArgs.push("wifi-sec.psk", draft.pass);
           needsReconnect = true;
@@ -590,8 +598,11 @@ Item {
       // Networking's own `autoconnect` property lives on the *device*,
       // not per saved network profile, so it can't express "autoconnect
       // to this specific SSID").
-      autoconnectProc.command = ["nmcli", "connection", "modify", entry.ssid, "connection.autoconnect", draft.auto ? "yes" : "no"];
-      autoconnectProc.running = true;
+      // Editing includes it in the modify above.
+      if (draft.mode !== "edit") {
+        autoconnectProc.command = ["nmcli", "connection", "modify", entry.ssid, "connection.autoconnect", draft.auto ? "yes" : "no"];
+        autoconnectProc.running = true;
+      }
     }
     view = "main";
     draft = null;

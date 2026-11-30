@@ -165,6 +165,7 @@ name = "coel-quickshare"
 version = "0.1.0"
 dependencies = [
  "bluer",
+ "futures-util",
  "rqs_lib",
  "serde",
  "serde_json",

@@ -16,8 +16,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use bluer::{AdapterEvent, DiscoveryFilter, DiscoveryTransport, UuidExt};
+use futures_util::{Stream, StreamExt};
 use rqs_lib::channel::{ChannelMessage, Message as LibMessage, TransferAction, TransferKind};
-use rqs_lib::hdl::{BleAdvertiser, BleReceiver, discover_receivers, send_files_ble};
+use rqs_lib::hdl::{BleAdvertiser, BleReceiver, parse_receiver_advertisement, send_files_ble};
 use rqs_lib::{RQS, TransferState, Visibility};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::signal::unix::{SignalKind, signal};
@@ -27,7 +29,10 @@ use tokio::task::{AbortHandle, JoinHandle};
 use tokio_util::sync::CancellationToken;
 
 use protocol::{Command, Event, emit};
-use track::{Action, Receives, Sending};
+use track::{Action, Receives, Sending, Sightings, Spent};
+
+/// The 16-bit service a Quick Share receiver advertises under.
+const QUICK_SHARE_SERVICE: u16 = 0xfef3;
 
 /// "Everyone" turns itself off, as it does on the phone.
 const VISIBLE_FOR: Duration = Duration::from_secs(600);
@@ -70,10 +75,11 @@ struct Bridge {
     receiver: Option<Receiver>,
     /// Why the receiver couldn't start; cleared by the next visibility command.
     broken: Option<String>,
-    scan: Option<JoinHandle<()>>,
+    scan: Option<(CancellationToken, JoinHandle<()>)>,
     wake: Option<CancellationToken>,
     devices: HashMap<String, (BleReceiver, Instant)>,
     sends: HashMap<String, Send>,
+    spent: Spent<(bluer::Address, Option<u16>)>,
     receives: Receives,
     last_state: Option<Event>,
 }
@@ -110,18 +116,83 @@ async fn connectable() {
     }
 }
 
-async fn scan(adapter: bluer::Adapter, out: UnboundedSender<Message>) {
+/// Drops BlueZ's cached receivers, so a search starts with nothing but what is
+/// on air. A phone changes its Bluetooth address (and channel number) often, and
+/// an old one never answers. Never during a send: its fallback needs the entry.
+async fn forget_receivers(adapter: &bluer::Adapter) {
+    let service = bluer::Uuid::from_u16(QUICK_SHARE_SERVICE);
+    let Ok(addresses) = adapter.device_addresses().await else { return };
+    for address in addresses {
+        let Ok(device) = adapter.device(address) else { continue };
+        let receiver = matches!(device.service_data().await, Ok(Some(data)) if data.contains_key(&service));
+        if receiver && matches!(device.is_paired().await, Ok(false)) && matches!(device.is_connected().await, Ok(false)) {
+            let _ = adapter.remove_device(address).await;
+        }
+    }
+}
+
+/// The receiver at `address`, if BlueZ hears one there now.
+async fn receiver(adapter: &bluer::Adapter, address: bluer::Address) -> Option<BleReceiver> {
+    let device = adapter.device(address).ok()?;
+    device.rssi().await.ok()??;
+    let data = device.service_data().await.ok()??;
+    parse_receiver_advertisement(address, data.get(&bluer::Uuid::from_u16(QUICK_SHARE_SERVICE))?)
+}
+
+/// Looks for receivers until told to stop, with one Bluetooth search held open.
+/// It is only ever told, never aborted: a search cut off while starting stays on.
+async fn scan(adapter: bluer::Adapter, out: UnboundedSender<Message>, stop: CancellationToken) {
+    // Receivers are Bluetooth LE: a classic search only slows connecting.
+    let filter = DiscoveryFilter { transport: DiscoveryTransport::Le, duplicate_data: true, ..Default::default() };
+    while !stop.is_cancelled() {
+        forget_receivers(&adapter).await;
+        if let Err(e) = adapter.set_discovery_filter(filter.clone()).await {
+            eprintln!("scan filter: {e}");
+        }
+        match adapter.discover_devices_with_changes().await {
+            Ok(events) => look(&adapter, events, &out, &stop).await,
+            Err(e) => eprintln!("scan: {e}"),
+        }
+        // It ended by itself (Bluetooth was reset, say): start again shortly.
+        tokio::select! {
+            _ = stop.cancelled() => {}
+            _ = tokio::time::sleep(Duration::from_secs(3)) => {}
+        }
+    }
+    // Connecting goes better once the search has really ended.
+    for _ in 0..15 {
+        if !matches!(adapter.is_discovering().await, Ok(true)) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    eprintln!("a Bluetooth search is still running after ours stopped");
+}
+
+/// Reports each phone's newest advertisement: at once when it changes, and
+/// regularly while it is still heard. Returning ends the search.
+async fn look(adapter: &bluer::Adapter, events: impl Stream<Item = AdapterEvent>, out: &UnboundedSender<Message>, stop: &CancellationToken) {
+    let mut events = std::pin::pin!(events);
+    let mut sightings = Sightings::new();
+    let mut tick = tokio::time::interval(Duration::from_secs(2));
     loop {
-        match discover_receivers(&adapter, None, Duration::from_secs(6), Duration::from_secs(2)).await {
-            Ok(found) => {
-                let _ = out.send(Message::Found(found));
-            }
-            Err(e) => {
-                eprintln!("scan: {e}");
-                tokio::time::sleep(Duration::from_secs(3)).await;
+        tokio::select! {
+            _ = stop.cancelled() => return,
+            event = events.next() => match event {
+                Some(AdapterEvent::DeviceAdded(address)) => {
+                    if let Some(r) = receiver(adapter, address).await
+                        && sightings.saw(r.endpoint_id, (r.address, r.psm), r.clone(), Instant::now())
+                    {
+                        let _ = out.send(Message::Found(vec![r]));
+                    }
+                }
+                Some(_) => {}
+                None => return,
+            },
+            _ = tick.tick() => {
+                let _ = out.send(Message::Found(sightings.heard(Instant::now())));
             }
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
     }
 }
 
@@ -273,9 +344,10 @@ impl Bridge {
     /// Stops looking and advertising. Waits for the scan to be gone: opening the
     /// link to a phone competes with it for the Bluetooth radio.
     async fn quiet(&mut self) {
-        if let Some(task) = self.scan.take() {
-            task.abort();
-            let _ = task.await;
+        if let Some((stop, task)) = self.scan.take() {
+            stop.cancel();
+            // A stuck Bluetooth call mustn't stop the bridge; the task still ends.
+            let _ = tokio::time::timeout(Duration::from_secs(10), task).await;
         }
         if let Some(stop) = self.wake.take() {
             stop.cancel();
@@ -289,12 +361,14 @@ impl Bridge {
             .iter()
             .filter(|(_, s)| s.cancel.is_none())
             .filter_map(|(id, _)| self.devices.get(id).map(|(r, _)| (id.clone(), r.clone())))
+            .filter(|(_, r)| !self.spent.has(&(r.address, r.psm), Instant::now()))
             .collect();
         if !ready.is_empty() {
             self.quiet().await;
         }
         for (id, device) in ready {
             let Some(send) = self.sends.get_mut(&id) else { continue };
+            self.spent.mark((device.address, device.psm), Instant::now());
             let cancel = CancellationToken::new();
             send.cancel = Some(cancel.clone());
             send.state = Sending::new(id.clone(), Instant::now());
@@ -404,7 +478,9 @@ impl Bridge {
         match (&self.adapter, looking) {
             (Some(adapter), true) => {
                 if self.scan.is_none() {
-                    self.scan = Some(tokio::spawn(scan(adapter.clone(), self.out.clone())));
+                    let stop = CancellationToken::new();
+                    let task = tokio::spawn(scan(adapter.clone(), self.out.clone(), stop.clone()));
+                    self.scan = Some((stop, task));
                 }
                 if self.wake.is_none() {
                     // Tells nearby phones someone wants to share.
@@ -569,6 +645,7 @@ async fn main() -> std::process::ExitCode {
         wake: None,
         devices: HashMap::new(),
         sends: HashMap::new(),
+        spent: Spent::new(),
         receives: Receives::default(),
         last_state: None,
     }
