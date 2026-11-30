@@ -1,0 +1,73 @@
+A send is only done when the receiver closes the connection. Upstream reports success after waiting 5 s
+whether or not it did, so a rejected upload shows as 100% sent. Applies after phone-plaintext-link.patch.
+
+diff --git a/src/hdl/outbound.rs b/src/hdl/outbound.rs
+index 4381792..ee2362b 100644
+--- a/src/hdl/outbound.rs
++++ b/src/hdl/outbound.rs
+@@ -858,8 +858,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin> OutboundRequest<S> {
+                     self.disconnection().await?;
+                     // Over Bluetooth "sent" only means buffered: the rest can take minutes to
+                     // reach the phone, which closes the link once it has everything.
+-                    let grace = if self.slow_link { Duration::from_secs(300) } else { Duration::from_secs(5) };
+-                    self.wait_for_peer_close(grace).await;
++                    let grace = if self.slow_link { Duration::from_secs(300) } else { Duration::from_secs(30) };
++                    if !self.wait_for_peer_close(grace).await {
++                        return Err(anyhow!("the receiver never confirmed the files"));
++                    }
+                     self.update_state(
+                         |e| {
+                             e.state = TransferState::Finished;
+@@ -1134,8 +1136,9 @@ impl<S: AsyncRead + AsyncWrite + Unpin> OutboundRequest<S> {
+     /// return as soon as the peer closes (EOF) or `grace` elapses. This prevents
+     /// a fast caller from ripping the TCP socket down before the phone has
+     /// finalized the transfer.
+-    async fn wait_for_peer_close(&mut self, grace: Duration) {
+-        let _ = tokio::time::timeout(grace, async {
++    /// Whether the receiver closed the connection, its sign that it has everything.
++    async fn wait_for_peer_close(&mut self, grace: Duration) -> bool {
++        tokio::time::timeout(grace, async {
+             let mut length_buf = [0u8; 4];
+             loop {
+                 if stream_read_exact(&mut self.socket, &mut length_buf)
+@@ -1158,7 +1161,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin> OutboundRequest<S> {
+                 // Discard; keep draining until the peer closes or grace elapses.
+             }
+         })
+-        .await;
++        .await
++        .is_ok()
+     }
+ 
+     async fn finalize_key_exchange(
+@@ -1740,6 +1744,30 @@ mod plaintext_link_tests {
+         assert!(!link_is_plaintext(&offer(Medium::WifiDirect, None)));
+     }
+ 
++    #[tokio::test]
++    async fn only_a_receiver_that_closes_has_confirmed() {
++        let (near, far) = tokio::io::duplex(64);
++        let mut request = test_request(near);
++        assert!(!request.wait_for_peer_close(Duration::from_millis(50)).await);
++        drop(far);
++        assert!(request.wait_for_peer_close(Duration::from_secs(5)).await);
++    }
++
++    fn test_request(socket: tokio::io::DuplexStream) -> OutboundRequest<tokio::io::DuplexStream> {
++        let (events, _) = tokio::sync::broadcast::channel(4);
++        OutboundRequest::new(
++            *b"test",
++            socket,
++            "id".into(),
++            events,
++            OutboundPayload::Files(Vec::new()),
++            RemoteDeviceInfo {
++                name: "phone".into(),
++                device_type: crate::DeviceType::Phone,
++            },
++        )
++    }
++
+     #[tokio::test]
+     async fn a_plaintext_link_carries_bare_offline_frames() {
+         use tokio::io::AsyncReadExt;

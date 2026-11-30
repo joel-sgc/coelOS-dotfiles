@@ -22,7 +22,7 @@ ColumnLayout {
     Layout.fillWidth: true
     Layout.topMargin: 16
     legend: "your devices"
-    rightLegend: ShareHub.ownDevices.length ? "AirDrop always asks" : "add from a tile's network menu"
+    rightLegend: ShareHub.ownDevices.length ? "always listed" : "add from a tile's network menu"
     padSide: 10
     TileGrid {
       Layout.fillWidth: true
@@ -85,7 +85,7 @@ ColumnLayout {
       font.pixelSize: 11
       color: Pal.muted
       textFormat: Text.StyledText
-      text: receiving ? "visible as <font color='" + Pal.fg + "'>coelos</font>" : "receiving off"
+      text: receiving ? "visible as <font color='" + Pal.fg + "'>CoelOS</font>" : "receiving off"
     }
   }
 

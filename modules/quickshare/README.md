@@ -1,27 +1,45 @@
 # Quick Share (modules/quickshare)
 
-Built on [quickshare-direct](https://github.com/papshmeare/quickshare-direct) (GPL-3.0), pinned in `flake.nix`.
-**Hardware trial only** (`trial.nix`): the library isn't connected to coel-share yet. Nothing starts by itself.
+`coel-quickshare` (`bridge/`) plugs Quick Share into `modules/share`, on the library of
+[quickshare-direct](https://github.com/papshmeare/quickshare-direct) (GPL-3.0, so the bridge is too), pinned in
+`flake.nix`. Logs: `journalctl --user -u coel-share`; root helpers: `journalctl -u quickshare-ap -u quickshare-join`.
+`quickshare-direct send FILE` still works for debugging.
 
-```
-sudo systemctl start quickshare-bt-connectable     # once per boot, for Bluetooth
-systemctl --user start quickshare-direct           # receiver, visible while running; `stop` when done
-journalctl --user -u quickshare-direct -f
-quickshare-direct devices                          # phones in receive mode (Bluetooth)
-quickshare-direct send FILE...                     # [--to NAME]
-journalctl -u quickshare-ap -u quickshare-join     # the root helpers (direct link)
-```
-
-Received files: `~/Downloads/QuickShare-trial`. Keep the AirDrop modal closed and its visibility off during tests:
-the radio is shared, and an AirDrop session ends by reconnecting Wi-Fi. Same for Miracast.
+- **Sending** finds phones over Bluetooth (the phone has Quick Share open on "Receive" or is visible to everyone),
+  then moves to the phone's direct link or the shared network. Folders can't be sent; links go as a text file.
+- **Receiving** exists only while "everyone" visibility is on (10 minutes) or a request is open. It always asks.
+- Limits (`bridge/src/track.rs`): prompt 60 s, phone's answer 90 s, no progress 90 s.
 
 ## Constraints
 
 - **`safe-filenames.patch` is a security fix**: upstream (like `rqs_lib` in rquickshare and its forks) joins the
   sender's file name to the download folder unchecked, so an accepted transfer can create files anywhere the user can
   write, and the prompt shows only the base name. Never ship an unpatched build.
+- `phone-plaintext-link.patch`: on a link the phone hosts, it turns the UKEY2 layer off if its offer says so, and
+  rejects encrypted frames ("bad file" after 100 %). Files are then protected by that link's WPA2 only.
+- `send-confirmation.patch`: upstream reports a send as finished even if the phone never confirms.
+- `cargoLock` for the bridge: after bumping the pin, copy the library to `lib/` beside a copy of `bridge/`, start
+  from its `Cargo.lock` and run cargo there.
+- **Tailscale on the phone breaks receiving over the direct link**: the phone joins it, never opens the file
+  connection and falls back to Bluetooth (very slow). **"Allow local network access" does not fix it** (tried, Nothing
+  Phone 3). What does: Tailscale's app-based split tunneling, excluding Google Play services (which runs Quick Share).
+  Why LAN access isn't enough is unconfirmed. Tailscale on the laptop was not the cause: a phone connected normally
+  with it on.
 - The two helpers run as root and are upstream's scripts; ours only narrows the firewall zone. Re-read them before
   bumping the pin.
 - The direct link may disconnect Wi-Fi for a transfer when it can't share the card's channels
   (`QS_SINGLE_CHANNEL=auto`).
-- The sender can't be verified (a name and a PIN), so it must always ask.
+- The Wi-Fi card is shared: `coel-shared` holds AirDrop off it while Quick Share transfers, and the other way round.
+  Miracast (`modules/miracast`) is not arbitrated.
+
+## Time before a send starts
+
+Measured with the upstream helper: 10-14 s to open the Bluetooth link, the accept on the phone, then up to 7 s to join
+the phone's link (nearly all waiting to find it; `package.nix` shortens that) and about 1 s to move over. The phone
+picks the direct link even on a shared network, because the library only offers it that (`QSD_SEND_MEDIUMS` changes
+it; untried).
+
+## Open
+
+- Receiving 300 MB over the direct link ran at about 2 MB/s.
+- The backend is not yet tried with a phone (only the library, through its CLI).

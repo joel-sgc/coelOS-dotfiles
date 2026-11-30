@@ -13,6 +13,7 @@ mod discovery;
 mod policy;
 mod protocol;
 mod radio;
+mod wifi;
 
 use std::collections::HashMap;
 use std::net::SocketAddrV6;
@@ -50,6 +51,7 @@ const FIND_TIMEOUT: Duration = Duration::from_secs(40);
 const UPLOAD_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 /// How often an idle bridge re-checks whether the radio could come up.
 const PROBE_EVERY: Duration = Duration::from_secs(15);
+const CHANNEL_EVERY: Duration = Duration::from_secs(3);
 
 pub enum Message {
     Command(Command),
@@ -58,6 +60,7 @@ pub enum Message {
     Sending(String, u64, SendEvent),
     Sent(String, u64, Result<Outcome, String>),
     Released,
+    Switched(Result<(), String>),
     Quit,
 }
 
@@ -76,6 +79,9 @@ struct Session {
     advert: Option<bluez::Registration>,
     receiver: Option<(AbortHandle, AbortHandle)>,
     announcement: Option<MdnsRegistration>,
+    /// The Wi-Fi frequency it came up beside, and when that was last compared.
+    mhz: Option<u32>,
+    looked: Instant,
 }
 
 struct Bridge {
@@ -90,6 +96,14 @@ struct Bridge {
     releasing: bool,
     /// Why the radio can't be used; cleared by the next command that wants it.
     blocked: Option<String>,
+    /// The access point a `fix` would move to.
+    fix: Option<wifi::Candidate>,
+    /// A move is under way: the radio waits for it.
+    switching: Option<wifi::Candidate>,
+    /// Access points a switch didn't reach, oldest failure first.
+    failed: Vec<String>,
+    /// The channel of the last switch, if it didn't work.
+    failure: Option<u32>,
     probed: Instant,
     devices: HashMap<String, (Found, Instant)>,
     sends: HashMap<String, Send>,
@@ -112,9 +126,14 @@ impl Bridge {
         } else {
             "off"
         };
+        let switching = self.switching.as_ref().map(|c| format!("switching to channel {}", c.channel));
         let event = Event::State {
-            available: self.blocked.is_none(),
-            reason: self.blocked.clone().unwrap_or_default(),
+            available: self.blocked.is_none() && switching.is_none(),
+            fix: match (&self.fix, &self.switching) {
+                (Some(c), None) => format!("switch to channel {} for AirDrop", c.channel),
+                _ => String::new(),
+            },
+            reason: switching.or_else(|| self.blocked.clone()).unwrap_or_default(),
             visibility: if self.want.visible(Instant::now()) { "everyone" } else { "off" }.into(),
             radio: radio.into(),
         };
@@ -199,14 +218,37 @@ impl Bridge {
                     request.decline();
                 }
             }
+            Command::Hold { on } => self.want.held = on,
+            Command::Fix => {
+                // Not under a transfer: the move would end it.
+                if self.switching.is_some() || !self.sends.is_empty() || !self.uploads.is_empty() {
+                    return;
+                }
+                if let Some(to) = self.fix.take() {
+                    self.switching = Some(to.clone());
+                    let out = self.out.clone();
+                    tokio::spawn(async move {
+                        let _ = out.send(Message::Switched(wifi::switch(&to).await));
+                    });
+                }
+            }
         }
     }
 
     async fn probe(&mut self) {
         self.probed = Instant::now();
         // While up, the lease itself says whether it works.
-        if self.session.is_none() && !self.releasing {
-            self.blocked = radio::blocker(&self.radio).await;
+        if self.session.is_none() && !self.releasing && self.switching.is_none() {
+            let blocker = radio::blocker(&self.radio).await;
+            let channel = blocker.as_ref().is_some_and(|b| b.channel);
+            self.fix = if channel { wifi::candidate(&self.failed).await } else { None };
+            if !channel {
+                self.failure = None;
+            }
+            self.blocked = match self.failure {
+                Some(c) => Some(format!("couldn't switch to channel {c}")),
+                None => blocker.map(|b| b.why),
+            };
         }
     }
 
@@ -329,7 +371,8 @@ impl Bridge {
 
         if !self.want.radio(now) {
             self.stop();
-        } else if self.session.is_none() && !self.releasing && self.blocked.is_none() {
+        } else if self.session.is_none() && !self.releasing && self.switching.is_none() && self.blocked.is_none() {
+            let mhz = wifi::station().await;
             match radio::acquire(&self.radio).await {
                 Ok(link) => {
                     self.session = Some(Session {
@@ -338,6 +381,8 @@ impl Bridge {
                         advert: None,
                         receiver: None,
                         announcement: None,
+                        mhz,
+                        looked: Instant::now(),
                     });
                 }
                 Err(why) => self.block(why),
@@ -461,7 +506,22 @@ impl Bridge {
         });
     }
 
-    /// The lease can end without us: the link lost, the network changed.
+    /// owlyd keeps the lease when Wi-Fi changes channel, so that is watched
+    /// here. Ending the session lets the next probe offer a switch, or the
+    /// radio come up again if the new channel is usable.
+    async fn check_channel(&mut self) {
+        let Some(session) = &mut self.session else { return };
+        if session.looked.elapsed() < CHANNEL_EVERY {
+            return;
+        }
+        session.looked = Instant::now();
+        let started = session.mhz;
+        if wifi::moved(started, wifi::station().await) {
+            self.block("Wi-Fi changed channel".into());
+        }
+    }
+
+    /// The lease can end without us: the link lost.
     async fn check_lease(&mut self) {
         let Some(lease) = self.session.as_ref().map(|s| s.link.lease) else { return };
         if self.radio.lease().await.ok() == Some(lease) {
@@ -497,14 +557,41 @@ impl Bridge {
                         });
                     }
                     Some(Message::Sending(..) | Message::Sent(..)) => {}
-                    Some(Message::Released) => self.releasing = false,
+                    Some(Message::Released) => {
+                        self.releasing = false;
+                        // Say what stands in the way now, without waiting.
+                        if self.blocked.is_some() {
+                            self.probe().await;
+                        }
+                    }
+                    Some(Message::Switched(result)) => {
+                        if let Some(to) = self.switching.take() {
+                            self.failed.retain(|b| *b != to.bssid);
+                            self.failure = None;
+                            if let Err(e) = result {
+                                eprintln!("couldn't switch to channel {} ({}): {e}", to.channel, to.bssid);
+                                self.failed.push(to.bssid);
+                                self.failure = Some(to.channel);
+                            }
+                        }
+                        self.probe().await;
+                    }
                     Some(Message::Quit) | None => break,
                 },
-                _ = tick.tick() => self.check_lease().await,
+                _ = tick.tick() => {
+                    self.check_lease().await;
+                    self.check_channel().await;
+                }
             }
             self.reconcile().await;
         }
-        // Leaving: give the radio back before exiting.
+        // Leaving: let a switch finish, so it unpins the access point.
+        while self.switching.is_some() {
+            if matches!(messages.recv().await, Some(Message::Switched(_)) | None) {
+                break;
+            }
+        }
+        // Give the radio back before exiting.
         if let Some(session) = self.session.take() {
             radio::release(&self.radio, &session.link).await;
         }
@@ -642,6 +729,10 @@ async fn start() -> Result<(), String> {
         session: None,
         releasing: false,
         blocked: None,
+        fix: None,
+        switching: None,
+        failed: Vec::new(),
+        failure: None,
         probed: Instant::now(),
         devices: HashMap::new(),
         sends: HashMap::new(),

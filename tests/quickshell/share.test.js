@@ -81,7 +81,11 @@ test("what is being sent, in words", () => {
   eq(S.total({ items: [{ size: 1 }, { size: 2 }, {}] }), 3);
 });
 
-test("only waiting and sending count as busy; waiting is 0 percent", () => {
+test("a queued send is still busy", () => {
+  eq(S.busy({ a: { st: "queued" }, b: { st: "done" } }), ["a"]);
+});
+
+test("only unfinished sends count as busy; waiting is 0 percent", () => {
   const st = { a: { st: "sending", p: 60 }, b: { st: "waiting" }, c: { st: "done", p: 100 }, d: { st: "failed", p: 100 } };
   eq(S.busy(st), ["a", "b"]);
   eq(S.percent(st), 30);

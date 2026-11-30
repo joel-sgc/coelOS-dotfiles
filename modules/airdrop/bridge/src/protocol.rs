@@ -26,6 +26,10 @@ pub enum Command {
     },
     Accept { req: String },
     Decline { req: String },
+    /// Another network's transfer has the Wi-Fi card: keep off it.
+    Hold { on: bool },
+    /// Do what `state.fix` offers: move to an access point on a usable channel.
+    Fix,
 }
 
 #[derive(Debug, Serialize)]
@@ -44,6 +48,9 @@ pub enum Event {
         reason: String,
         visibility: String,
         radio: String,
+        /// Something the user can ask for (`fix`) that would help, as a button
+        /// label; empty when there is nothing.
+        fix: String,
     },
     Looking { on: bool },
     Device { id: String, name: String, kind: String },

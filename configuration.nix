@@ -22,7 +22,7 @@
     ./modules/miracast
     ./modules/gcast
     ./modules/airdrop
-    ./modules/quickshare/trial.nix
+    ./modules/quickshare
     ./modules/system-job
     # On trial (started Oct 2026): returns the EC to the patched RW firmware at
     # boot after an EC reset. Each jump is an unclean power-off that counts
@@ -141,8 +141,8 @@
   # AirDrop via Owly (modules/airdrop, see its README.md).
   services.airdrop.enable = true;
 
-  # Quick Share hardware trial (modules/quickshare, see its README.md).
-  services.quickshare-trial = {
+  # Quick Share (modules/quickshare, see its README.md).
+  services.quickshare = {
     enable = true;
     user = "joelsgc";
     wifiInterface = "wlp1s0";

@@ -60,7 +60,9 @@ class UI:
                 return m
 
 
-class HubTest(unittest.IsolatedAsyncioTestCase):
+class HubCase(unittest.IsolatedAsyncioTestCase):
+    """A hub with fake backends and a connected UI."""
+
     async def asyncSetUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.d = Path(self.tmp.name)
@@ -76,11 +78,13 @@ class HubTest(unittest.IsolatedAsyncioTestCase):
             "if not os.path.exists(p): sys.exit(1)\nprint(open(p).read())\n")
         await self.start()
 
+    networks = ("airdrop",)
+
     async def start(self):
         py = sys.executable
         config = {
             "downloads": str(self.d / "Shared"), "screenshots": str(self.d / "shots"),
-            "backends": {"airdrop": [py, os.path.join(HERE, "fake_backend.py"), str(self.log)]},
+            "backends": {n: [py, os.path.join(HERE, "fake_backend.py"), str(self.log_of(n))] for n in self.networks},
             "commands": {k: [py, str(self.d / f"{k}.py")] for k in ("paste", "copy", "pick")},
         }
         self.hub = hubmod.Hub(config, self.d / "state", self.d / "run")
@@ -88,7 +92,7 @@ class HubTest(unittest.IsolatedAsyncioTestCase):
         self.server = await asyncio.start_unix_server(self.hub.client, path=path)
         self.runners = [asyncio.create_task(b.run()) for b in self.hub.backends.values()]
         self.ui = UI(*await asyncio.open_unix_connection(path))
-        while not self.hub.backends["airdrop"].available:
+        while not all(b.available for b in self.hub.backends.values()):
             await asyncio.sleep(0.02)
 
     async def stop(self):
@@ -104,13 +108,17 @@ class HubTest(unittest.IsolatedAsyncioTestCase):
         await self.stop()
         self.tmp.cleanup()
 
-    def commands(self):
-        return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
+    def log_of(self, network):
+        return self.log if network == "airdrop" else self.d / f"{network}.log"
 
-    async def command(self, op):
+    def commands(self, network="airdrop"):
+        log = self.log_of(network)
+        return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+    async def command(self, op, network="airdrop", **match):
         for _ in range(250):
-            for c in self.commands():
-                if c["op"] == op:
+            for c in self.commands(network):
+                if c["op"] == op and all(c.get(k) == v for k, v in match.items()):
                     return c
             await asyncio.sleep(0.02)
         raise AssertionError(f"the backend never got {op}")
@@ -122,6 +130,7 @@ class HubTest(unittest.IsolatedAsyncioTestCase):
     def payload(self, url="http://ok"):
         return {"kind": "link", "title": "link", "text": url}
 
+class HubTest(HubCase):
     async def test_hello_says_what_is_off(self):
         self.ui.say(op="hello")
         m = await self.ui.until("networks")
@@ -256,6 +265,145 @@ class HubTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.ui.until("failed"))["why"], "backend stopped")
         off = (await self.ui.until("networks"))["off"]
         self.assertEqual(off["airdrop"], "not running")
+
+
+class Fixes(HubCase):
+    async def block(self):
+        self.ui.say(op="visibility", net="airdrop", value="blocked")
+        while True:
+            m = await self.ui.until("networks")
+            if m["fixes"]:
+                return m
+
+    async def test_a_fix_is_offered_and_done_only_when_asked(self):
+        m = await self.block()
+        self.assertEqual(m["fixes"], {"airdrop": "switch to channel 149 for AirDrop"})
+        await asyncio.sleep(0.2)
+        self.assertNotIn("fix", [c["op"] for c in self.commands()])
+        self.ui.say(op="fix", net="airdrop")
+        await self.command("fix")
+        while (await self.ui.until("networks"))["fixes"]:
+            pass
+
+    async def test_nothing_to_fix_nothing_sent(self):
+        self.ui.say(op="fix", net="airdrop")
+        self.ui.say(op="fix", net="quickshare")
+        await asyncio.sleep(0.3)
+        self.assertNotIn("fix", [c["op"] for c in self.commands()])
+
+
+class SocketFile(HubCase):
+    async def test_the_socket_file_outlives_the_server(self):
+        """systemd owns it: a restarted hub must still be reachable through it."""
+        path = str(self.d / "activated")
+        sock = hubmod.socket.socket(hubmod.socket.AF_UNIX, hubmod.socket.SOCK_STREAM)
+        sock.bind(path)
+        sock.listen()
+        server = await hubmod.listen(self.hub, sock)
+        server.close()
+        await server.wait_closed()
+        self.assertTrue(os.path.exists(path))
+
+
+class TwoNetworks(HubCase):
+    """AirDrop and Quick Share share one Wi-Fi card."""
+    networks = ("airdrop", "quickshare")
+
+    PHONE = "d:test's phone"
+
+    async def discover(self):
+        """Until both backends have reported both devices: they answer in either order."""
+        self.ui.say(op="discover", on=True)
+        want = (self.PHONE, "d:shy")
+        for _ in range(250):
+            if all(len(self.hub.devices.get(d, {}).get("refs", {})) == 2 for d in want):
+                return
+            await asyncio.sleep(0.02)
+        self.fail("a backend never reported its devices")
+
+    def send(self, network, url="http://hang", to=PHONE):
+        self.ui.say(op="send", to=[to], via={to: network}, payload=self.payload(url))
+
+    async def test_one_tile_for_both_and_the_pin_is_passed_on(self):
+        await self.discover()
+        self.assertEqual(self.hub.device_msg(self.PHONE)["via"], ["quickshare", "airdrop"])
+        self.send("quickshare")
+        self.assertEqual((await self.ui.until("waiting", pin="4321"))["to"], self.PHONE)
+
+    async def test_a_transfer_holds_the_other_network_off_the_card(self):
+        await self.discover()
+        self.send("quickshare")
+        await self.command("hold", "airdrop", on=True)
+        self.assertNotIn("hold", [c["op"] for c in self.commands("quickshare")])
+        self.ui.say(op="cancel")
+        await self.command("hold", "airdrop", on=False)
+
+    async def finish(self, network):
+        self.ui.say(op="visibility", net=network, value="finish")
+
+    async def test_the_other_network_waits_its_turn(self):
+        await self.discover()
+        self.send("quickshare")
+        self.send("airdrop", url="http://ok", to="d:shy")
+        await self.ui.until("queued", to="d:shy")
+        await asyncio.sleep(0.2)
+        self.assertNotIn("send", [c["op"] for c in self.commands("airdrop")])
+        await self.finish("quickshare")
+        await self.ui.until("done", to=self.PHONE)
+        self.assertEqual((await self.command("send", "airdrop"))["id"], "f:shy")
+        await self.command("hold", "quickshare", on=True)
+
+    async def test_quick_share_sends_one_at_a_time(self):
+        await self.discover()
+        self.send("quickshare")
+        self.send("quickshare", to="d:shy")
+        await self.ui.until("queued", to="d:shy")
+        await self.command("send", "quickshare")
+        await asyncio.sleep(0.2)   # long enough for a second one to show, if it were sent
+        self.assertEqual(len([c for c in self.commands("quickshare") if c["op"] == "send"]), 1)
+        await self.finish("quickshare")
+        await self.command("send", "quickshare", id="f:shy")
+
+    async def test_cancel_empties_the_queue_without_starting_it(self):
+        await self.discover()
+        self.send("quickshare")
+        self.send("airdrop", to="d:shy")
+        await self.ui.until("queued", to="d:shy")
+        self.ui.say(op="cancel")
+        await self.ui.until("cancelled", to="d:shy")
+        await self.ui.until("cancelled", to=self.PHONE)
+        await asyncio.sleep(0.2)
+        self.assertNotIn("send", [c["op"] for c in self.commands("airdrop")])
+        await self.command("hold", "airdrop", on=False)
+
+    async def test_accepting_turns_down_the_other_networks_prompt(self):
+        self.ui.say(op="visibility", net="airdrop", value="everyone")
+        first = await self.ui.until("incoming", via="airdrop")
+        self.ui.say(op="visibility", net="quickshare", value="text")
+        second = await self.ui.until("incoming", via="quickshare")
+        self.ui.say(op="accept", id=second["id"])
+        await self.ui.until("withdrawn", id=first["id"])
+        self.assertEqual((await self.command("decline", "airdrop"))["req"], "1")
+
+    async def test_nor_receive(self):
+        await self.discover()
+        self.send("quickshare")
+        self.ui.say(op="visibility", net="airdrop", value="everyone")
+        req = await self.ui.until("incoming", via="airdrop")
+        self.ui.say(op="accept", id=req["id"])
+        self.assertIn("Quick Share", (await self.ui.until("receive_failed"))["why"])
+        await self.command("decline", "airdrop")
+        self.assertNotIn("accept", [c["op"] for c in self.commands("airdrop")])
+
+    async def test_an_accepted_text_is_copied_and_releases_the_card(self):
+        self.ui.say(op="visibility", net="quickshare", value="text")
+        req = await self.ui.until("incoming", via="quickshare")
+        self.assertEqual(req["pin"], "7")
+        self.assertNotIn("hold", [c["op"] for c in self.commands("airdrop")])
+        self.ui.say(op="accept", id=req["id"])
+        self.assertEqual((await self.ui.until("received"))["what"], "text")
+        self.assertEqual((self.d / "copied").read_text(), "the whole text")
+        await self.command("hold", "airdrop", on=False)
 
 
 if __name__ == "__main__":

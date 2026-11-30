@@ -22,31 +22,42 @@ pub async fn connect() -> Result<RadioProxy<'static>, String> {
     api::radio(&conn).await.map_err(|e| format!("owlyd can't be reached: {e}"))
 }
 
-/// Why the radio couldn't come up right now, in a few words. `None` if it can.
-pub async fn blocker(radio: &RadioProxy<'static>) -> Option<String> {
+/// Why the radio couldn't come up right now.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Blocker {
+    /// In a few words, for the UI.
+    pub why: String,
+    /// The access point's channel is the problem: moving to another may help.
+    pub channel: bool,
+}
+
+pub async fn blocker(radio: &RadioProxy<'static>) -> Option<Blocker> {
     match radio.probe().await {
         Ok(report) => blocker_in(&report),
-        Err(_) => Some("owly is not running".into()),
+        Err(_) => Some(Blocker { why: "owly is not running".into(), channel: false }),
     }
 }
 
-fn blocker_in(report: &str) -> Option<String> {
+/// Owly's report lists what stands in the way as `missing: [{id, say}]`.
+fn blocker_in(report: &str) -> Option<Blocker> {
+    let other = |why: &str| Some(Blocker { why: why.into(), channel: false });
     let Ok(report) = serde_json::from_str::<serde_json::Value>(report) else {
-        return Some("owly gave no report".into());
+        return other("owly gave no report");
     };
-    let missing: Vec<&str> = report["missing"]
-        .as_array()
-        .map(|a| a.iter().filter_map(|m| m.as_str()).collect())
-        .unwrap_or_default();
-    let channel = report["channel"].as_u64();
-    if missing.is_empty() {
-        return None;
+    let say = match report["missing"].as_array().and_then(|m| m.first()) {
+        Some(m) => m["say"].as_str().unwrap_or("owly can't use the card"),
+        None => return None,
+    };
+    if say.contains("isn't connected") {
+        return other("no Wi-Fi");
     }
-    Some(match channel {
-        None => "no Wi-Fi".into(),
-        Some(c) if ![6, 44, 149].contains(&c) => format!("needs channel 6, 44 or 149 (on {c})"),
-        Some(_) => missing[0].chars().take(60).collect(),
-    })
+    if say.contains("can only share channel") {
+        // "Your Wi-Fi network is on 2417 MHz, but ..."
+        let mhz = say.split_whitespace().zip(say.split_whitespace().skip(1)).find(|(_, unit)| unit.starts_with("MHz"));
+        let on = mhz.map(|(n, _)| format!(" (on {n} MHz)")).unwrap_or_default();
+        return Some(Blocker { why: format!("needs channel 6, 44 or 149{on}"), channel: true });
+    }
+    other(&say.chars().take(60).collect::<String>())
 }
 
 pub async fn acquire(radio: &RadioProxy<'static>) -> Result<Link, String> {
@@ -89,7 +100,7 @@ pub async fn restore(before: &[(String, String)]) {
 }
 
 /// (UUID, device) of the Wi-Fi connections NetworkManager has up.
-async fn active_wifi() -> Vec<(String, String)> {
+pub async fn active_wifi() -> Vec<(String, String)> {
     let output = Command::new("nmcli")
         .args(["-t", "-f", "UUID,TYPE,DEVICE", "connection", "show", "--active"])
         .stdin(Stdio::null())
@@ -115,20 +126,28 @@ fn parse_wifi(text: &str) -> Vec<(String, String)> {
 mod tests {
     use super::*;
 
+    /// The shape owlyd really sends.
+    fn report(say: &str) -> String {
+        format!(r#"{{"missing":[{{"id":"radio","say":"{say}"}}]}}"#)
+    }
+
     #[test]
     fn nothing_missing_means_ready() {
         assert_eq!(blocker_in(r#"{"missing":[],"channel":149}"#), None);
     }
 
     #[test]
-    fn the_reason_names_the_channel_or_the_lack_of_wifi() {
-        assert_eq!(
-            blocker_in(r#"{"missing":["x"],"channel":2}"#).unwrap(),
-            "needs channel 6, 44 or 149 (on 2)"
-        );
-        assert_eq!(blocker_in(r#"{"missing":["x"]}"#).unwrap(), "no Wi-Fi");
-        assert_eq!(blocker_in(r#"{"missing":["BlueZ"],"channel":6}"#).unwrap(), "BlueZ");
-        assert!(blocker_in("junk").is_some());
+    fn a_wrong_channel_is_recognised() {
+        let b = blocker_in(&report("Your Wi-Fi network is on 2417 MHz, but AirDrop can only share channel 6, 44 or 149 with it. Moving the router to one of those makes this work.")).unwrap();
+        assert_eq!((b.why.as_str(), b.channel), ("needs channel 6, 44 or 149 (on 2417 MHz)", true));
+    }
+
+    #[test]
+    fn other_problems_offer_no_switch() {
+        let b = blocker_in(&report("Wi-Fi isn't connected, and AirDrop shares its channel. Connect to Wi-Fi first.")).unwrap();
+        assert_eq!((b.why.as_str(), b.channel), ("no Wi-Fi", false));
+        assert_eq!(blocker_in(&report("BlueZ")).unwrap().why, "BlueZ");
+        assert!(!blocker_in("junk").unwrap().channel);
     }
 
     #[test]

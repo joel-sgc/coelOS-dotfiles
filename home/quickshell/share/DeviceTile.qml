@@ -159,8 +159,8 @@ Item {
         textFormat: Text.PlainText
         width: Math.min(implicitWidth, parent.width)
         elide: Text.ElideRight
-        text: tile.waiting ? "waiting to accept…"
-          : tile.state_.st === "sending" ? Math.round(tile.state_.p) + "% · " + tile.state_.rate
+        text: tile.state_.st === "queued" ? "queued" : tile.waiting ? (tile.state_.pin ? "accept · PIN " + tile.state_.pin : "waiting to accept…")
+          : tile.state_.st === "sending" ? Math.round(tile.state_.p) + "%" + (tile.state_.rate ? " · " + tile.state_.rate : "")
           : tile.state_.st === "done" ? "sent" : tile.state_.st === "declined" ? "declined" : (tile.state_.why || "out of reach")
         color: tile.ringColor
       }

@@ -23,18 +23,20 @@ import "../share/Share.js" as Share
 //   decline  {id}
 //   visibility {net, value}
 //   own      {id, own}       add to your devices
+//   fix      {net}           do what networks.fixes[net] offers (may reconnect Wi-Fi)
 //   unown    {id}
 // events (msg.ev):
 //   sources  {shot, clipboard}                         for the launcher rows
-//   networks {off:{net:reason}, visibility:{net:value}}
+//   networks {off:{net:reason}, visibility:{net:value}, fixes:{net:label}}
 //   device   {id, name, kind, own, via:[net], prefer, here}   add or update
 //   gone     {id}
 //   looking  {on}
 //   payload  {payload:{kind, title, items:[{name,size,path}] | text}}
 //   picking  {on}                      a file chooser is up: step aside
+//   queued {to}                 waits for the Wi-Fi card
 //   waiting | progress | done | declined | failed | cancelled
-//            {to, p, rate, why, secs, name, via, what, bytes}
-//   incoming {id, from, device, via, pin, items, urls, own, timeout}
+//            {to, p, rate, why, secs, name, via, what, bytes, pin}
+//   incoming {id, from, device, via, pin, items, bytes, urls, own, timeout}
 //   withdrawn {id}
 //   receiving {id, from, what, via, p}            p < 0: unknown
 //   received  {id, from, what, folder, path, link}
@@ -59,6 +61,8 @@ Singleton {
   property var devices: []         // in the backend's order, so tiles never jump
   property var off: ({})
   property var visibility: ({ airdrop: "off", quickshare: "off", localsend: "off" })
+  // net -> label of something the user can ask for that would get it working.
+  property var fixes: ({})
   property bool looking: false
   property var payload: null
   property bool picking: false
@@ -154,6 +158,7 @@ Singleton {
   function accept(id, own) { request({ op: "accept", id: id, own: !!own }); forget(id); }
   function decline(id) { request({ op: "decline", id: id }); forget(id); }
   function setVisibility(net, value) { request({ op: "visibility", net: net, value: value }); }
+  function fix(net) { request({ op: "fix", net: net }); }
   function unown(id) { request({ op: "unown", id: id }); }
   function own(id) { request({ op: "own", id: id, own: true }); }
 
@@ -174,6 +179,7 @@ Singleton {
     case "networks":
       if (m.off) off = m.off;
       if (m.visibility) visibility = m.visibility;
+      fixes = m.fixes || ({});
       break;
     case "looking": looking = m.on; break;
     case "payload": {
@@ -207,17 +213,20 @@ Singleton {
         const why = "share service not running";
         off = { airdrop: why, quickshare: why, localsend: why };
         visibility = { airdrop: "off", quickshare: "off", localsend: "off" };
+        fixes = ({});
       } else if (open) {
         // Reconnected under an open modal: ask again once hello has gone out.
         Qt.callLater(() => request({ op: "discover", on: true }));
       }
       break;
     }
+    case "queued": status = put(status, m.to, { st: "queued", p: 0, rate: "", pin: "" }); break;
     case "waiting":
     case "progress":
       status = put(status, m.to, { st: m.ev === "waiting" ? "waiting" : "sending",
         // The ring never goes backwards.
-        p: Math.max(m.p || 0, (status[m.to] && status[m.to].p) || 0), rate: m.rate || "" });
+        p: Math.max(m.p || 0, (status[m.to] && status[m.to].p) || 0), rate: m.rate || "",
+        pin: m.pin || (status[m.to] && status[m.to].pin) || "" });
       break;
     case "done":
     case "declined":

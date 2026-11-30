@@ -25,6 +25,16 @@ let
     pkill -9 -f "$pattern"
     QML_DISABLE_DISK_CACHE=1 exec ${pkgs.quickshell}/bin/quickshell -c ~/.nixos/home/quickshell
   '';
+
+  # Restarts the panel when NetworkManager restarts (scripts/coel-netwatch.sh
+  # says why). Hyprland spawns the restart, so the new panel belongs to the
+  # compositor like the first one, not to this service.
+  netWatch = pkgs.writeShellScript "coel-netwatch" ''
+    ${pkgs.glib.bin}/bin/gdbus monitor --system --dest org.freedesktop.NetworkManager \
+      --object-path /org/freedesktop/NetworkManager |
+      ${pkgs.bash}/bin/bash ${../scripts/coel-netwatch.sh} \
+        hyprctl dispatch 'hl.dsp.exec_cmd("${restartQuickshell}")'
+  '';
 in
 {
   # Scope every Wayland user service (hypridle, swayosd, cliphist, ...)
@@ -41,6 +51,22 @@ in
     BindsTo = [ "graphical-session.target" ];
     Wants = [ "graphical-session-pre.target" ];
     After = [ "graphical-session-pre.target" ];
+  };
+
+  systemd.user.services.coel-netwatch = {
+    Unit = {
+      Description = "Restart the panel when NetworkManager restarts";
+      PartOf = [ "hyprland-session.target" ];
+      After = [ "hyprland-session.target" ];
+    };
+    Service = {
+      # hyprctl comes from the system's Hyprland.
+      Environment = [ "PATH=/run/current-system/sw/bin" ];
+      ExecStart = "${netWatch}";
+      Restart = "always";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "hyprland-session.target" ];
   };
 
   # Hyprland-only env for systemd-started services (portals etc.), which

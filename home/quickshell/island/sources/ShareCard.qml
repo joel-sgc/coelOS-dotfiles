@@ -41,7 +41,7 @@ Column {
       Text {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        text: row.st.st === "waiting" ? "waiting to accept…" : Math.round(row.st.p) + "% · " + row.st.rate
+        text: row.st.st === "queued" ? "queued" : row.st.st === "waiting" ? (row.st.pin ? "PIN " + row.st.pin : "waiting to accept…") : Math.round(row.st.p) + "%" + (row.st.rate ? " · " + row.st.rate : "")
         font.family: "JetBrains Mono"
         font.pixelSize: 11
         color: row.net.color

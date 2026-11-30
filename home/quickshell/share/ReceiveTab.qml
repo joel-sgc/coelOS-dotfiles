@@ -19,7 +19,7 @@ ColumnLayout {
     Repeater {
       model: [
         { net: "airdrop", meta: "Apple devices", options: [["off", "off"], ["everyone", "everyone 10 min"]] },
-        { net: "quickshare", meta: "Android, Windows", options: [["off", "off"], ["devices", "your devices"], ["everyone", "everyone"]] },
+        { net: "quickshare", meta: "Android, Windows", options: [["off", "off"], ["everyone", "everyone 10 min"]] },
         { net: "localsend", meta: "anything on this network", options: [["off", "off"], ["on", "on"]] },
       ]
       RowLayout {
@@ -113,7 +113,7 @@ ColumnLayout {
       wrapMode: Text.Wrap
       color: Pal.muted
       textFormat: Text.StyledText
-      text: "Always listed first. AirDrop still asks before receiving from them: a sender is only a name anyone can copy. Add one from a tile's network menu."
+      text: "Always listed first. They still ask before sending to you: a sender is only a name anyone can copy. Add one from a tile's network menu."
     }
   }
 
@@ -124,7 +124,7 @@ ColumnLayout {
     padSide: 10
     padBottom: 10
     Repeater {
-      model: [["save to", "~/Downloads/Shared", "· per sender folder"], ["from anyone", "ask in the pill", "· declined after 30 s"],
+      model: [["save to", "~/Downloads/Shared", "· per sender folder"], ["from anyone", "ask in the pill", "· unanswered is declined"],
               ["links", "copied to the clipboard", "· never opened by itself"]]
       RowLayout {
         required property var modelData

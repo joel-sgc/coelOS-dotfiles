@@ -8,6 +8,7 @@ import "../sysPanel/Phosphor.js" as Phosphor
 import "../sysPanel/Calc.js" as Calc
 import "../sysPanel/Convert.js" as Convert
 import "Match.js" as Match
+import "Actions.js" as Actions
 import "../share/Share.js" as Share
 import "backends"
 import "../modes"
@@ -170,19 +171,19 @@ Item {
     const note = ShareHub.demo ? [{ k: "note", v: "demo, nothing is sent", c: colors[2] }] : [];
     const items = [];
     const add = (it) => items.push(Object.assign({ groupLabel: "share", right: "", sendable: true }, it));
-    if (shot) add({ id: "shareShot", share: "shot", label: "Last screenshot", sub: shot.name, icon: "image", right: shot.ago || "",
+    if (shot) add({ id: "shareShot", share: "shot", label: "Share last screenshot", sub: shot.name, icon: "image", right: shot.ago || "",
                     rows: [{ k: "size", v: shot.size }, { k: "taken", v: shot.taken }, { k: "res", v: shot.res }].concat(note) });
-    if (clip) add({ id: "shareClip", share: "clipboard", label: "Clipboard", sub: clip.text, icon: "clipboard-text", right: clip.kind,
+    if (clip) add({ id: "shareClip", share: "clipboard", label: "Share clipboard", sub: clip.text, icon: "clipboard-text", right: clip.kind,
                     rows: [{ k: "kind", v: clip.kind }].concat(note) });
     add({ id: "shareFiles", share: "files", label: "Share files…", sub: "pick with the file chooser", icon: "folder-open", rows: note });
     for (const d of ShareHub.ownDevices) {
       const net = Share.TRANSPORTS[ShareHub.via(d)];
-      add({ id: "shareTo-" + d.id, share: "", shareDevice: d.id, sendable: false, groupLabel: "recent", label: d.name,
+      add({ id: "shareTo-" + d.id, share: "", shareDevice: d.id, sendable: false, groupLabel: "recent", label: "Share to " + d.name,
             sub: (net ? net.label : "no network") + " · your device", icon: Share.KIND_ICONS[d.kind] || "device-mobile", right: "›",
             rows: [{ k: "via", v: net ? net.label : "none" }].concat(note) });
     }
     const everyone = ShareHub.visibility.airdrop === "everyone";
-    add({ id: "shareVisible", shareToggle: true, sendable: false, groupLabel: "receiving", label: "Visible to everyone",
+    add({ id: "shareVisible", shareToggle: true, sendable: false, groupLabel: "receiving", label: "AirDrop: visible to everyone",
           sub: ShareHub.off.airdrop ? "AirDrop · " + ShareHub.off.airdrop : "AirDrop · 10 min", icon: "broadcast", right: everyone ? "[on]" : "[ ]",
           rightColor: everyone ? colors[3] : mutedColor, rows: note });
     return items;
@@ -198,14 +199,20 @@ Item {
     closeRequested();
   }
 
+  // The launch tab's pinned rows. Where an installed app is the same program,
+  // search shows only the app, which also answers to the shortcut's name.
+  readonly property var shortcuts: [
+    { label: "Terminal", sub: "ghostty", icon: "terminal-window", right: "", command: ["ghostty"], groupLabel: "shortcuts", shortcut: true },
+    { label: "Browser", sub: "zen", icon: "globe", right: "", command: ["zen"], groupLabel: "shortcuts", shortcut: true },
+    { label: "Editor", sub: "$EDITOR", icon: "code", right: "", command: ["ghostty", "-e", "micro"], groupLabel: "shortcuts", shortcut: true },
+    { label: "Files", sub: "dolphin", icon: "folder", right: "", command: ["dolphin"], groupLabel: "shortcuts", shortcut: true },
+  ]
+  readonly property var shortcutAliases: Actions.aliases(shortcuts, apps.installed)
+
   function buildCategories() {
     return [
-      { id: "launch", label: "launch", icon: "rocket-launch", items: [
-        { label: "Terminal", sub: "ghostty", icon: "terminal-window", right: "", command: ["ghostty"], groupLabel: "shortcuts" },
-        { label: "Browser", sub: "zen", icon: "globe", right: "", command: ["zen"], groupLabel: "shortcuts" },
-        { label: "Editor", sub: "$EDITOR", icon: "code", right: "", command: ["ghostty", "-e", "micro"], groupLabel: "shortcuts" },
-        { label: "Files", sub: "dolphin", icon: "folder", right: "", command: ["dolphin"], groupLabel: "shortcuts" },
-      ].concat(apps.installed
+      { id: "launch", label: "launch", icon: "rocket-launch", items: shortcuts.concat(apps.installed
+        .filter(app => !shortcutAliases[Actions.appProgram(app)])
         .slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
         .map(app => ({
           label: app.name, sub: app.comment, icon: "squares-four", right: "",
@@ -553,7 +560,10 @@ Item {
     // `rows` property) so an app match like "OrcaSlicer" outranks clipboard
     // history containing the same substring, e.g. searching "orca".
     apps.installed.forEach(app => {
-      const score = Match.score(cq, app.name, app.comment);
+      // The best of its own name and any shortcut name it stands for.
+      const also = shortcutAliases[Actions.appProgram(app)] || [];
+      const score = Math.max(Match.score(cq, app.name, app.comment + " " + also.join(" ")),
+                             ...also.map(name => Match.score(cq, name, app.name)));
       if (score < 0) return;
       list.push({
         label: app.name, sub: app.comment, icon: "squares-four",
@@ -571,6 +581,7 @@ Item {
     // up-to-hundreds is fine now that the list rendering is virtualized).
     categories.forEach(c => c.items.forEach(it => {
       if (it.browseOnly) return;  // the launch tab's app list; apps are searched above
+      if (it.shortcut && shortcutAliases[Actions.program(it.command)]) return;
       const score = Match.score(cq, it.label, it.sub, c.label);
       if (score < 0) return;
       list.push(Object.assign({}, it, { cat: c.label, score }));
@@ -1066,6 +1077,9 @@ Item {
                   anchors.leftMargin: itemRow.big ? 56 : 44
                   anchors.verticalCenter: parent.verticalCenter
                   text: itemRow.it.label
+                  // Long labels (clipboard entries) stop short of the right columns.
+                  width: Math.min(implicitWidth, itemRow.width - anchors.leftMargin - rightLabel.width - verbLabel.width - 32)
+                  elide: Text.ElideRight
                   font.family: "JetBrains Mono"
                   font.pixelSize: itemRow.big ? 14 : 12
                   color: itemRow.isSel ? panelRoot.fgColor : "#9da5b4"
@@ -1085,10 +1099,24 @@ Item {
                   font.pixelSize: itemRow.big ? 14 : 12
                   color: panelRoot.mutedColor
                 }
+                // What ⏎ does, while rows from every category are mixed.
                 Text {
-                  id: rightLabel
+                  id: verbLabel
                   anchors.right: parent.right
                   anchors.rightMargin: 10
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: visible ? 48 : 0
+                  visible: panelRoot.hasQuery
+                  horizontalAlignment: Text.AlignRight
+                  text: visible ? Actions.verb(itemRow.it) : ""
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 11
+                  color: itemRow.isSel ? panelRoot.colors[2] : panelRoot.mutedColor
+                }
+                Text {
+                  id: rightLabel
+                  anchors.right: verbLabel.left
+                  anchors.rightMargin: verbLabel.visible ? 10 : 0
                   anchors.verticalCenter: parent.verticalCenter
                   text: itemRow.it.genNumber !== undefined && panelRoot.armedId === itemRow.it.id
                     ? "confirm?" : itemRow.it.right || ""
@@ -1347,7 +1375,7 @@ Item {
                   if (cur.panel) return "open panel";
                   if (cur.fill) return "try it";
                   if (cur.danger) return "run (asks to confirm)";
-                  return "run";
+                  return Actions.verb(cur);
                 }
                 color: panelRoot.fgColor
                 font.family: "JetBrains Mono"
@@ -1389,8 +1417,8 @@ Item {
             spacing: 14
             Repeater {
               model: panelRoot.hasQuery
-                ? [{ k: "↑↓", l: "move" }, { k: "⏎", l: "run" }, { k: "esc", l: "clear" }]
-                : [{ k: "tab", l: "category" }, { k: "↑↓", l: "move" }, { k: "⏎", l: "run" }, { k: "esc", l: "close" }]
+                ? [{ k: "↑↓", l: "move" }, { k: "⏎", l: Actions.verb(panelRoot.currentItem()) }, { k: "esc", l: "clear" }]
+                : [{ k: "tab", l: "category" }, { k: "↑↓", l: "move" }, { k: "⏎", l: Actions.verb(panelRoot.currentItem()) }, { k: "esc", l: "close" }]
               delegate: Row {
                 required property var modelData
                 spacing: 4

@@ -26,11 +26,12 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 | `bluetooth_agent/` | the BlueZ pairing agent (`home/bluetooth-agent`) against a fake bluetoothd on a private bus | dbus-daemon, dbus-fast |
 | `gcast/` | Google Cast protocol client, discovery, HLS server (+ `mock_cast.py`, the end-to-end `integration.py`) | openssl; gstreamer for the integration |
 | `miracast/` | Wi-Fi Display logic, profiles, link-daemon helpers; shell end-to-end runs against mock wpa_supplicant / sink / portal | dbus-daemon, dbus-fast for the daemon and portal runs |
+| `netwatch/` | `scripts/coel-netwatch.sh` (restart the panel when NetworkManager restarts) | bash |
 | `share/` | `coel-shared` (`modules/share`) against a fake backend, clipboard and file chooser | python |
 | `system_job/` | `coel-job` (`modules/system-job`): parsing, queue, whole jobs against fake Nix tools | python |
 | `settings/` | `coel-settings` and `settings.toml` | python (tomllib) |
 | `hyprland/` | workspace grid logic and the settings.lua TOML parser, under Lua 5.5 | lua |
-| `quickshell/` | the overview's and the desktop's layout logic, the fingerprint tool parsing, the system job text and the share modal's logic, under Node | node |
+| `quickshell/` | the overview's and the desktop's layout logic, the fingerprint tool parsing, the system job text, the share modal's logic and the launcher's row actions, under Node | node |
 | `nixos/` | NixOS VM tests (slow): the session hub / VT guard, and the boot splash -> login screen handoff | nix |
 | `hyprland-swipe/` | synthetic trackpad swipes for a nested Hyprland | — |
 | `coeltest/` | the runner itself, plus its own `meta` suite | — |
@@ -72,5 +73,5 @@ How each kind of test returns data (this is what "not a CLI" means here):
 3. `python3 tests/run.py --check` (and the `meta` suite) fail until every test-looking file is registered.
 4. For a flake check, add a line to `checks` in `flake.nix` (`name = suite "<id>" [ tools ];`).
 
-`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, share, share-hub, settings, gcast-castv2/
+`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, netwatch, settings, gcast-castv2/
 discover/hls, miracast-wfd/profiles/linkd, test-runner, system-job, system-job-view); the ones that need a private D-Bus, gstreamer or a VM run through the runner.

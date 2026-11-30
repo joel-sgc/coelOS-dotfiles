@@ -17,6 +17,8 @@ pub struct Want {
     pub sends: usize,
     /// Prompts unanswered and uploads under way.
     pub receives: usize,
+    /// Another network's transfer has the Wi-Fi card.
+    pub held: bool,
 }
 
 impl Want {
@@ -34,6 +36,11 @@ impl Want {
     }
 
     pub fn radio(&self, now: Instant) -> bool {
+        // Held, only our own transfers keep it: releasing at once means Wi-Fi
+        // reconnects before the other transfer gets going, not during it.
+        if self.held {
+            return self.sends > 0 || self.receives > 0;
+        }
         self.discovering
             || self.grace_until.is_some_and(|t| now < t)
             || self.visible(now)
@@ -64,6 +71,19 @@ mod tests {
         let mut w = Want::default();
         w.discover(false, t);
         assert!(!w.radio(t));
+    }
+
+    #[test]
+    fn held_off_the_card_only_a_transfer_keeps_the_radio() {
+        let t = Instant::now();
+        let mut w = Want { visible_until: Some(t + VISIBLE_FOR), held: true, ..Want::default() };
+        w.discover(true, t);
+        assert!(!w.radio(t));
+        w.receives = 1;
+        assert!(w.radio(t));
+        w.receives = 0;
+        w.held = false;
+        assert!(w.radio(t));
     }
 
     #[test]

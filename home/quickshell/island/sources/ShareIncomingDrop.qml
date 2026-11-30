@@ -28,7 +28,7 @@ Column {
         spacing: 8
         IslandPart { anchors.verticalCenter: parent.verticalCenter; part: P.icon(glyph[0], glyph[1], 13) }
         Text { text: modelData.name; textFormat: Text.PlainText; width: Math.min(implicitWidth, drop.width - 110); elide: Text.ElideMiddle; font.family: "JetBrains Mono"; font.pixelSize: 12; color: P.C.fg }
-        Text { text: Share.size(modelData.size); font.family: "JetBrains Mono"; font.pixelSize: 12; color: P.C.mu }
+        Text { visible: modelData.size > 0; text: Share.size(modelData.size); font.family: "JetBrains Mono"; font.pixelSize: 12; color: P.C.mu }
       }
     }
     // A link offer: shown in full-ish, never opened.

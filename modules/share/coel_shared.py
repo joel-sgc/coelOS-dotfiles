@@ -25,6 +25,9 @@ from pathlib import Path
 
 # In the UI's preference order. Networks without a backend are shown as off.
 NETWORKS = ("localsend", "quickshare", "airdrop")
+# Those whose transfers take over the Wi-Fi card.
+WIFI = {"quickshare", "airdrop"}
+LABELS = {"quickshare": "Quick Share", "airdrop": "AirDrop", "localsend": "LocalSend"}
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic")
 LINE_LIMIT = 4 << 20
 
@@ -118,6 +121,7 @@ class Backend:
         self.hub, self.name, self.command = hub, name, command
         self.proc = None
         self.available, self.reason, self.visibility = False, "starting", "off"
+        self.fix = ""   # a button label, if the user can ask the backend to repair something
 
     def send(self, msg):
         if self.proc and self.proc.returncode is None:
@@ -134,6 +138,8 @@ class Backend:
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
                 if self.hub.discovering:
                     self.send({"op": "discover", "on": True})
+                if self.name in self.hub.held:
+                    self.send({"op": "hold", "on": True})
                 while line := await self.proc.stdout.readline():
                     try:
                         await self.hub.from_backend(self, json.loads(line))
@@ -145,7 +151,7 @@ class Backend:
                 log(f"{self.name}: {e}")
                 if self.proc and self.proc.returncode is None:
                     self.proc.kill()
-            self.available, self.reason, self.visibility = False, "not running", "off"
+            self.available, self.reason, self.visibility, self.fix = False, "not running", "off", ""
             self.hub.backend_gone(self)
             delay = 2 if time.monotonic() - started > 60 else min(delay * 2, 60)
             await asyncio.sleep(delay)
@@ -178,6 +184,8 @@ class Hub:
         for name, d in self.own.items():
             self.devices[device_id(name)] = {"name": name, "kind": d.get("kind", "phone"), "refs": {}}
         self.sends = {}      # (net, backend id) -> {to, name, start}
+        self.held = set()    # backends told to keep off the Wi-Fi card
+        self.queue = []      # sends waiting for the card: {to, net, payload}
         self.incoming = {}   # hub id -> {net, req, from, items, urls, msg}
         self.tasks = set()
 
@@ -227,7 +235,7 @@ class Hub:
                 "here": bool(d["refs"])}
 
     def busy(self, did):
-        return any(s["to"] == did for s in self.sends.values())
+        return any(s["to"] == did for s in self.sends.values()) or any(q["to"] == did for q in self.queue)
 
     def announce(self, did):
         d = self.devices.get(did)
@@ -240,15 +248,47 @@ class Hub:
             self.emit(self.device_msg(did))
 
     def networks(self, client=None):
-        off, visibility = {}, {}
+        off, visibility, fixes = {}, {}, {}
         for n in NETWORKS:
             b = self.backends.get(n)
             visibility[n] = b.visibility if b else "off"
+            if b and b.fix:
+                fixes[n] = b.fix
             if not b:
                 off[n] = "not built"
             elif not b.available:
                 off[n] = b.reason
-        self.emit({"ev": "networks", "off": off, "visibility": visibility}, client)
+        self.emit({"ev": "networks", "off": off, "visibility": visibility, "fixes": fixes}, client)
+
+    # ---- the one Wi-Fi card ----
+    def moving(self):
+        """Networks with a transfer running or about to."""
+        return {net for net, _ in self.sends} | {r["net"] for r in self.incoming.values() if r["accepted"]}
+
+    def blocked_by(self, net):
+        """The other network whose transfer has the card, or None."""
+        return next((n for n in sorted(self.moving()) if n != net and {n, net} <= WIFI), None)
+
+    def must_wait(self, net):
+        """Whether a send over `net` has to queue: another network has the card, or it is Quick Share, whose one
+        direct link serves one phone at a time."""
+        return bool(self.blocked_by(net)) or (net == "quickshare" and any(n == net for n, _ in self.sends))
+
+    def pump(self):
+        """Starts what can start, in the order it was asked for. Nothing overtakes an earlier send that still has to
+        wait, so one network can't keep the card from the other for good."""
+        while self.queue and not self.must_wait(self.queue[0]["net"]):
+            q = self.queue.pop(0)
+            self.start_send(q["to"], q["net"], q["payload"], queued=True)
+
+    def arbitrate(self):
+        """AirDrop and Quick Share both take over the Wi-Fi card for a transfer, and one ending reconnects it under
+        the other: while one moves files, the others are told to keep off it."""
+        moving = self.moving() & WIFI
+        hold = {n for n in self.backends if n in WIFI and moving and n not in moving}
+        for n in sorted(hold ^ self.held):
+            self.backends[n].send({"op": "hold", "on": n in hold})
+        self.held = hold
 
     # ---- from backends ----
     def backend_gone(self, b):
@@ -261,6 +301,8 @@ class Hub:
             if d["refs"].pop(b.name, None) is not None:
                 self.announce(did)
         self.networks()
+        self.arbitrate()
+        self.pump()
 
     def end_send(self, key, ev, **extra):
         s = self.sends.pop(key, None)
@@ -270,11 +312,14 @@ class Hub:
         self.emit({"ev": ev, "to": s["to"], "name": s["name"], "via": key[0], "what": s["what"],
                    "bytes": s["bytes"], "secs": secs, **extra})
         self.announce(s["to"])
+        self.arbitrate()
+        self.pump()
 
     async def from_backend(self, b, m):
         ev, net = m.get("ev"), b.name
         if ev == "state":
             b.available, b.reason, b.visibility = m["available"], m.get("reason", ""), m.get("visibility", "off")
+            b.fix = m.get("fix", "")
             self.networks()
         elif ev == "looking":
             self.emit({"ev": "looking", "on": m["on"]})
@@ -304,7 +349,8 @@ class Hub:
             items, urls = m.get("files", []), m.get("urls", [])
             # Nothing is accepted here: every request waits for the user.
             msg = {"ev": "incoming", "id": hid, "from": m["from"], "device": did, "via": net, "pin": m.get("pin", ""),
-                   "items": items, "urls": urls, "own": self.own_entry(did)[1] is not None,
+                   "items": items, "bytes": m.get("bytes") or sum(i.get("size", 0) for i in items),
+                   "urls": urls, "own": self.own_entry(did)[1] is not None,
                    "timeout": m.get("timeout", 30)}
             self.incoming[hid] = {"net": net, "req": m["req"], "from": m["from"], "items": items, "urls": urls,
                                   "msg": msg, "accepted": False}
@@ -317,7 +363,7 @@ class Hub:
         if not s:
             return
         if ev == "waiting":
-            self.emit({"ev": "waiting", "to": s["to"]})
+            self.emit({"ev": "waiting", "to": s["to"], "pin": m.get("pin", "")})
         elif ev == "progress":
             now = time.monotonic()
             sent, total = m.get("sent", 0), m.get("total", 0)
@@ -342,21 +388,31 @@ class Hub:
         if ev == "withdrawn":
             del self.incoming[hid]
             self.emit({"ev": "withdrawn", "id": hid})
+            self.arbitrate()
+            self.pump()
         elif ev == "receiving":
-            self.emit({"ev": "receiving", "id": hid, "from": r["from"], "what": label, "via": net, "p": -1})
+            self.emit({"ev": "receiving", "id": hid, "from": r["from"], "what": label, "via": net,
+                       "p": m.get("p", -1)})
         elif ev == "receive_failed":
             del self.incoming[hid]
             self.emit({"ev": "receive_failed", "id": hid, "from": r["from"], "why": m.get("why", "")})
+            self.arbitrate()
+            self.pump()
         elif not r["accepted"]:
             log(f"{net}: files for a request that wasn't accepted; left in staging")
         else:
             del self.incoming[hid]
+            self.arbitrate()
+            self.pump()
             out = {"ev": "received", "id": hid, "from": r["from"], "what": label, "folder": "", "path": "", "link": ""}
             try:
                 if m.get("urls"):
                     # Shown and copied, never opened: the sender is only a name.
                     out["link"] = m["urls"][0]
                     await self.run_command("copy", input="\n".join(m["urls"]).encode(), capture=False)
+                elif m.get("text"):
+                    out["link"], out["what"] = "text", "text"
+                    await self.run_command("copy", input=m["text"].encode(), capture=False)
                 if m.get("paths"):
                     folder = self.downloads / safe_name(r["from"])
                     await asyncio.to_thread(self.file_away, m["paths"], folder)
@@ -493,7 +549,7 @@ class Hub:
             return {"files": [str(path)]}
         return {"files": [i["path"] for i in payload.get("items", [])]}
 
-    def start_send(self, did, net, payload):
+    def start_send(self, did, net, payload, queued=False):
         d, b = self.devices.get(did), self.backends.get(net)
         _, entry = self.own_entry(did)
         bid = (d["refs"].get(net) if d else None) or (entry or {}).get("ids", {}).get(net)
@@ -503,7 +559,12 @@ class Hub:
         if why:
             self.emit({"ev": "failed", "to": did, "name": d["name"] if d else did, "via": net, "why": why})
             return
-        if (net, bid) in self.sends:
+        if (net, bid) in self.sends or any(q["to"] == did for q in self.queue):
+            return
+        # A new send also waits behind what is already queued.
+        if self.must_wait(net) or (self.queue and not queued):
+            self.queue.append({"to": did, "net": net, "payload": payload})
+            self.emit({"ev": "queued", "to": did})
             return
         items = payload.get("items", [])
         self.sends[(net, bid)] = {
@@ -514,6 +575,7 @@ class Hub:
             entry["prefer"] = net
             self.save()
         self.emit({"ev": "waiting", "to": did})
+        self.arbitrate()   # before the transfer starts
         b.send({"op": "send", "id": bid, **content})
 
     def spawn(self, coroutine):
@@ -546,6 +608,11 @@ class Hub:
             for did in m["to"]:
                 self.start_send(did, m["via"].get(did, ""), m["payload"])
         elif op == "cancel":
+            # The queue first: ending the running sends mustn't start it.
+            waiting, self.queue = self.queue, []
+            for q in waiting:
+                self.emit({"ev": "cancelled", "to": q["to"]})
+                self.announce(q["to"])
             for net in {k[0] for k in self.sends}:
                 self.backends[net].send({"op": "cancel"})
         elif op in ("accept", "decline"):
@@ -554,16 +621,34 @@ class Hub:
                 self.emit({"ev": "withdrawn", "id": m["id"]})
                 return
             if op == "accept":
+                if other := self.blocked_by(r["net"]):
+                    del self.incoming[m["id"]]
+                    self.backends[r["net"]].send({"op": "decline", "req": r["req"]})
+                    self.emit({"ev": "receive_failed", "id": m["id"], "from": r["from"],
+                               "why": f"a {LABELS[other]} transfer is running"})
+                    return
                 r["accepted"] = True
+                # Another network's unanswered prompt keeps its backend on the card: turn it down now.
+                for hid, o in list(self.incoming.items()):
+                    if not o["accepted"] and o["net"] != r["net"] and {o["net"], r["net"]} <= WIFI:
+                        del self.incoming[hid]
+                        self.backends[o["net"]].send({"op": "decline", "req": o["req"]})
+                        self.emit({"ev": "withdrawn", "id": hid})
                 if m.get("own"):
                     self.devices.setdefault(r["msg"]["device"], {"name": r["from"], "kind": "phone", "refs": {}})
                     self.set_own(r["msg"]["device"], True)
             else:
                 del self.incoming[m["id"]]
+            self.arbitrate()
             self.backends[r["net"]].send({"op": op, "req": r["req"]})
+            self.pump()
         elif op == "visibility":
             if b := self.backends.get(m["net"]):
                 b.send({"op": "visibility", "value": m["value"]})
+        elif op == "fix":
+            # Only on the user's say-so, and never under a transfer (it may drop Wi-Fi).
+            if (b := self.backends.get(m["net"])) and b.fix and not self.moving() & WIFI:
+                b.send({"op": "fix"})
         elif op in ("own", "unown"):
             self.set_own(m["id"], op == "own" and m.get("own", True))
 
@@ -584,8 +669,15 @@ class Hub:
                 self.discover(False)
 
 
+async def listen(hub, sock):
+    # The socket file is systemd's: it must outlive this process. (Python 3.13
+    # removes it on close unless told not to, and every restart then left the
+    # shell unable to connect.)
+    return await asyncio.start_unix_server(hub.client, sock=sock, limit=LINE_LIMIT, cleanup_socket=False)
+
+
 async def serve(hub, sock):
-    server = await asyncio.start_unix_server(hub.client, sock=sock, limit=LINE_LIMIT)
+    server = await listen(hub, sock)
     runners = [asyncio.create_task(b.run()) for b in hub.backends.values()]
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()

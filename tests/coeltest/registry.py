@@ -107,6 +107,9 @@ SUITES = [
     Suite("fingerprint", "Quickshell: fprintd output parsing for the enrollment modal (Node)", "quickshell", "node",
           "quickshell/fingerprint.test.js", cmds=("node",), nix=("nodejs",)),
 
+    Suite("launcher-actions", "Quickshell: what a launcher row does, and one row per program (Node)", "quickshell", "node",
+          "quickshell/launcher-actions.test.js", cmds=("node",), nix=("nodejs",)),
+
     Suite("share", "Quickshell: share modal's network choice and grid movement (Node)", "quickshell", "node",
           "quickshell/share.test.js", cmds=("node",), nix=("nodejs",)),
 
@@ -122,6 +125,14 @@ SUITES = [
           "modules/quickshare/safe-filenames.patch", ("slow",), cmds=("nix",), timeout=1800, repo_path=True,
           command=("nix", "build", "--no-link", "--print-out-paths", "-L",
                    "path:{repo}#checks.x86_64-linux.quickshare")),
+
+    Suite("netwatch", "Panel restart when NetworkManager restarts (fake gdbus output)", "netwatch", "python",
+          "netwatch/test_netwatch.py", cmds=("bash",)),
+
+    Suite("quickshare-bridge", "Quick Share backend: transfer states and time limits (cargo)", "share", "nixos",
+          "modules/quickshare/bridge/src/track.rs", ("slow",), cmds=("nix",), timeout=1800, repo_path=True,
+          command=("nix", "build", "--no-link", "--print-out-paths", "-L",
+                   "path:{repo}#checks.x86_64-linux.quickshare-bridge")),
 
     Suite("session-hub","Session hub / VT guard / greetd (NixOS VM test, minutes)", "nixos", "nixos", "nixos/session-hub-test.nix",
           ("slow",), cmds=("nix",), timeout=1800,

@@ -5,7 +5,7 @@ quickshell (services/ShareHub.qml)  <- unix socket ->  coel-shared  <- stdio -> 
                                                        (this module)             modules/airdrop/bridge
 ```
 
-`coel-shared` is a socket-activated user service (`coel-share.socket`, logs: `journalctl --user -u coel-share`). It
+`coel-shared` is a socket-activated user service (never let it delete the socket file; `coel-share.socket`, logs: `journalctl --user -u coel-share`). It
 merges devices by name into one tile, routes sends, files what is received into `~/Downloads/Shared/<sender>/`, keeps
 "your devices" in `~/.local/state/coel-share/devices.json` and builds the payload (clipboard, last screenshot,
 `coel-pick-file`). The shell's side of the protocol is documented in `ShareHub.qml`. `COEL_SHARE_DEMO=1` in the shell's
@@ -20,12 +20,14 @@ appends `--dir DIR` (where received files go) and speaks one JSON object per lin
 |---|---|
 | `discover {on}` | `state {available, reason, visibility, radio}` |
 | `visibility {value: off\|everyone}` | `looking {on}`, `device {id, name, kind}`, `gone {id}` |
-| `send {id, files, urls}` | `waiting`, `progress {sent, total}`, `done`, `declined`, `failed {why}`, `cancelled` (all `{id}`) |
-| `cancel {id?}` | `incoming {req, from, model, files, urls, timeout, pin?}`, `withdrawn {req}` |
-| `accept {req}`, `decline {req}` | `receiving {req}`, `received {req, paths, urls}`, `receive_failed {req, why}` |
+| `send {id, files, urls}` | `waiting {pin?}`, `progress {sent, total}`, `done`, `declined`, `failed {why}`, `cancelled` (all `{id}`) |
+| `cancel {id?}` | `incoming {req, from, model, files, bytes?, urls, timeout, pin?}`, `withdrawn {req}` |
+| `accept {req}`, `decline {req}` | `receiving {req, p?}`, `received {req, paths, urls, text?}`, `receive_failed {req, why}` |
+| `hold {on}` (keep off the Wi-Fi card) | |
+| `fix` (only on the user's request) | `state.fix`: button label for it |
 
-Closing stdin asks the backend to give back what it holds and exit. `modules/airdrop/bridge/src/protocol.rs` is the
-reference.
+Closing stdin asks the backend to give back what it holds and exit. `modules/airdrop/bridge` and
+`modules/quickshare/bridge` are the references.
 
 ## Rules (deliberate)
 
@@ -33,8 +35,11 @@ reference.
   prove who is sending; AirDrop can't (a name anyone can copy), so don't add it there.
 - Received links are copied to the clipboard, never opened.
 - A backend decides how long its hardware stays up after `discover {on: false}`.
+- Networks in `WIFI` (`coel_shared.py`) share one card: while one transfers, the hub holds the others. Their sends
+  queue (in order; Quick Share also one phone at a time), accepting one network's prompt declines the others', and an
+  accept while another transfers is refused.
 
 ## Not built
 
-Quick Share and LocalSend, the `coel-share` CLI, the Dolphin "Share..." menu, receive progress (AirDrop's library
-reports none), keyboard accept / decline in the pill, and any arbitration of the Wi-Fi card with Miracast.
+LocalSend, the `coel-share` CLI, the Dolphin "Share..." menu, receive progress for AirDrop (its library reports none),
+keyboard accept / decline in the pill, and any arbitration of the Wi-Fi card with Miracast.

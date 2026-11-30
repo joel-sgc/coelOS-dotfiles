@@ -89,12 +89,12 @@ function total(payload) {
   return ((payload && payload.items) || []).reduce((n, f) => n + (f.size || 0), 0);
 }
 
-const BUSY = ["waiting", "sending"];
+const BUSY = ["queued", "waiting", "sending"];
 function busy(status) {
   return Object.keys(status).filter(id => BUSY.indexOf(status[id].st) >= 0);
 }
 
-// Overall percent of the sends still running (waiting counts as 0).
+// Overall percent of the sends not yet over (queued and waiting count as 0).
 function percent(status) {
   const ids = busy(status);
   if (!ids.length) return 0;

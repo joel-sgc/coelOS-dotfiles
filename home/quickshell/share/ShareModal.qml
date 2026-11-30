@@ -78,6 +78,7 @@ Scope {
         if (e.key === Qt.Key_Escape) { if (win.menuFor) win.closeMenu(); else ShareHub.close(); return; }
         if (e.text === "1") { ShareHub.tab = "send"; return; }
         if (e.text === "2") { ShareHub.tab = "receive"; return; }
+        if (e.text === "c") { for (const net in ShareHub.fixes) ShareHub.fix(net); return; }
         if (ShareHub.tab !== "send") return;
         if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { win.closeMenu(); ShareHub.cycleVia(ShareHub.sel); return; }
         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
@@ -188,6 +189,36 @@ Scope {
           }
           Component { id: sendTab; SendTab { onMenuRequested: (tile) => win.openMenu(tile) } }
           Component { id: receiveTab; ReceiveTab {} }
+
+          // A network that needs something only you should decide on.
+          Repeater {
+            model: Object.keys(ShareHub.fixes)
+            Rectangle {
+              id: fixRow
+              required property string modelData
+              Layout.fillWidth: true
+              Layout.topMargin: 10
+              implicitHeight: 30
+              radius: Globals.eyeCandyOff ? 0 : 6
+              color: fixArea.containsMouse ? Pal.track : "transparent"
+              border.width: 1
+              border.color: Pal.yellow
+              Row {
+                anchors.centerIn: parent
+                spacing: 8
+                Mono { text: "c"; color: Pal.yellow }
+                Mono { text: ShareHub.fixes[fixRow.modelData] || ""; textFormat: Text.PlainText }
+                Mono { text: "· reconnects Wi-Fi"; color: Pal.muted }
+              }
+              MouseArea {
+                id: fixArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: ShareHub.fix(fixRow.modelData)
+              }
+            }
+          }
         }
       }
 

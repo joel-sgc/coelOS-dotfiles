@@ -23,7 +23,11 @@ in
   config = lib.mkIf cfg.enable {
     services.coel-share = {
       enable = true;
-      backends.airdrop = [ "${bridge}/bin/coel-airdrop" ];
+      backends.airdrop = [
+        "${bridge}/bin/coel-airdrop"
+        "--name"
+        "CoelOS"
+      ];
     };
 
     services.owly = {

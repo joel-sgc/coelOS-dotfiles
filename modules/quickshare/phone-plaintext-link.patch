@@ -1,0 +1,156 @@
+Sending over a link the phone hosts: drop the UKEY2 layer when its offer says so. Upstream keeps
+encrypting, so every byte arrives and the phone rejects the file. The same fix is in
+ignotusbucius/open-quickshare (commit 6935916).
+
+diff --git a/src/hdl/outbound.rs b/src/hdl/outbound.rs
+index ac74b64..4381792 100644
+--- a/src/hdl/outbound.rs
++++ b/src/hdl/outbound.rs
+@@ -80,6 +80,9 @@ pub struct OutboundRequest<S = TcpStream> {
+     chunk_size: usize,
+     /// On a Bluetooth link (set by the send driver, cleared by a bandwidth upgrade).
+     slow_link: bool,
++    /// Offline frames travel without the UKEY2 layer: the receiver turned it off
++    /// for the link it hosts (see `link_is_plaintext`).
++    plaintext: bool,
+     /// The receiver's Wi-Fi Direct group / hotspot we joined for the upgrade (left on drop).
+     #[cfg(all(feature = "experimental", target_os = "linux"))]
+     joined: Option<crate::hdl::JoinGuard>,
+@@ -126,6 +129,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> OutboundRequest<S> {
+             files_held: false,
+             chunk_size: DEFAULT_CHUNK_SIZE,
+             slow_link: false,
++            plaintext: false,
+             #[cfg(all(feature = "experimental", target_os = "linux"))]
+             joined: None,
+         }
+@@ -229,9 +233,15 @@ impl<S: AsyncRead + AsyncWrite + Unpin> OutboundRequest<S> {
+                 .await;
+             }
+             _ => {
+-                debug!("Handling SecureMessage frame");
+-                let smsg = SecureMessage::decode(&*frame_data)?;
+-                self.decrypt_and_process_secure_message(&smsg).await?;
++                if self.plaintext {
++                    debug!("Handling plaintext frame");
++                    let frame = location_nearby_connections::OfflineFrame::decode(&*frame_data)?;
++                    self.process_offline_frame(frame).await?;
++                } else {
++                    debug!("Handling SecureMessage frame");
++                    let smsg = SecureMessage::decode(&*frame_data)?;
++                    self.decrypt_and_process_secure_message(&smsg).await?;
++                }
+             }
+         }
+ 
+@@ -1311,6 +1321,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin> OutboundRequest<S> {
+     }
+ 
+     async fn encrypt_and_send(&mut self, frame: &OfflineFrame) -> Result<(), anyhow::Error> {
++        if self.plaintext {
++            return self.send_frame(frame.encode_to_vec()).await;
++        }
++
+         let d2d_msg = DeviceToDeviceMessage {
+             sequence_number: Some(self.get_server_seq_inc().await),
+             message: Some(frame.encode_to_vec()),
+@@ -1467,6 +1481,14 @@ fn send_mediums() -> Vec<i32> {
+         .collect()
+ }
+ 
++/// Whether the receiver drops the UKEY2 layer on the link it offers. A phone
++/// that says so does it whatever we answer, and discards encrypted frames as
++/// invalid: the files arrive and are rejected. Honoured only on a link the
++/// receiver hosts itself (its own WPA2 network), never on a shared LAN.
++fn link_is_plaintext(info: &UpgradePathInfo) -> bool {
++    info.supports_disabling_encryption() && matches!(info.medium(), Medium::WifiDirect | Medium::WifiHotspot)
++}
++
+ fn bwu_frame(event_type: EventType) -> OfflineFrame {
+     location_nearby_connections::OfflineFrame {
+         version: Some(location_nearby_connections::offline_frame::Version::V1.into()),
+@@ -1509,6 +1531,8 @@ impl OutboundRequest<crate::hdl::MigratableStream> {
+     pub async fn do_bwu(&mut self, info: UpgradePathInfo) -> Result<(), anyhow::Error> {
+         use location_nearby_connections::bandwidth_upgrade_negotiation_frame::ClientIntroduction;
+ 
++        let plaintext = link_is_plaintext(&info);
++
+         let (addr, bind_ip) = match info.medium() {
+             Medium::WifiLan => {
+                 let s = info
+@@ -1581,7 +1605,7 @@ impl OutboundRequest<crate::hdl::MigratableStream> {
+         {
+             b.client_introduction = Some(ClientIntroduction {
+                 endpoint_id: Some(String::from_utf8_lossy(&self.endpoint_id).into_owned()),
+-                supports_disabling_encryption: Some(false),
++                supports_disabling_encryption: Some(plaintext),
+                 ..Default::default()
+             });
+         }
+@@ -1662,7 +1686,13 @@ impl OutboundRequest<crate::hdl::MigratableStream> {
+         self.socket = crate::hdl::MigratableStream::Tcp(tcp);
+         self.chunk_size = DEFAULT_CHUNK_SIZE;
+         self.slow_link = false;
+-        info!("BWU: upgraded to {:?} ({addr})", info.medium());
++        // Only now: the drain above still runs encrypted on the prior channel.
++        self.plaintext = plaintext;
++        info!(
++            "BWU: upgraded to {:?} ({addr}), {}",
++            info.medium(),
++            if plaintext { "unencrypted inside the Wi-Fi link, as the receiver asked" } else { "encrypted" }
++        );
+         for f in deferred {
+             self.process_offline_frame(f).await?;
+         }
+@@ -1688,3 +1718,51 @@ async fn read_frame_on<R: AsyncRead + Unpin>(r: &mut R) -> Result<Vec<u8>, anyho
+     stream_read_exact(r, &mut buf).await?;
+     Ok(buf)
+ }
++
++#[cfg(test)]
++mod plaintext_link_tests {
++    use super::*;
++
++    fn offer(medium: Medium, disables: Option<bool>) -> UpgradePathInfo {
++        UpgradePathInfo {
++            medium: Some(medium.into()),
++            supports_disabling_encryption: disables,
++            ..Default::default()
++        }
++    }
++
++    #[test]
++    fn only_a_receiver_hosted_link_that_asks_for_it_is_plaintext() {
++        assert!(link_is_plaintext(&offer(Medium::WifiDirect, Some(true))));
++        assert!(link_is_plaintext(&offer(Medium::WifiHotspot, Some(true))));
++        assert!(!link_is_plaintext(&offer(Medium::WifiLan, Some(true))));
++        assert!(!link_is_plaintext(&offer(Medium::WifiDirect, Some(false))));
++        assert!(!link_is_plaintext(&offer(Medium::WifiDirect, None)));
++    }
++
++    #[tokio::test]
++    async fn a_plaintext_link_carries_bare_offline_frames() {
++        use tokio::io::AsyncReadExt;
++        let (near, mut far) = tokio::io::duplex(4096);
++        let (events, _keep) = tokio::sync::broadcast::channel(4);
++        let mut request = OutboundRequest::new(
++            *b"test",
++            near,
++            "id".into(),
++            events,
++            OutboundPayload::Files(Vec::new()),
++            RemoteDeviceInfo {
++                name: "phone".into(),
++                device_type: crate::DeviceType::Phone,
++            },
++        );
++        request.plaintext = true;
++        let frame = bwu_frame(EventType::LastWriteToPriorChannel);
++        request.encrypt_and_send(&frame).await.unwrap();
++        let mut length = [0u8; 4];
++        far.read_exact(&mut length).await.unwrap();
++        let mut body = vec![0; u32::from_be_bytes(length) as usize];
++        far.read_exact(&mut body).await.unwrap();
++        assert_eq!(body, frame.encode_to_vec());
++    }
++}

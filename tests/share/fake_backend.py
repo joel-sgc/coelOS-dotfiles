@@ -18,6 +18,7 @@ def emit(**m):
 
 
 emit(ev="state", available=True, reason="", visibility="off", radio="off")
+hanging = []
 for line in sys.stdin:
     m = json.loads(line)
     with open(log, "a") as f:
@@ -31,17 +32,22 @@ for line in sys.stdin:
         emit(ev="gone", id="f:shy")
     elif op == "send":
         i = m["id"]
-        emit(ev="waiting", id=i)
+        emit(ev="waiting", id=i, pin="4321")
         if i == "f:shy":
             emit(ev="declined", id=i)
         elif m.get("urls") == ["http://hang"]:
-            pass
+            hanging.append(i)
         elif m.get("urls") == ["http://crash"]:
             sys.exit(3)
         else:
             emit(ev="progress", id=i, sent=0, total=0)
             emit(ev="progress", id=i, sent=50, total=100)
             emit(ev="done", id=i)
+    elif op == "fix":
+        emit(ev="state", available=True, reason="", visibility="off", radio="off", fix="")
+    elif op == "cancel":
+        while hanging:
+            emit(ev="cancelled", id=hanging.pop())
     elif op == "visibility":
         emit(ev="state", available=True, reason="", visibility=m["value"], radio="up")
         if m["value"] == "everyone":
@@ -50,12 +56,22 @@ for line in sys.stdin:
         if m["value"] == "sneak":  # a backend that delivers without being told to
             emit(ev="incoming", req="2", **{"from": "Sneak"}, model="", urls=[], timeout=30, files=[])
             emit(ev="received", req="2", paths=[], urls=["http://sneak"])
+        if m["value"] == "finish":  # the hanging sends arrive
+            while hanging:
+                emit(ev="done", id=hanging.pop(0))
+        if m["value"] == "blocked":
+            emit(ev="state", available=False, reason="wrong channel", visibility="off", radio="off",
+                 fix="switch to channel 149 for AirDrop")
+        if m["value"] == "text":
+            emit(ev="incoming", req="4", **{"from": "Writer"}, model="", urls=["preview"], timeout=30, files=[], pin="7")
         if m["value"] == "link":
             emit(ev="incoming", req="3", **{"from": "Linker"}, model="", urls=["https://example.org/x"], timeout=30,
                  files=[])
     elif op == "accept":
         emit(ev="receiving", req=m["req"])
-        if m["req"] == "3":
+        if m["req"] == "4":
+            emit(ev="received", req="4", paths=[], urls=[], text="the whole text")
+        elif m["req"] == "3":
             emit(ev="received", req="3", paths=[], urls=["https://example.org/x"])
         else:
             os.makedirs(directory, exist_ok=True)

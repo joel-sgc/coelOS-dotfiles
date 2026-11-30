@@ -19,7 +19,7 @@ Scope {
     { id: "lab", name: "lab-desktop", kind: "desktop", own: false, via: ["localsend"], prefer: "", after: 500 },
     { id: "ipad", name: "Sam’s iPad", kind: "tablet", own: false, via: ["airdrop", "localsend"], prefer: "", after: 2600 },
   ]
-  property var visibility: ({ airdrop: "everyone", quickshare: "devices", localsend: "on" })
+  property var visibility: ({ airdrop: "everyone", quickshare: "everyone", localsend: "on" })
   property var off: ({})
 
   readonly property var files: ({ kind: "files", title: "3 files", items: [
@@ -39,7 +39,10 @@ Scope {
   function announce(d) {
     emit({ ev: "device", id: d.id, name: d.name, kind: d.kind, own: d.own, via: d.via, prefer: d.prefer, here: !!found[d.id] });
   }
-  function networks() { emit({ ev: "networks", off: off, visibility: visibility }); }
+  function networks() {
+    emit({ ev: "networks", off: off, visibility: visibility,
+           fixes: off.airdrop === "wrong channel" ? { airdrop: "switch to channel 149 for AirDrop" } : ({}) });
+  }
 
   function request(m) {
     switch (m.op) {
@@ -97,6 +100,7 @@ Scope {
       break;
     }
     case "own": setOwn(m.id, true); break;
+    case "fix": off = ({}); networks(); break;
     case "unown": setOwn(m.id, false); break;
     }
   }

@@ -32,7 +32,7 @@ Scope {
       const d = one ? ShareHub.device(one) : null;
       const tint = colorOf(ids[0]);
       const name = d ? d.name : ids.length + " devices";
-      const waiting = ids.every(id => st[id].st === "waiting");
+      const waiting = ids.every(id => st[id].st === "waiting" || st[id].st === "queued");
       const meta = waiting ? "waiting" : pct + "%";
       out.push({ id: "share-send", source: src, prio: 15, card: cardComp,
         parts: [[waiting ? P.spin(tint, 12) : P.ring(pct, tint), P.text(name, P.C.fg, 12, 160), P.muted(meta, 12)]],
@@ -68,7 +68,7 @@ Scope {
       src.engine.glance({ id: "share-got-" + i.id, source: src, accent: P.C.gr, ms: 6000,
         parts: [P.icon(i.link ? "link-simple" : "download-simple", P.C.gr, 14),
                 P.text(i.what + " from " + i.from, P.C.fg, 13, 360),
-                P.muted(i.link ? "· copied" : "· " + i.folder + (i.path ? " · click to open" : ""))],
+                P.muted(i.link ? "· copied to the clipboard" : "· " + i.folder + (i.path ? " · click to open" : ""))],
         activate: () => {
           if (i.path) Quickshell.execDetached(["xdg-open", i.path]);
           src.engine.dismissGlance();
@@ -84,7 +84,7 @@ Scope {
       const net = Share.TRANSPORTS[r.via];
       const link = !r.items.length;
       const what = link ? "a link" : Share.what({ kind: "files", items: r.items });
-      const size = link ? "" : Share.size(Share.total({ items: r.items }));
+      const size = link ? "" : Share.size(r.bytes || Share.total({ items: r.items }));
       src.engine.interrupt({ id: "share-in-" + r.id, requestId: r.id, source: src, accent: P.C.err, drop: incomingDrop,
         parts: [P.icon("share-fat", net.color, 14, true), P.text(r.from, P.C.fg, 13, 220),
                 P.muted("wants to send " + what + (size ? " · " + size : ""))] });

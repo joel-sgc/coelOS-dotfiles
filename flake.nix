@@ -88,10 +88,15 @@
           overview-layout = suite "overview-layout" [ checkPkgs.nodejs ];
           desk-layout = suite "desk-layout" [ checkPkgs.nodejs ];
           fingerprint = suite "fingerprint" [ checkPkgs.nodejs ];
+          launcher-actions = suite "launcher-actions" [ checkPkgs.nodejs ];
           settings = suite "settings" [ ];
           share = suite "share" [ checkPkgs.nodejs ];
           share-hub = suite "share-hub" [ ];
-          # `cargo test`, including our filename patch, as part of the package build.
+          netwatch = suite "netwatch" [ ];
+          # `cargo test` as part of the package builds: the patched library, our backend.
+          quickshare-bridge = checkPkgs.callPackage ./modules/quickshare/bridge.nix {
+            inherit (inputs) quickshare-direct;
+          };
           quickshare = import ./modules/quickshare/package.nix {
             pkgs = checkPkgs;
             inherit (inputs) quickshare-direct;

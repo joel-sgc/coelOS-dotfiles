@@ -1,7 +1,8 @@
-# Hardware trial of quickshare-direct (README.md). Nothing here starts by itself.
+# Quick Share: coel-quickshare, the backend of coel-share (modules/share), and
+# quickshare-direct's root helpers for the direct link. See README.md.
 # Adapted from upstream's NixOS module, which can't be used as is: it has no
-# package option (for the patch), autostarts an always-visible receiver, trusts
-# the direct link entirely and changes Bluetooth settings at boot.
+# package option (for the patches), runs an always-visible receiver, trusts the
+# direct link entirely and changes Bluetooth settings at boot.
 {
   config,
   lib,
@@ -11,8 +12,9 @@
 }:
 
 let
-  cfg = config.services.quickshare-trial;
+  cfg = config.services.quickshare;
   pkg = import ./package.nix { inherit pkgs; inherit (inputs) quickshare-direct; };
+  bridge = pkgs.callPackage ./bridge.nix { inherit (inputs) quickshare-direct; };
   port = 46257; # incoming transfers
   upgradePort = 46258; # the move to a faster link
 
@@ -32,14 +34,27 @@ let
   };
 in
 {
-  options.services.quickshare-trial = {
-    enable = lib.mkEnableOption "the quickshare-direct hardware trial";
+  imports = [ ../share ];
+
+  options.services.quickshare = {
+    enable = lib.mkEnableOption "Quick Share sending and receiving";
     user = lib.mkOption { type = lib.types.str; };
     wifiInterface = lib.mkOption { type = lib.types.str; };
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ pkg ];
+    services.coel-share = {
+      enable = true;
+      backends.quickshare = [
+        "${pkgs.coreutils}/bin/env"
+        "QSD_BWU_PORT=${toString upgradePort}"
+        "${bridge}/bin/coel-quickshare"
+        "--port"
+        (toString port)
+      ];
+    };
+
+    environment.systemPackages = [ pkg ]; # `quickshare-direct`, for debugging
 
     # Root helpers, started on demand by the receiver / sender.
     systemd.services.quickshare-ap = lib.recursiveUpdate (helper "quickshare-ap") {
@@ -56,9 +71,12 @@ in
     security.polkit.extraConfig = ''
       polkit.addRule(function (action, subject) {
         var unit = action.lookup("unit"), verb = action.lookup("verb");
+        // The backend runs outside a login session (a user service), so no
+        // `subject.local` here.
         if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "${cfg.user}" &&
-            subject.local && (unit == "quickshare-ap.service" || unit == "quickshare-join.service") &&
-            (verb == "start" || verb == "stop")) {
+            (((unit == "quickshare-ap.service" || unit == "quickshare-join.service") &&
+              (verb == "start" || verb == "stop")) ||
+             (unit == "quickshare-bt-connectable.service" && verb == "start"))) {
           return polkit.Result.YES;
         }
       });
@@ -74,7 +92,7 @@ in
       ACTION=="add|remove", SUBSYSTEM=="net", KERNEL=="p2p-${cfg.wifiInterface}-*", RUN="${pkgs.coreutils}/bin/true"
     '';
 
-    # Same network: open everywhere, but only listened on while the receiver runs.
+    # Same network: open everywhere, but only listened on while visible.
     networking.firewall.allowedTCPPorts = [ port upgradePort ];
     # The direct link: the helper puts its interface here while it exists.
     services.firewalld.zones.quickshare = {
@@ -84,8 +102,8 @@ in
 
     hardware.wirelessRegulatoryDatabase = true;
 
-    # Lets phones connect over Bluetooth and speeds up LE sends. Started by hand
-    # for the trial; it lasts until Bluetooth restarts or a reboot.
+    # Lets phones connect over Bluetooth and speeds up LE sends. The backend
+    # starts it when it becomes visible; it lasts until Bluetooth restarts.
     systemd.services.quickshare-bt-connectable = {
       description = "Make Bluetooth connectable (Quick Share)";
       after = [ "bluetooth.service" ];
@@ -96,20 +114,6 @@ in
         Type = "oneshot";
         ExecStart = "${pkgs.bash}/bin/sh ${pkg}/libexec/quickshare-bt-setup";
       };
-    };
-
-    # The receiver: visible to everyone for as long as it runs.
-    #   systemctl --user start|stop quickshare-direct
-    systemd.user.services.quickshare-direct = {
-      description = "Quick Share receiver (trial)";
-      unitConfig.ConditionUser = cfg.user;
-      path = with pkgs; [ libnotify xdg-utils wl-clipboard networkmanager systemd ];
-      environment = {
-        QSD_PORT = toString port;
-        QSD_BWU_PORT = toString upgradePort;
-        QSD_DIR = "%h/Downloads/QuickShare-trial";
-      };
-      serviceConfig.ExecStart = "${pkg}/bin/quickshare-direct";
     };
   };
 }
