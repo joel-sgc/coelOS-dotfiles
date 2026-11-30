@@ -25,8 +25,9 @@ from pathlib import Path
 
 # In the UI's preference order. Networks without a backend are shown as off.
 NETWORKS = ("localsend", "quickshare", "airdrop")
-# Those whose transfers take over the Wi-Fi card.
-WIFI = {"quickshare", "airdrop"}
+# Those whose transfers take over the Wi-Fi card, or (LocalSend) would be cut
+# off by another doing so.
+WIFI = {"quickshare", "airdrop", "localsend"}
 LABELS = {"quickshare": "Quick Share", "airdrop": "AirDrop", "localsend": "LocalSend"}
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic")
 LINE_LIMIT = 4 << 20

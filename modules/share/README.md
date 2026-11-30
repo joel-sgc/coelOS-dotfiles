@@ -2,7 +2,7 @@
 
 ```
 quickshell (services/ShareHub.qml)  <- unix socket ->  coel-shared  <- stdio ->  backends
-                                                       (this module)             modules/airdrop/bridge
+                                                       (this module)             modules/{airdrop,quickshare}/bridge, modules/localsend
 ```
 
 `coel-shared` is a socket-activated user service (never let it delete the socket file; `coel-share.socket`, logs: `journalctl --user -u coel-share`). It
@@ -26,8 +26,8 @@ appends `--dir DIR` (where received files go) and speaks one JSON object per lin
 | `hold {on}` (keep off the Wi-Fi card) | |
 | `fix` (only on the user's request) | `state.fix`: button label for it |
 
-Closing stdin asks the backend to give back what it holds and exit. `modules/airdrop/bridge` and
-`modules/quickshare/bridge` are the references.
+Closing stdin asks the backend to give back what it holds and exit. `modules/airdrop/bridge`,
+`modules/quickshare/bridge` and `modules/localsend` are the references.
 
 ## Rules (deliberate)
 
@@ -41,5 +41,5 @@ Closing stdin asks the backend to give back what it holds and exit. `modules/air
 
 ## Not built
 
-LocalSend, the `coel-share` CLI, the Dolphin "Share..." menu, receive progress for AirDrop (its library reports none),
+The `coel-share` CLI, the Dolphin "Share..." menu, receive progress for AirDrop (its library reports none),
 keyboard accept / decline in the pill, and any arbitration of the Wi-Fi card with Miracast.

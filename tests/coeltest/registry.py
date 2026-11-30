@@ -116,6 +116,9 @@ SUITES = [
     Suite("share-hub", "File sharing: the coel-shared hub against a fake backend", "share", "python",
           "share/test_coel_shared.py"),
 
+    Suite("localsend", "LocalSend backend: two instances on loopback, and hostile requests", "share", "python",
+          "localsend/test_coel_localsend.py", cmds=("openssl",), nix=("openssl",)),
+
     Suite("airdrop-bridge", "AirDrop backend: radio policy and probe parsing (cargo, in modules/airdrop/bridge)", "share",
           "nixos", "modules/airdrop/bridge/src/policy.rs", ("slow",), cmds=("nix",), timeout=1800, repo_path=True,
           command=("nix", "build", "--no-link", "--print-out-paths", "-L",

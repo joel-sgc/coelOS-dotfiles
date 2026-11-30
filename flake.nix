@@ -92,6 +92,7 @@
           settings = suite "settings" [ ];
           share = suite "share" [ checkPkgs.nodejs ];
           share-hub = suite "share-hub" [ ];
+          localsend = suite "localsend" [ checkPkgs.openssl ];
           netwatch = suite "netwatch" [ ];
           # `cargo test` as part of the package builds: the patched library, our backend.
           quickshare-bridge = checkPkgs.callPackage ./modules/quickshare/bridge.nix {

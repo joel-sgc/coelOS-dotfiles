@@ -73,5 +73,5 @@ How each kind of test returns data (this is what "not a CLI" means here):
 3. `python3 tests/run.py --check` (and the `meta` suite) fail until every test-looking file is registered.
 4. For a flake check, add a line to `checks` in `flake.nix` (`name = suite "<id>" [ tools ];`).
 
-`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, netwatch, settings, gcast-castv2/
+`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, localsend, netwatch, settings, gcast-castv2/
 discover/hls, miracast-wfd/profiles/linkd, test-runner, system-job, system-job-view); the ones that need a private D-Bus, gstreamer or a VM run through the runner.

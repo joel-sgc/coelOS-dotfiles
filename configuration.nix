@@ -23,6 +23,7 @@
     ./modules/gcast
     ./modules/airdrop
     ./modules/quickshare
+    ./modules/localsend
     ./modules/system-job
     # On trial (started Oct 2026): returns the EC to the patched RW firmware at
     # boot after an EC reset. Each jump is an unclean power-off that counts
@@ -140,6 +141,12 @@
 
   # AirDrop via Owly (modules/airdrop, see its README.md).
   services.airdrop.enable = true;
+
+  # LocalSend (modules/localsend, see its README.md).
+  services.coel-localsend = {
+    enable = true;
+    name = "CoelOS";
+  };
 
   # Quick Share (modules/quickshare, see its README.md).
   services.quickshare = {

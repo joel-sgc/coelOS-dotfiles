@@ -64,23 +64,39 @@ ColumnLayout {
     }
   }
 
+  // The networks and their reasons wrap: a long reason must not widen the dialog.
   RowLayout {
     Layout.fillWidth: true
     Layout.topMargin: 12
     spacing: 14
-    Repeater {
-      model: Share.ORDER
-      Row {
-        required property string modelData
-        readonly property string reason: ShareHub.off[modelData] || ""
-        spacing: 6
-        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: parent.reason ? "#4b5263" : Share.TRANSPORTS[parent.modelData].color }
-        Mono { text: Share.TRANSPORTS[parent.modelData].label; font.pixelSize: 11; color: parent.reason ? Pal.muted : Pal.fg }
-        Mono { visible: parent.reason !== ""; text: parent.reason; font.pixelSize: 11; color: Pal.muted }
+    Flow {
+      id: legend
+      Layout.fillWidth: true
+      Layout.preferredWidth: 0
+      spacing: 14
+      Repeater {
+        model: Share.ORDER
+        Row {
+          id: entry
+          required property string modelData
+          readonly property string reason: ShareHub.off[modelData] || ""
+          spacing: 6
+          Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: entry.reason ? "#4b5263" : Share.TRANSPORTS[entry.modelData].color }
+          Mono { id: netName; text: Share.TRANSPORTS[entry.modelData].label; font.pixelSize: 11; color: entry.reason ? Pal.muted : Pal.fg }
+          Mono {
+            visible: entry.reason !== ""
+            width: Math.min(implicitWidth, legend.width - netName.width - 18)
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            text: entry.reason
+            font.pixelSize: 11
+            color: Pal.muted
+          }
+        }
       }
     }
-    Item { Layout.fillWidth: true }
     Mono {
+      Layout.alignment: Qt.AlignTop
       readonly property bool receiving: ["airdrop", "quickshare", "localsend"].some(n => ShareHub.visibility[n] !== "off")
       font.pixelSize: 11
       color: Pal.muted
