@@ -20,7 +20,7 @@ function eq(a, b, msg) {
 
 test("each kind of row says what Enter does", () => {
   const cases = [
-    [{ share: "clipboard" }, "share"], [{ share: "", shareDevice: "x" }, "share"], [{ shareToggle: true }, "toggle"],
+    [{ share: "clipboard" }, "share"], [{ share: "", shareDevice: "x" }, "share"], [{ shareToggle: "airdrop" }, "toggle"], [{ shareToggle: "quickshare", shareFix: "turn on Bluetooth" }, "run"],
     [{ id: "dnd" }, "toggle"], [{ clipboardLine: "1\ta" }, "copy"], [{ emojiChar: "x" }, "copy"], [{ calc: {} }, "copy"],
     [{ sshHost: "h" }, "ssh"], [{ genNumber: 3 }, "switch"], [{ modeSet: "auto" }, "switch"], [{ cat: "applications" }, "open"],
     [{ shortcut: true, command: ["zen"] }, "open"], [{ id: "jobPurge" }, "open"], [{ cat: "search" }, "web"], [{ fill: true }, "try"],

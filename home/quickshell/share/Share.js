@@ -58,6 +58,27 @@ function move(own, near, sel, key) {
   return ids[i];
 }
 
+// The prompts to switch on what networks lack: one per label, however many
+// networks offer it. `note` names them unless the label already does.
+function prompts(fixes) {
+  const out = [];
+  for (const net of ORDER) {
+    const label = fixes && fixes[net];
+    if (!label) continue;
+    const same = out.find(p => p.label === label);
+    if (same) same.nets.push(net);
+    else out.push({ label, nets: [net] });
+  }
+  for (const p of out) {
+    const names = p.nets.map(n => TRANSPORTS[n].label);
+    p.note = names.every(n => p.label.indexOf(n) >= 0) ? "" : "for " + names.join(", ");
+  }
+  return out;
+}
+
+// What "receiving on" is called by each network.
+const RECEIVING = { airdrop: "everyone", quickshare: "everyone", localsend: "on" };
+
 function size(bytes) {
   if (!bytes) return "";
   if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB";

@@ -168,8 +168,10 @@ PanelWindow {
   IslandRow { id: measure; visible: false; groups: view.target.groups }
 
   readonly property bool hasDrop: !!shown.drop && !!dropLoader.item
+  // A drop's declared width counts too: a Column or Row's implicitWidth is only
+  // its content's, and a narrower island would clip it on both sides.
   readonly property real targetW: target.tier === "collapsed" ? 0
-    : Math.max(measure.implicitWidth + 22, hasDrop ? dropLoader.item.implicitWidth + 28 : 0)
+    : Math.max(measure.implicitWidth + 22, hasDrop ? Math.max(dropLoader.item.width, dropLoader.item.implicitWidth) + 28 : 0)
   readonly property real targetH: 26 + (hasDrop ? dropLoader.item.implicitHeight + 4 + 14 : 0)
 
   RectangularShadow {

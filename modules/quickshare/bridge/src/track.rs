@@ -318,9 +318,38 @@ impl<I: Eq + Hash, K: PartialEq, V: Clone> Sightings<I, K, V> {
     }
 }
 
+/// What Quick Share lacks that can be switched on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fix {
+    Bluetooth,
+    /// Sends still work over Bluetooth, but the faster direct link needs it.
+    Wifi,
+}
+
+impl Fix {
+    /// Bluetooth first: nothing works without it.
+    pub fn wanted(bluetooth_off: bool, wifi_off: bool) -> Option<Fix> {
+        if bluetooth_off { Some(Fix::Bluetooth) } else if wifi_off { Some(Fix::Wifi) } else { None }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Fix::Bluetooth => "turn on Bluetooth",
+            Fix::Wifi => "turn on Wi-Fi",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bluetooth_is_offered_before_wifi() {
+        assert_eq!(Fix::wanted(true, true), Some(Fix::Bluetooth));
+        assert_eq!(Fix::wanted(false, true), Some(Fix::Wifi));
+        assert_eq!(Fix::wanted(false, false), None);
+    }
 
     #[test]
     fn the_newest_advertisement_of_a_phone_wins() {

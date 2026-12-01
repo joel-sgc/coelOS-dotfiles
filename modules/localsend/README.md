@@ -5,7 +5,9 @@ stdlib only. Logs: `journalctl --user -u coel-share`. Check: `localsend`.
 
 - Devices are found by multicast (224.0.0.167:53317). Because that doesn't cross Tailscale or reach us from a
   phone hosting a hotspot, each online tailnet peer, the default gateway and any address that contacted us in the
-  last 10 minutes are also asked directly. There is no subnet scan on purpose (it looks like port scanning on a campus network).
+  last 10 minutes are also asked directly. This runs while visible too, not just while searching: otherwise a phone
+  can't learn of us with the menu closed. There is no subnet scan on purpose (it looks like port scanning on a
+  campus network).
 - **Always asks.** The protocol doesn't verify senders. Receiving exists only while visible ("on", until the hub
   restarts). A PIN is neither required nor supported: a receiver that wants one makes the send fail.
 - Sending pins the TLS certificate to the announced fingerprint, and presents ours: the phone app (2.2) rejects

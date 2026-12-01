@@ -73,6 +73,21 @@ struct Send {
 }
 
 /// Everything that exists only while the radio is up.
+/// What a press of the fix button would do.
+enum Fix {
+    Switch(wifi::Candidate),
+    WifiOn,
+}
+
+impl Fix {
+    fn label(&self) -> String {
+        match self {
+            Fix::Switch(c) => format!("switch to channel {} for AirDrop (reconnects Wi-Fi)", c.channel),
+            Fix::WifiOn => "turn on Wi-Fi".into(),
+        }
+    }
+}
+
 struct Session {
     link: radio::Link,
     discovery: Option<AbortHandle>,
@@ -97,7 +112,7 @@ struct Bridge {
     /// Why the radio can't be used; cleared by the next command that wants it.
     blocked: Option<String>,
     /// The access point a `fix` would move to.
-    fix: Option<wifi::Candidate>,
+    fix: Option<Fix>,
     /// A move is under way: the radio waits for it.
     switching: Option<wifi::Candidate>,
     /// Access points a switch didn't reach, oldest failure first.
@@ -130,7 +145,7 @@ impl Bridge {
         let event = Event::State {
             available: self.blocked.is_none() && switching.is_none(),
             fix: match (&self.fix, &self.switching) {
-                (Some(c), None) => format!("switch to channel {} for AirDrop", c.channel),
+                (Some(fix), None) => fix.label(),
                 _ => String::new(),
             },
             reason: switching.or_else(|| self.blocked.clone()).unwrap_or_default(),
@@ -224,12 +239,21 @@ impl Bridge {
                 if self.switching.is_some() || !self.sends.is_empty() || !self.uploads.is_empty() {
                     return;
                 }
-                if let Some(to) = self.fix.take() {
-                    self.switching = Some(to.clone());
-                    let out = self.out.clone();
-                    tokio::spawn(async move {
-                        let _ = out.send(Message::Switched(wifi::switch(&to).await));
-                    });
+                match self.fix.take() {
+                    Some(Fix::Switch(to)) => {
+                        self.switching = Some(to.clone());
+                        let out = self.out.clone();
+                        tokio::spawn(async move {
+                            let _ = out.send(Message::Switched(wifi::switch(&to).await));
+                        });
+                    }
+                    Some(Fix::WifiOn) => {
+                        if let Err(e) = wifi::enable().await {
+                            eprintln!("couldn't turn Wi-Fi on: {e}");
+                        }
+                        self.probe().await;
+                    }
+                    None => {}
                 }
             }
         }
@@ -241,7 +265,11 @@ impl Bridge {
         if self.session.is_none() && !self.releasing && self.switching.is_none() {
             let blocker = radio::blocker(&self.radio).await;
             let channel = blocker.as_ref().is_some_and(|b| b.channel);
-            self.fix = if channel { wifi::candidate(&self.failed).await } else { None };
+            self.fix = match &blocker {
+                Some(_) if channel => wifi::candidate(&self.failed).await.map(Fix::Switch),
+                Some(_) if wifi::disabled().await => Some(Fix::WifiOn),
+                _ => None,
+            };
             if !channel {
                 self.failure = None;
             }

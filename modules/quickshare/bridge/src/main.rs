@@ -29,7 +29,7 @@ use tokio::task::{AbortHandle, JoinHandle};
 use tokio_util::sync::CancellationToken;
 
 use protocol::{Command, Event, emit};
-use track::{Action, Receives, Sending, Sightings, Spent};
+use track::{Action, Fix, Receives, Sending, Sightings, Spent};
 
 /// The 16-bit service a Quick Share receiver advertises under.
 const QUICK_SHARE_SERVICE: u16 = 0xfef3;
@@ -75,6 +75,7 @@ struct Bridge {
     receiver: Option<Receiver>,
     /// Why the receiver couldn't start; cleared by the next visibility command.
     broken: Option<String>,
+    fix: Option<Fix>,
     scan: Option<(CancellationToken, JoinHandle<()>)>,
     wake: Option<CancellationToken>,
     devices: HashMap<String, (BleReceiver, Instant)>,
@@ -91,6 +92,42 @@ fn label(r: &BleReceiver) -> String {
 /// Phones change their Bluetooth address and endpoint id; the name stays.
 fn device_id(r: &BleReceiver) -> String {
     format!("qs:{}", label(r))
+}
+
+/// Whether NetworkManager has the Wi-Fi radio switched off.
+async fn wifi_off() -> bool {
+    let out = tokio::process::Command::new("nmcli").args(["radio", "wifi"]).stdin(std::process::Stdio::null()).output().await;
+    out.is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "disabled")
+}
+
+async fn run(program: &str, args: &[&str]) {
+    let done = tokio::process::Command::new(program).args(args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).status().await;
+    if !done.as_ref().is_ok_and(|s| s.success()) {
+        eprintln!("{program} {args:?} failed: {done:?}");
+    }
+}
+
+/// Whether there is an adapter, only switched off (or blocked by software).
+async fn bluetooth_off() -> bool {
+    let Ok(session) = bluer::Session::new().await else { return false };
+    let Ok(adapter) = session.default_adapter().await else { return false };
+    matches!(adapter.is_powered().await, Ok(false))
+}
+
+async fn power_on_bluetooth() {
+    // A soft block (airplane mode) would refuse the power-on.
+    run("rfkill", &["unblock", "bluetooth"]).await;
+    for _ in 0..10 {
+        let powered = async {
+            let adapter = bluer::Session::new().await?.default_adapter().await?;
+            adapter.set_powered(true).await
+        };
+        match powered.await {
+            Ok(()) => return,
+            Err(e) => eprintln!("couldn't turn Bluetooth on: {e}"),
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
 }
 
 async fn adapter() -> Result<bluer::Adapter, String> {
@@ -210,6 +247,8 @@ impl Bridge {
                 self.adapter = None;
             }
         }
+        let off = self.adapter.is_none() && bluetooth_off().await;
+        self.fix = Fix::wanted(off, wifi_off().await);
     }
 
     fn state(&mut self) {
@@ -223,6 +262,7 @@ impl Bridge {
             reason,
             visibility: if self.visible() { "everyone" } else { "off" }.into(),
             radio: "off".into(),
+            fix: self.fix.map(|f| f.label().to_string()).unwrap_or_default(),
         };
         if self.last_state.as_ref() != Some(&event) {
             emit(&event);
@@ -304,6 +344,14 @@ impl Bridge {
                 }
             }
             Command::Hold { .. } => {}
+            Command::Fix => {
+                match self.fix.take() {
+                    Some(Fix::Bluetooth) => power_on_bluetooth().await,
+                    Some(Fix::Wifi) => run("nmcli", &["radio", "wifi", "on"]).await,
+                    None => return,
+                }
+                self.probe().await;
+            }
         }
     }
 
@@ -641,6 +689,7 @@ async fn main() -> std::process::ExitCode {
         visible_until: None,
         receiver: None,
         broken: None,
+        fix: None,
         scan: None,
         wake: None,
         devices: HashMap::new(),

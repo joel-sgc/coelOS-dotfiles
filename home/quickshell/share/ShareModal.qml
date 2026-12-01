@@ -67,6 +67,8 @@ Scope {
     }
     function closeMenu() { menuFor = ""; }
 
+    function applyFix(p) { for (const net of p.nets) ShareHub.fix(net); }
+
     // ---- keyboard ----
     Item {
       id: keys
@@ -78,7 +80,7 @@ Scope {
         if (e.key === Qt.Key_Escape) { if (win.menuFor) win.closeMenu(); else ShareHub.close(); return; }
         if (e.text === "1") { ShareHub.tab = "send"; return; }
         if (e.text === "2") { ShareHub.tab = "receive"; return; }
-        if (e.text === "c") { for (const net in ShareHub.fixes) ShareHub.fix(net); return; }
+        if (e.text === "c") { const p = Share.prompts(ShareHub.fixes)[0]; if (p) win.applyFix(p); return; }
         if (ShareHub.tab !== "send") return;
         if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { win.closeMenu(); ShareHub.cycleVia(ShareHub.sel); return; }
         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
@@ -190,12 +192,13 @@ Scope {
           Component { id: sendTab; SendTab { onMenuRequested: (tile) => win.openMenu(tile) } }
           Component { id: receiveTab; ReceiveTab {} }
 
-          // A network that needs something only you should decide on.
+          // Whatever a network needs that only you should decide on.
           Repeater {
-            model: Object.keys(ShareHub.fixes)
+            model: Share.prompts(ShareHub.fixes)
             Rectangle {
               id: fixRow
-              required property string modelData
+              required property var modelData
+              required property int index
               Layout.fillWidth: true
               Layout.topMargin: 10
               implicitHeight: 30
@@ -206,16 +209,17 @@ Scope {
               Row {
                 anchors.centerIn: parent
                 spacing: 8
-                Mono { text: "c"; color: Pal.yellow }
-                Mono { text: ShareHub.fixes[fixRow.modelData] || ""; textFormat: Text.PlainText }
-                Mono { text: "· reconnects Wi-Fi"; color: Pal.muted }
+                // `c` takes the first; the others are a click away.
+                Mono { visible: fixRow.index === 0; text: "c"; color: Pal.yellow }
+                Mono { text: fixRow.modelData.label; textFormat: Text.PlainText }
+                Mono { visible: text !== ""; text: fixRow.modelData.note ? "· " + fixRow.modelData.note : ""; color: Pal.muted }
               }
               MouseArea {
                 id: fixArea
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: ShareHub.fix(fixRow.modelData)
+                onClicked: win.applyFix(fixRow.modelData)
               }
             }
           }

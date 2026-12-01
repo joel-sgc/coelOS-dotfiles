@@ -8,6 +8,7 @@ import hashlib
 import http.client
 import json
 import queue
+import shutil
 import socket
 import ssl
 import subprocess
@@ -133,6 +134,14 @@ class TwoDevices(unittest.TestCase):
         self.alice.expect("cancelled", id=self.device)
         self.bob.expect("withdrawn", req=req)
 
+    def test_a_visible_computer_makes_itself_known_without_searching(self):
+        # Bob (from setUp) only listens; Carol is visible and never searches.
+        self.bob.send(op="discover", on=True)
+        self.bob.expect("looking", on=True)
+        carol = self.start("Carol", free_port(), probe=self.port)
+        carol.send(op="visibility", value="on")
+        self.bob.expect("device", name="Carol")
+
     def test_a_send_waits_for_a_device_not_found_yet(self):
         self.alice.send(op="discover", on=False)
         self.alice.expect("looking", on=False)
@@ -172,6 +181,33 @@ class TwoDevices(unittest.TestCase):
     def test_a_device_with_another_certificate_is_refused(self):
         with self.assertRaises(ls.Problem):
             ls.connect({"ip": "127.0.0.1", "port": self.port, "protocol": "https", "fingerprint": "AB" * 32}, 5)
+
+
+class NoNetwork(unittest.TestCase):
+    def test_a_switched_off_radio_is_offered_and_switched_on(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            ip, nmcli, on = tmp / "ip", tmp / "nmcli", tmp / "on"
+            ip.write_text("#!/bin/sh\necho '[]'\n")
+            nmcli.write_text(f"#!/bin/sh\nif [ \"$3\" = on ]; then : > {on}; elif [ -e {on} ]; then echo enabled; "
+                             "else echo disabled; fi\n")
+            for script in (ip, nmcli):
+                script.write_text(script.read_text().replace("#!/bin/sh", "#!" + shutil.which("sh")))
+                script.chmod(0o755)
+            command = [sys.executable, "-I", str(SCRIPT), "--dir", str(tmp / "in"), "--state", str(tmp / "state"),
+                       "--port", str(free_port()), "--ip", str(ip), "--nmcli", str(nmcli)]
+            b = Backend.__new__(Backend)
+            b.proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            b.events = queue.Queue()
+            threading.Thread(target=b.read, daemon=True).start()
+            try:
+                b.expect("state", available=False, reason="no network", fix="turn on Wi-Fi")
+                self.assertFalse(on.exists(), "only on request")
+                b.send(op="fix")
+                b.expect("state", fix="")
+                self.assertTrue(on.exists())
+            finally:
+                b.close()
 
 
 class DemandingReceiver(unittest.TestCase):

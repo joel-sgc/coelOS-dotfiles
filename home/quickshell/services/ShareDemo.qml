@@ -41,7 +41,7 @@ Scope {
   }
   function networks() {
     emit({ ev: "networks", off: off, visibility: visibility,
-           fixes: off.airdrop === "wrong channel" ? { airdrop: "switch to channel 149 for AirDrop" } : ({}) });
+           fixes: off.airdrop === "wrong channel" ? { airdrop: "switch to channel 149 for AirDrop (reconnects Wi-Fi)" } : ({}) });
   }
 
   function request(m) {

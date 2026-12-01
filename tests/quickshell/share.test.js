@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "share", "Share.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const S = new Function(src + "\nreturn { reachable, viaOf, nextVia, move, size, fileIcon, what, total, busy, percent };")();
+const S = new Function(src + "\nreturn { reachable, viaOf, nextVia, move, size, fileIcon, what, total, busy, percent, prompts, RECEIVING };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -79,6 +79,16 @@ test("what is being sent, in words", () => {
   eq(S.what({ kind: "link", text: "https://example.org" }), "link");
   eq(S.what(null), "");
   eq(S.total({ items: [{ size: 1 }, { size: 2 }, {}] }), 3);
+});
+
+test("networks offering the same fix share one prompt", () => {
+  const got = S.prompts({ airdrop: "turn on Wi-Fi", localsend: "turn on Wi-Fi", quickshare: "turn on Bluetooth" });
+  eq(got.map(p => [p.label, p.nets, p.note]), [
+    ["turn on Wi-Fi", ["localsend", "airdrop"], "for LocalSend, AirDrop"],
+    ["turn on Bluetooth", ["quickshare"], "for Quick Share"],
+  ]);
+  eq(S.prompts({ airdrop: "switch to channel 149 for AirDrop" })[0].note, "");
+  eq(S.prompts({}), []);
 });
 
 test("a queued send is still busy", () => {

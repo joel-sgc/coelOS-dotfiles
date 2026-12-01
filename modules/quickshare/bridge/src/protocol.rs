@@ -28,6 +28,8 @@ pub enum Command {
         #[allow(dead_code)]
         on: bool,
     },
+    /// Do what `state.fix` offers. Only ever on the user's request.
+    Fix,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -39,7 +41,8 @@ pub struct File {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "ev", rename_all = "snake_case")]
 pub enum Event {
-    State { available: bool, reason: String, visibility: String, radio: String },
+    /// `fix`: a button label when something can be switched on, else empty.
+    State { available: bool, reason: String, visibility: String, radio: String, fix: String },
     Looking { on: bool },
     Device { id: String, name: String, kind: String },
     Gone { id: String },

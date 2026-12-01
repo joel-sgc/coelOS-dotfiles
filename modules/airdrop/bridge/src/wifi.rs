@@ -76,6 +76,15 @@ async fn scan(rescan: &str) -> Result<String, String> {
     nmcli(&["-t", "-f", "IN-USE,BSSID,SSID,FREQ,SIGNAL", "device", "wifi", "list", "--rescan", rescan]).await
 }
 
+/// Whether NetworkManager has the Wi-Fi radio switched off.
+pub async fn disabled() -> bool {
+    nmcli(&["radio", "wifi"]).await.is_ok_and(|s| s.trim() == "disabled")
+}
+
+pub async fn enable() -> Result<(), String> {
+    nmcli(&["radio", "wifi", "on"]).await.map(|_| ())
+}
+
 /// An access point we could move to now, if the scan knows one.
 pub async fn candidate(failed: &[String]) -> Option<Candidate> {
     pick(&scan("auto").await.ok()?, failed)

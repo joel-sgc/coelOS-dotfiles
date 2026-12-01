@@ -568,6 +568,8 @@ class Bridge:
         self.request = None    # the one Incoming
         self.error = ""
         self.addresses = []
+        self.wifi_off = False
+        self.nmcli = args.nmcli
         self.last_state = None
         self.answered = {}     # ip -> when we last answered its announcement
         self.announced = self.probed = self.looked = 0.0
@@ -592,6 +594,16 @@ class Bridge:
                           for a in i.get("addr_info", []))
         except (OSError, subprocess.SubprocessError, ValueError, KeyError):
             return []
+
+    def radio(self, *value):
+        """NetworkManager's Wi-Fi switch: its state, or set it."""
+        try:
+            out = subprocess.run([self.nmcli, "radio", "wifi", *value], capture_output=True, text=True, timeout=10,
+                                 check=True)
+            return out.stdout.strip()
+        except (OSError, subprocess.SubprocessError) as e:
+            log(f"nmcli: {e}")
+            return ""
 
     def gateways(self):
         """The router, which on a phone's hotspot is the phone: its multicast
@@ -935,7 +947,7 @@ class Bridge:
                 self.close_udp()
             reason = self.error or ("" if self.addresses or self.probes or not self.multicast else "no network")
             state = {"available": not reason, "reason": reason, "visibility": "on" if self.visible else "off",
-                     "radio": "up" if self.server else "off"}
+                     "radio": "up" if self.server else "off", "fix": "turn on Wi-Fi" if self.wifi_off else ""}
             if state != self.last_state:
                 self.last_state = state
                 emit("state", **state)
@@ -945,15 +957,20 @@ class Bridge:
         if now - self.looked > 3:
             self.looked = now
             addresses = self.local_addresses() if self.multicast else []
+            # Only worth asking when there is no network to use.
+            off = self.multicast and not addresses and self.radio() == "disabled"
             with self.lock:
-                self.addresses = addresses
+                self.addresses, self.wifi_off = addresses, off
         with self.lock:
             for did, (_, _, since) in list(self.waiting.items()):
                 if now - since > FIND_WITHIN:
                     del self.waiting[did]
                     emit("failed", id=did, why="not found: open LocalSend on the other device")
-            announce = self.looking() and now - self.announced > ANNOUNCE_EVERY
-            probing = self.looking() and now - self.probed > PROBE_EVERY
+            # Visible counts too: where multicast doesn't get through, a phone
+            # learns of us only because we contact it.
+            wanted = self.looking() or self.visible
+            announce = wanted and now - self.announced > ANNOUNCE_EVERY
+            probing = wanted and now - self.probed > PROBE_EVERY
             if announce and self.udp:
                 self.announced = now
                 self.multicast_send(True)
@@ -983,7 +1000,7 @@ class Bridge:
                 r = self.request
                 if not self.visible and r and not r.decided.is_set():
                     self.withdraw(r)
-                self.announced = 0.0
+                self.announced = self.probed = 0.0
             self.update()
             with self.lock:
                 if self.visible and self.udp:
@@ -1000,6 +1017,10 @@ class Bridge:
                     emit("cancelled", id=did)
         elif op in ("accept", "decline"):
             return self.decide(m["req"], op == "accept")
+        elif op == "fix":
+            if self.wifi_off:
+                self.radio("on")
+                self.looked = 0.0
         self.tick()
 
     def close(self):
@@ -1052,6 +1073,7 @@ def main():
     args.add_argument("--no-multicast", action="store_true")
     args.add_argument("--openssl", default="openssl")
     args.add_argument("--ip", default="ip")
+    args.add_argument("--nmcli", default="nmcli")
     args.add_argument("--tailscale", default="", help="the tailscale command; empty: don't probe the tailnet")
     args.add_argument("--prompt-timeout", type=int, default=60)
     args.add_argument("--watch", type=int, metavar="SECONDS",

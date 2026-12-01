@@ -9,6 +9,7 @@ var OPENERS = ["sshKeygen", "fpEnroll", "fpRemove", "jobPurge", "jobGenerations"
 
 function verb(it) {
   if (!it) return "run";
+  if (it.shareFix) return "run";
   if (it.shareToggle || TOGGLES.indexOf(it.id) >= 0) return "toggle";
   if (it.share !== undefined) return "share";
   if (it.genNumber !== undefined || it.modeSet) return "switch";

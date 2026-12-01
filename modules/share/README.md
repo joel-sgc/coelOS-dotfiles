@@ -24,7 +24,7 @@ appends `--dir DIR` (where received files go) and speaks one JSON object per lin
 | `cancel {id?}` | `incoming {req, from, model, files, bytes?, urls, timeout, pin?}`, `withdrawn {req}` |
 | `accept {req}`, `decline {req}` | `receiving {req, p?}`, `received {req, paths, urls, text?}`, `receive_failed {req, why}` |
 | `hold {on}` (keep off the Wi-Fi card) | |
-| `fix` (only on the user's request) | `state.fix`: button label for it |
+| `fix` (only on the user's request) | `state.fix`: button label for it, naming any side effect; same label = one prompt |
 
 Closing stdin asks the backend to give back what it holds and exit. `modules/airdrop/bridge`,
 `modules/quickshare/bridge` and `modules/localsend` are the references.

@@ -26,6 +26,7 @@ Hyprland underneath, a hand-written Quickshell environment on top, one One Dark 
 - [Window management](#window-management)
 - [Boot, login and sessions](#boot-login-and-sessions)
 - [Casting and displays](#casting-and-displays)
+- [File sharing](#file-sharing)
 - [Networking and services](#networking-and-services)
 - [Hardware](#hardware)
 - [Applications](#applications)
@@ -53,6 +54,7 @@ coelOS is a personal daily-driver system, built on a Framework Laptop 13 (AMD). 
 | **Workspaces** | A 5-row workspace grid with a patched, finger-following 3-finger swipe and a zoomable overview |
 | **Sessions** | A permanent login screen that doubles as the lock screen, multi-user switching and a RAM-only guest account |
 | **Casting** | A from-scratch Miracast (Wi-Fi Direct) source and a Google Cast sender |
+| **Sharing** | AirDrop, Quick Share and LocalSend behind one dialog |
 | **Boot** | Plymouth hands off to the greeter and then to the desktop as one continuous picture |
 | **Config** | Declarative flake plus a live-reloading `settings.toml` that needs no rebuild |
 
@@ -86,6 +88,8 @@ flowchart TB
 | `home-manager` | User environment |
 | `zen-browser` | Zen browser, wrapped with locked preferences and policies |
 | `nix-flatpak` | Declarative Flatpaks |
+| `owly` | AirDrop radio service and tools, pinned release |
+| `quickshare-direct` | Quick Share library and helpers, pinned commit and patched |
 | `steam-config-nix` | Declarative per-game Steam settings |
 
 ---
@@ -130,7 +134,7 @@ A keyboard-first replacement for rofi, opened with <kbd>Super</kbd>+<kbd>Space</
 |---|---|
 | `launch` | Shortcuts and installed applications |
 | `ssh` | Hosts from `~/.ssh/config`, plus an SSH key generator |
-| `actions` | Do Not Disturb, keep awake, mic mute, monochrome shader, eye candy, mode override, screenshot, recording, colour picker |
+| `actions` | Do Not Disturb, keep awake, mic mute, monochrome shader, eye candy, mode override, screenshot, recording, colour picker, sharing and receive visibility |
 | `convert` | Units, live currency rates, number bases, text to hex |
 | `math` | Roots, logs, factorials, combinations, percentages, `ans` recall |
 | `system` | About, rebuild, update, garbage collect, lock, suspend, reboot, shut down, fingerprint enrollment and removal |
@@ -258,6 +262,92 @@ Screen and audio encoded to live HLS and played on the device through a standard
 
 ---
 
+## File sharing
+
+One dialog for **AirDrop**, **Quick Share** and **LocalSend**. Devices seen on more than one network are merged into a single tile, so you choose *who* to send to and, only if you care, *how*.
+
+```mermaid
+flowchart LR
+    ui["Share dialog<br/>launcher · island pill"] <--> hub["coel-shared<br/>socket-activated hub"]
+    hub <--> ad["AirDrop<br/>Owly bridge"]
+    hub <--> qs["Quick Share<br/>quickshare-direct bridge"]
+    hub <--> ls["LocalSend<br/>protocol v2 backend"]
+    ad --> apple(("Apple"))
+    qs --> android(("Android"))
+    ls --> any(("Any device with<br/>LocalSend"))
+```
+
+### The share dialog
+
+- **Open it** with <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (clipboard) or from the launcher: last screenshot, clipboard, picked files, or straight to one of your devices
+- **Send tab:** the payload with file chips, your devices listed first, nearby devices as they appear, and a per-device network choice that is remembered
+- **Several devices at once**, with progress drawn around each avatar and a PIN shown where the network uses one
+- **Receive tab:** visibility per network (10 minutes for AirDrop and Quick Share, until turned off for LocalSend), your devices, and where files land
+- **Suggested fixes** when something is switched off, such as moving Wi-Fi to a usable channel, applied only when you ask
+- **In the island:** transfers carry on after the dialog closes, and incoming requests wait there for accept or decline
+
+Received files go to `~/Downloads/Shared/<sender>/`. **Nothing is ever accepted automatically**, even from your own devices, and received links are copied to the clipboard instead of opened. The networks share one Wi-Fi card, so transfers take turns.
+
+### Requirements
+
+| | AirDrop | Quick Share | LocalSend |
+|---|---|---|---|
+| **Built on** | [Owly](https://github.com/t4t5/owly) (MIT), pinned release | [quickshare-direct](https://github.com/papshmeare/quickshare-direct) (GPL-3.0), pinned and patched | [LocalSend protocol v2](https://github.com/localsend/protocol), own implementation |
+| **Wi-Fi hardware** | A [supported card](https://github.com/t4t5/owly#supported-hardware). Check yours first | A card that can run a second interface beside the normal connection | Any network connection |
+| **System** | Bluetooth (BlueZ), firewalld, NetworkManager | systemd, BlueZ, NetworkManager with `wpa_supplicant` (not iwd), firewalld, a [regulatory domain](https://github.com/papshmeare/quickshare-direct#install) | Nothing special |
+| **Other device** | AirDrop set to "Everyone for 10 Minutes" | Phone visible to everyone, or on its Receive screen | The [LocalSend app](https://github.com/localsend/localsend), open |
+| **Ports** | TCP 8771, UDP 5353 on `awdl0` only | TCP 46257, 46258 | TCP and UDP 53317 |
+
+The modules install the software and open the ports. Enable only what your hardware supports:
+
+```nix
+imports = [ ./modules/airdrop ./modules/quickshare ./modules/localsend ];
+
+services.airdrop.enable = true;                      # needs the `owly` flake input
+services.quickshare = {                              # needs the `quickshare-direct` flake input
+  enable = true;
+  user = "you";
+  wifiInterface = "wlan0";
+};
+services.coel-localsend = { enable = true; name = "CoelOS"; };
+```
+
+<details>
+<summary><b>AirDrop notes</b></summary>
+
+- This machine uses a MediaTek **MT7925** in Owly's *shared* mode, which needs the access point on channel **6, 44 or 149**.
+- Check Owly's table before buying or assuming: at the time of writing it lists the **MT7921 and MT7922** (RZ616, common in AMD laptops) as failing in shared mode. Many Intel cards work only in *exclusive* mode, which drops Wi-Fi while running; this integration was built for shared mode.
+- `owly doctor` reports the card's mode and what is blocking it.
+- Wi-Fi reconnects briefly when a session ends.
+- The module forces `networking.firewall.interfaces` to be empty (the firewalld backend rejects Owly's entry). Use firewalld zones for per-interface rules.
+- Details: [modules/airdrop/README.md](modules/airdrop/README.md).
+
+</details>
+
+<details>
+<summary><b>Quick Share notes</b></summary>
+
+- Set `user` and `wifiInterface`. Set the regulatory domain (`sudo iw reg set XX`), or the direct link may not start on 5 GHz.
+- **Tailscale on the phone** can break receiving over the direct link. Excluding Google Play services through Tailscale's app split tunneling fixes it.
+- The transfer may disconnect Wi-Fi if the card cannot serve both links.
+- Folders cannot be sent. Large transfers into this machine can be slow (about 2 MB/s observed).
+- Upstream is patched, including a **security fix** for unsafe incoming file names. Do not ship it unpatched.
+- Details: [modules/quickshare/README.md](modules/quickshare/README.md).
+
+</details>
+
+<details>
+<summary><b>LocalSend notes</b></summary>
+
+- Devices need a route to each other. Networks that isolate clients can block discovery. Tailnet peers and a phone's own hotspot are also probed.
+- It cannot run beside the official LocalSend app on this computer, because both use port 53317, which is open on every network but only listened on while in use.
+- Senders are not verified by the protocol, so it always asks. PIN-protected receivers and folders are not supported.
+- Details: [modules/localsend/README.md](modules/localsend/README.md).
+
+</details>
+
+---
+
 ## Networking and services
 
 | Feature | Notes |
@@ -380,11 +470,16 @@ No secrets belong in the repository. These are stored per user:
 
 ## Keybindings
 
+The shell is keyboard-first: most panels and dialogs also show their keys along the bottom.
+
+### Global
+
 | Keys | Action |
 |---|---|
 | <kbd>Super</kbd>+<kbd>T</kbd> | Terminal |
-| <kbd>Super</kbd>+<kbd>Space</kbd> | Launcher |
+| <kbd>Super</kbd>+<kbd>Space</kbd> (or the launcher key) | Launcher |
 | <kbd>Super</kbd>+<kbd>V</kbd> / <kbd>.</kbd> | Clipboard history / emoji |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Share the clipboard |
 | <kbd>Super</kbd>+<kbd>A</kbd> | Ask the screen |
 | <kbd>Super</kbd>+<kbd>P</kbd> | Displays and casting |
 | <kbd>Super</kbd>+<kbd>L</kbd> / <kbd>M</kbd> | Lock / log out |
@@ -401,11 +496,92 @@ No secrets belong in the repository. These are stored per user:
 | <kbd>Print</kbd> | Screenshot |
 | <kbd>F4</kbd> | Restart the shell |
 | Power key | Power menu |
+| Volume, brightness and media keys | Adjust with on-screen display (media keys also work while locked) |
+
+### Touchpad
 
 | Gesture | Action |
 |---|---|
 | Three fingers, any direction | Move across the workspace grid |
 | Four fingers up / down | Open / close the overview |
+
+### Inside the shell
+
+<details>
+<summary><b>Launcher, overview and power menu</b></summary>
+
+| Where | Keys | Action |
+|---|---|---|
+| Launcher | <kbd>Tab</kbd> or <kbd>←</kbd> <kbd>→</kbd> | Change category |
+| Launcher | <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Enter</kbd> | Select, run |
+| Launcher | <kbd>Shift</kbd>+<kbd>Enter</kbd> on an SSH host | Copy the `ssh` command |
+| Launcher | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> on a share row | Send straight to your first device |
+| Launcher | <kbd>Esc</kbd> | Clear the search, then close |
+| Overview | Arrows, <kbd>Enter</kbd>, typing | Select, go there, search windows |
+| Power menu | <kbd>←</kbd> <kbd>→</kbd> or <kbd>1</kbd>…<kbd>5</kbd>, <kbd>Enter</kbd> | Choose, confirm |
+
+</details>
+
+<details>
+<summary><b>Share dialog</b></summary>
+
+| Keys | Action |
+|---|---|
+| <kbd>1</kbd> / <kbd>2</kbd> | Send / receive tab |
+| Arrows or <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> | Select a device |
+| <kbd>Tab</kbd> | Switch the network used for that device |
+| <kbd>Enter</kbd> | Send, or retry a failed or declined send |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd> or <kbd>Ctrl</kbd>+click | Pick several devices |
+| <kbd>c</kbd> | Apply the first suggested fix |
+| <kbd>Esc</kbd> | Close the menu, then the dialog (transfers continue) |
+
+</details>
+
+<details>
+<summary><b>Bar dropdowns</b></summary>
+
+<kbd>Esc</kbd> closes any dropdown.
+
+| Dropdown | Keys |
+|---|---|
+| Network | <kbd>1</kbd> Wi-Fi, <kbd>2</kbd> hotspot, <kbd>3</kbd> Ethernet · <kbd>Tab</kbd> networks/VPN · <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> connect · <kbd>e</kbd> edit · <kbd>d</kbd> disconnect · <kbd>r</kbd> rescan |
+| Bluetooth | <kbd>Tab</kbd> paired/nearby · <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> connect or pair · <kbd>c</kbd> connect · <kbd>t</kbd> trust · <kbd>f</kbd> forget · <kbd>s</kbd> scan · <kbd>p</kbd> power on |
+| Audio | <kbd>1</kbd> devices, <kbd>2</kbd> cards · <kbd>Tab</kbd> output/input · <kbd>j</kbd> <kbd>k</kbd> move · <kbd>h</kbd> <kbd>l</kbd> volume · <kbd>m</kbd> mute · <kbd>p</kbd> lock mic level or card profile · <kbd>Enter</kbd> set default |
+| Power | <kbd>1</kbd>…<kbd>3</kbd> power profile · <kbd>j</kbd> <kbd>k</kbd>, <kbd>Enter</kbd> select · <kbd>h</kbd> <kbd>l</kbd> brightness |
+| System | <kbd>j</kbd> <kbd>k</kbd> move · <kbd>s</kbd> sort · <kbd>S</kbd> reverse · <kbd>/</kbd> filter · <kbd>x</kbd> kill |
+| Calendar | <kbd>Tab</kbd> calendar/to-dos · <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> day · <kbd>[</kbd> <kbd>]</kbd> month · <kbd>t</kbd> today · <kbd>a</kbd> add · <kbd>Space</kbd> done · <kbd>x</kbd> delete |
+| Notifications | <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> show app · <kbd>1</kbd>…<kbd>3</kbd> actions · <kbd>d</kbd> dismiss · <kbd>r</kbd> reply · <kbd>c</kbd> copy · <kbd>m</kbd> mute · <kbd>Tab</kbd> view · <kbd>z</kbd> Do Not Disturb |
+
+</details>
+
+<details>
+<summary><b>Desktop cards</b></summary>
+
+Keys go to the card under the pointer or last clicked.
+
+| Card | Keys |
+|---|---|
+| Any | <kbd>m</kbd> minimize · <kbd>p</kbd> pin · <kbd>M</kbd> mode menu |
+| Kanban | <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> move · <kbd>H</kbd> <kbd>L</kbd> move card · <kbd>Space</kbd> advance · <kbd>e</kbd> edit · <kbd>a</kbd> new · <kbd>x</kbd> delete · <kbd>f</kbd> filter |
+| Calendar and Next up | <kbd>h</kbd> <kbd>l</kbd> day · <kbd>[</kbd> <kbd>]</kbd> week · <kbd>t</kbd> today |
+| Pomodoro | <kbd>Space</kbd> start/pause · <kbd>s</kbd> skip · <kbd>r</kbd> reset · <kbd>t</kbd> next task |
+| Now playing | <kbd>Space</kbd> play/pause · <kbd>h</kbd> <kbd>l</kbd> previous/next |
+| Weather | <kbd>u</kbd> units · <kbd>r</kbd> refresh |
+| Home server | <kbd>r</kbd> refresh |
+
+</details>
+
+<details>
+<summary><b>Dialogs</b></summary>
+
+| Dialog | Keys |
+|---|---|
+| Casting tab | <kbd>Tab</kbd> displays/cast · <kbd>j</kbd> <kbd>k</kbd> device · <kbd>Enter</kbd> connect · <kbd>s</kbd> mirror/extend · <kbd>q</kbd> quality · <kbd>f</kbd> frame rate · <kbd>a</kbd> audio · <kbd>r</kbd> rescan |
+| Password prompt | <kbd>Enter</kbd> authenticate · <kbd>Alt</kbd>+<kbd>U</kbd> switch user · <kbd>Esc</kbd> cancel |
+| Fingerprints | <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> choose finger · <kbd>Enter</kbd> enroll or remove · <kbd>x</kbd> remove · <kbd>a</kbd> remove all |
+| Kanban editor | <kbd>Enter</kbd> save (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> from notes) · <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>3</kbd> column · <kbd>Esc</kbd> cancel |
+
+</details>
 
 ---
 
@@ -493,6 +669,8 @@ nix flake check                  # sandboxed suites
 |---|---|
 | Miracast | Protocol logic, profiles, daemon, and end-to-end runs against mock supplicant, TV and portal |
 | Google Cast | Protocol client, discovery, HLS server, engine against a mock device |
+| File sharing | Hub against a fake backend, LocalSend on loopback, AirDrop and Quick Share bridge logic, dialog logic |
+| System jobs | `coel-job` parsing, queue and runs against fake Nix tools |
 | Bluetooth | Pairing agent against a fake BlueZ on a private bus |
 | Hyprland | Workspace grid and settings parser under Lua 5.5 |
 | Quickshell | Overview and desktop layout logic, and fingerprint tool parsing, under Node |
@@ -514,6 +692,8 @@ See [tests/README.md](tests/README.md) for how to add one.
 ├── settings.toml             # live runtime settings
 ├── modules/                  # NixOS modules
 │   ├── miracast/  gcast/  castlib/
+│   ├── share/  airdrop/  quickshare/  localsend/
+│   ├── system-job/
 │   ├── fnlock/  globalprotect/
 │   └── greeter, boot-splash, session-hub, guest, tty, filesystems, …
 ├── home/                     # Home Manager modules
@@ -533,6 +713,9 @@ See [tests/README.md](tests/README.md) for how to add one.
 | [Quickshell notes](home/quickshell/STATUS.md) | Design decisions, QML pitfalls, per-component behaviour |
 | [Miracast](modules/miracast/README.md) | Protocol, profiles, debugging |
 | [Google Cast](modules/gcast/README.md) | Design and risks |
+| [File sharing](modules/share/README.md) | Hub, backend protocol, rules |
+| [AirDrop](modules/airdrop/README.md), [Quick Share](modules/quickshare/README.md), [LocalSend](modules/localsend/README.md) | Constraints and debugging per network |
+| [System jobs](modules/system-job/README.md) | Background rebuilds and purges |
 | [Fn lock](modules/fnlock/README.md) | Firmware build, flashing, recovery |
 | [VPN wrappers](modules/globalprotect/globalprotect-vpn-automation.md) | Command and status contract |
 | [Tests](tests/README.md) | Runner and conventions |
@@ -547,7 +730,9 @@ See [tests/README.md](tests/README.md) for how to add one.
 | Google Cast on real hardware | Not yet tested |
 | Miracast | Work in progress: audio timing changes need re-testing; some latency and slight lip-sync drift |
 | Miracast LPCM and VA-API encoding | Experimental, off by default |
-| Fingerprint manager | New; not yet tried against a real sensor |
+| File sharing from the command line or Dolphin | Not built |
+| AirDrop receive progress | Not available from the underlying library |
+| Wi-Fi arbitration between sharing and Miracast | Not built; don't run AirDrop and Miracast together |
 | Automatic EC firmware jump | Untested |
 | Second-monitor desktop rail, Kanban drag-and-drop, phone island chips | Not built |
 | Screen-share "sharing" indicator | Not built |
@@ -569,7 +754,9 @@ Third-party material keeps its own license and is **not** relicensed:
 | Icons | [Phosphor](https://github.com/phosphor-icons/web) |
 | Cursor | Material Design Dark by JepriCreations |
 | Emoji data | See [emoji-data.LICENSE](home/quickshell/scripts/emoji-data.LICENSE) |
-| Patches | Follow the license of the project each one modifies (Hyprland, greetd, cage, libtsm, Framework EC) |
+| AirDrop | [Owly](https://github.com/t4t5/owly), MIT ([license](modules/airdrop/bridge/LICENSE.owly)) |
+| Quick Share | [quickshare-direct](https://github.com/papshmeare/quickshare-direct); it and the bridge built on it are GPL-3.0 |
+| Patches | Follow the license of the project each one modifies (Hyprland, greetd, cage, libtsm, Framework EC, quickshare-direct) |
 | Web app icons and product names | Property of their respective owners |
 
 <div align="center">

@@ -23,7 +23,7 @@ import "../share/Share.js" as Share
 //   decline  {id}
 //   visibility {net, value}
 //   own      {id, own}       add to your devices
-//   fix      {net}           do what networks.fixes[net] offers (may reconnect Wi-Fi)
+//   fix      {net}           do what networks.fixes[net] offers (switch something on, change channel)
 //   unown    {id}
 // events (msg.ev):
 //   sources  {shot, clipboard}                         for the launcher rows

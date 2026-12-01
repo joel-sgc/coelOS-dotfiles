@@ -182,15 +182,24 @@ Item {
             sub: (net ? net.label : "no network") + " · your device", icon: Share.KIND_ICONS[d.kind] || "device-mobile", right: "›",
             rows: [{ k: "via", v: net ? net.label : "none" }].concat(note) });
     }
-    const everyone = ShareHub.visibility.airdrop === "everyone";
-    add({ id: "shareVisible", shareToggle: true, sendable: false, groupLabel: "receiving", label: "AirDrop: visible to everyone",
-          sub: ShareHub.off.airdrop ? "AirDrop · " + ShareHub.off.airdrop : "AirDrop · 10 min", icon: "broadcast", right: everyone ? "[on]" : "[ ]",
-          rightColor: everyone ? colors[3] : mutedColor, rows: note });
+    // One switch per network; where something is switched off, ⏎ offers to turn it on.
+    for (const net of ["airdrop", "quickshare", "localsend"]) {
+      const on = ShareHub.visibility[net] === Share.RECEIVING[net];
+      const off = ShareHub.off[net] || "", fix = ShareHub.fixes[net] || "";
+      const label = Share.TRANSPORTS[net].label;
+      items.push({ id: "shareVisible-" + net, shareToggle: net, shareFix: off && fix ? fix : "", sendable: false, groupLabel: "receiving",
+                   label: label + (net === "localsend" ? ": receiving" : ": visible to everyone"),
+                   sub: off ? off + (fix ? " · ⏎ " + fix : "") : net === "localsend" ? "receive until turned off" : "receive for 10 min",
+                   icon: Share.TRANSPORTS[net].icon, right: off && fix ? "[fix]" : on ? "[on]" : "[ ]",
+                   rightColor: off && fix ? colors[2] : on ? colors[3] : mutedColor, rows: note });
+    }
     return items;
   }
   function runShare(it, ctrlHeld) {
     if (it.shareToggle) {
-      ShareHub.setVisibility("airdrop", ShareHub.visibility.airdrop === "everyone" ? "off" : "everyone");
+      const net = it.shareToggle;
+      if (it.shareFix) { ShareHub.fix(net); msg = "→ " + it.shareFix; }
+      else ShareHub.setVisibility(net, ShareHub.visibility[net] === Share.RECEIVING[net] ? "off" : Share.RECEIVING[net]);
       return;
     }
     // ctrl+⏎: straight to your first device; the modal shows how it goes.
@@ -1364,7 +1373,9 @@ Item {
                   if (cur.genNumber !== undefined)
                     return cur.gen.current ? "already running"
                       : panelRoot.armedId === cur.id ? "confirm: switch to " + cur.genNumber : "switch to " + cur.genNumber;
-                  if (cur.shareToggle) return ShareHub.visibility.airdrop === "everyone" ? "stop being visible" : "be visible for 10 min";
+                  if (cur.shareFix) return cur.shareFix;
+                  if (cur.shareToggle) return ShareHub.visibility[cur.shareToggle] !== "off" ? "stop receiving"
+                    : cur.shareToggle === "localsend" ? "receive until turned off" : "receive for 10 min";
                   if (cur.rows) return "share…";
                   if (cur.conv) return "copy result";
                   if (cur.calc) return cur.calc.ok ? "copy result · saves as ans" : "nothing to copy";

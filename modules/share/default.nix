@@ -44,6 +44,7 @@ in
       path = [
         pkgs.wl-clipboard
         pkgs.networkmanager
+        pkgs.util-linux # rfkill, for a backend switching Bluetooth on
         "/etc/profiles/per-user/%u"
       ];
       serviceConfig = {
