@@ -1,0 +1,174 @@
+
+/* GTK3 dialogs, mainly the portal file chooser, dressed as the Quickshell
+   modals. Tones mirror home/quickshell/widgets/Pal.qml. The window's corners,
+   border and backdrop dim are a Hyprland rule (hyprland.lua). */
+@define-color coel_card @window_bg_color;
+@define-color coel_deep #1e2127;
+@define-color coel_edge #2f343e;
+@define-color coel_track #353b45;
+@define-color coel_faint #404754;
+@define-color coel_muted #5c6370;
+@define-color coel_dim #7f848e;
+
+dialog,
+dialog tooltip,
+filechooser {
+  font-family: "JetBrains Mono";
+  font-size: 12px;
+}
+
+/* Hyprland draws the frame, so GTK's own corners and shadow go. */
+dialog decoration,
+dialog headerbar {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+dialog decoration {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+dialog headerbar {
+  min-height: 38px;
+  padding: 4px 12px;
+  background: @coel_card;
+  border-bottom: 1px solid @coel_faint;
+}
+
+dialog headerbar .title {
+  color: @accent_color;
+  font-weight: 500;
+}
+
+/* Flat text buttons; the suggested one is the modals' solid blue. */
+dialog button {
+  min-height: 22px;
+  padding: 1px 10px;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  font-weight: normal;
+}
+
+dialog button:hover {
+  background: @coel_faint;
+}
+
+dialog button:checked {
+  background: @coel_edge;
+}
+
+dialog button.suggested-action {
+  background: @accent_bg_color;
+  color: @coel_card;
+  font-weight: 500;
+}
+
+dialog button.suggested-action:hover {
+  background: shade(@accent_bg_color, 1.1);
+}
+
+dialog button.suggested-action:disabled {
+  background: @coel_muted;
+  color: @coel_card;
+}
+
+dialog entry {
+  min-height: 26px;
+  border: none;
+  border-bottom: 1px solid @coel_faint;
+  border-radius: 0;
+  background: @coel_deep;
+  box-shadow: none;
+}
+
+dialog entry:focus {
+  background: @coel_edge;
+  border-bottom-color: @accent_color;
+}
+
+filechooser,
+filechooser placessidebar,
+filechooser placessidebar list,
+filechooser actionbar > revealer > box,
+filechooser #pathbarbox {
+  background: @coel_card;
+}
+
+filechooser placessidebar list {
+  padding: 6px 0;
+}
+
+filechooser placessidebar row {
+  min-height: 28px;
+  margin: 1px 6px;
+  border-radius: 5px;
+  color: @coel_dim;
+}
+
+filechooser placessidebar row:hover {
+  background: @coel_edge;
+}
+
+filechooser placessidebar row:selected {
+  background: @coel_track;
+  color: @window_fg_color;
+}
+
+filechooser placessidebar row:selected image {
+  color: @accent_color;
+}
+
+filechooser separator,
+filechooser paned > separator {
+  background-color: @coel_faint;
+}
+
+filechooser #pathbarbox {
+  padding: 2px;
+  border-bottom: 1px solid @coel_faint;
+}
+
+filechooser .path-bar button {
+  margin-right: 2px;
+  border-radius: 5px;
+  color: @coel_dim;
+}
+
+filechooser .path-bar button:checked {
+  color: @window_fg_color;
+}
+
+filechooser treeview.view {
+  background-color: @coel_card;
+  -GtkTreeView-vertical-separator: 8;
+  -GtkTreeView-horizontal-separator: 8;
+}
+
+filechooser treeview.view:hover {
+  background-color: @coel_edge;
+}
+
+filechooser treeview.view:selected,
+filechooser treeview.view:selected:focus {
+  background-color: @coel_track;
+  color: @accent_color;
+}
+
+filechooser treeview.view header button {
+  background: @coel_card;
+  border-radius: 0;
+  border-bottom: 1px solid @coel_faint;
+  color: @coel_muted;
+  font-size: 11px;
+}
+
+filechooser actionbar > revealer > box {
+  padding: 6px 10px;
+  border-top: 1px solid @coel_faint;
+  color: @coel_dim;
+}

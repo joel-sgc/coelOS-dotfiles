@@ -108,7 +108,6 @@
     TERMINAL = "ghostty";
     EDITOR = "micro";
     VISUAL = "micro";
-    GTK_THEME = "Adwaita:dark";
 
     # Makes Electron apps (VS Code) and Firefox-based browsers (Zen) render
     # natively on Wayland instead of falling back to XWayland. Matters more

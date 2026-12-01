@@ -1,0 +1,89 @@
+/* Qt apps (mainly Dolphin), dressed as the Quickshell modals (see filechooser.css for the GTK
+   dialogs). @name@ is filled in by home/qt-theme.nix. Colours of the file view
+   and sidebar come from kdeglobals, written by the same file. */
+
+QMenu {
+  background: @card@;
+  border: 1px solid @faint@;
+  border-radius: 8px;
+  padding: 4px;
+}
+QMenu::icon { left: 8px; }
+QMenu::item {
+  padding: 4px 24px 4px 32px;
+  border-radius: 5px;
+}
+QMenu::item:selected { background: @track@; color: @blue@; }
+QMenu::item:disabled { color: @muted@; }
+QMenu::separator { height: 1px; background: @faint@; margin: 4px 0; }
+
+QToolTip {
+  background: @card@;
+  color: @fg@;
+  border: 1px solid @faint@;
+  padding: 3px 6px;
+}
+
+QLineEdit {
+  background: @deep@;
+  border: none;
+  border-bottom: 1px solid @faint@;
+  padding: 3px 8px;
+  selection-background-color: @blue@;
+  selection-color: @card@;
+}
+QLineEdit:focus { background: @raised@; border-bottom-color: @blue@; }
+
+QPushButton {
+  border: none;
+  border-radius: 2px;
+  background: @edge@;
+  padding: 4px 12px;
+}
+QPushButton:hover { background: @faint@; }
+QPushButton:default { background: @blue@; color: @card@; }
+QPushButton:disabled { color: @muted@; }
+
+QToolBar {
+  background: @card@;
+  border: none;
+  border-bottom: 1px solid @faint@;
+  padding: 4px 6px;
+  spacing: 2px;
+}
+QToolBar QToolButton {
+  border: none;
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+/* Room for the drop-down arrow of split buttons (the view mode switcher). */
+QToolBar QToolButton[popupMode="1"] { padding-right: 18px; }
+QToolBar QToolButton::menu-button {
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  width: 16px;
+}
+QToolBar QToolButton:hover { background: @faint@; }
+QToolBar QToolButton:checked,
+QToolBar QToolButton:pressed { background: @edge@; }
+
+QTabBar::tab {
+  background: transparent;
+  color: @muted@;
+  border: none;
+  border-radius: 5px;
+  padding: 3px 12px;
+  margin: 3px 2px;
+}
+QTabBar::tab:selected { background: @edge@; color: @fg@; }
+
+QMainWindow::separator { background: @faint@; width: 1px; height: 1px; }
+QSplitter::handle { background: @faint@; }
+
+QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
+QScrollBar:horizontal { background: transparent; height: 8px; margin: 0; }
+QScrollBar::handle { background: @faint@; border-radius: 4px; min-width: 24px; min-height: 24px; }
+QScrollBar::handle:hover { background: @muted@; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }

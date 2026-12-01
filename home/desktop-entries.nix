@@ -39,6 +39,7 @@ let
     "org.kde.kdeconnect.nonplasma" # "KDE Connect Indicator" -- the systray applet, not launched directly
     "org.kde.kdeconnect.sms" # KDE Connect's SMS app specifically; org.kde.kdeconnect.app (the main KDE Connect entry) stays visible
     "nixos-manual"
+    "uuctl" # UWSM's dmenu front end for user units; `systemctl --user` does the job
   ];
 
   hiddenEntries = builtins.listToAttrs (

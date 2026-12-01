@@ -98,7 +98,9 @@ hl.config({
         },
     },
 
-    decoration = { rounding = 8 },
+    -- dim_around only affects windows whose rule asks for it (the file dialog),
+    -- at the strength of the Quickshell modals' backdrop.
+    decoration = { rounding = 8, dim_around = 0.6 },
 
     input = {
         touchpad = {
@@ -485,6 +487,20 @@ hl.window_rule({
     match = { class = "^com\\.coelos\\.info$" },
     float = true,
     size  = "832 502",
+})
+
+-- Portal file chooser (and app chooser): a centred dialog framed like the
+-- Quickshell modals; its insides are home/theme/filechooser.css.
+hl.window_rule({
+    name         = "float-portal-dialog",
+    match        = { class = "^xdg-desktop-portal-gtk$" },
+    float        = true,
+    size         = "1100 720",
+    center       = true,
+    rounding     = 16,
+    border_size  = 1,
+    border_color = "rgb(404754)",
+    dim_around   = true,
 })
 
 -- Ignore maximize requests from all apps.

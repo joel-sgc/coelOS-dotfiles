@@ -54,8 +54,8 @@ let
     Base = theme.bg;
     Window = theme.bg;
     Shadow = theme.bg;
-    Highlight = theme.blue;
-    HighlightedText = theme.bg;
+    Highlight = tones.track;
+    HighlightedText = theme.blue;
     Link = theme.blue;
     LinkVisited = theme.purple;
     AlternateBase = theme.surface;
@@ -87,6 +87,66 @@ let
   renderRow = set: lib.concatStringsSep ", " (map (r: argb set.${r}) roles);
 
   colorSchemePath = "${config.xdg.configHome}/qt6ct/colors/coelos-onedark.conf";
+  styleSheetPath = "${config.xdg.configHome}/qt6ct/qss/coelos.qss";
+
+  # Tones of the Quickshell modals that onedark.nix doesn't name; mirrors
+  # home/quickshell/widgets/Pal.qml.
+  tones = {
+    card = theme.bg;
+    deep = "#1e2127";
+    raised = "#2c313c";
+    edge = "#2f343e";
+    track = "#353b45";
+    faint = theme.surface;
+    muted = theme.comment;
+    dim = "#7f848e";
+    inherit (theme) fg blue;
+  };
+  styleSheet = builtins.replaceStrings (map (n: "@${n}@") (builtins.attrNames tones)) (
+    builtins.attrValues tones
+  ) (builtins.readFile ./theme/qt.qss);
+
+  # KDE apps (Dolphin) colour their views from kdeglobals, not the Qt palette.
+  rgb =
+    hex:
+    lib.concatMapStringsSep "," (
+      i: toString (lib.fromHexString (builtins.substring i 2 hex))
+    ) [ 1 3 5 ];
+  kdeColors = background: foreground: {
+    BackgroundNormal = rgb background;
+    BackgroundAlternate = rgb background;
+    ForegroundNormal = rgb foreground;
+    ForegroundInactive = rgb tones.dim;
+    ForegroundActive = rgb theme.blue;
+    ForegroundLink = rgb theme.blue;
+    ForegroundVisited = rgb theme.purple;
+    ForegroundNegative = rgb theme.error;
+    ForegroundNeutral = rgb theme.yellow;
+    ForegroundPositive = rgb theme.green;
+    DecorationFocus = rgb theme.blue;
+    DecorationHover = rgb theme.blue;
+  };
+  kdeGlobals =
+    lib.genAttrs [ "View" "Window" "Header" "Complementary" "Tooltip" ] (_: kdeColors tones.card tones.fg)
+    // {
+      Button = kdeColors tones.edge tones.fg;
+      Selection = kdeColors tones.track theme.blue // {
+        ForegroundInactive = rgb tones.fg;
+      };
+    };
+  # Set key by key: KDE apps write their own settings into the same file.
+  writeKdeGlobals =
+    let
+      write = group: key: value: ''
+        run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kdeglobals --group "${group}" --key ${key} "${value}"
+      '';
+    in
+    lib.concatStrings (
+      lib.mapAttrsToList (
+        name: keys: lib.concatStrings (lib.mapAttrsToList (write "Colors:${name}") keys)
+      ) kdeGlobals
+    )
+    + write "Icons" "Theme" "Papirus-Dark";
 in
 {
   # qt6ct provides both the config GUI and the actual Qt6 platform-theme
@@ -107,20 +167,31 @@ in
   # package via home.packages already symlinks libqt6ct.so to) is what
   # actually makes it discoverable -- see that file's comment.
   #
-  # Papirus, the icon theme qt6ct.conf names below (Dolphin's file and folder
+  # Papirus-Dark, the icon theme qt6ct.conf names below (Dolphin's file and folder
   # icons), is installed by home/theme.nix along with the GTK settings.
   home.packages = [
     pkgs.kdePackages.qt6ct
   ];
 
+  home.activation.kdeColors = lib.hm.dag.entryAfter [ "writeBoundary" ] writeKdeGlobals;
+
   xdg.configFile = {
     "qt6ct/qt6ct.conf".text = ''
       [Appearance]
       style=Fusion
-      icon_theme=Papirus
+      icon_theme=Papirus-Dark
       custom_palette=true
       color_scheme_path=${colorSchemePath}
+
+      [Fonts]
+      general="JetBrains Mono,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+      fixed="JetBrains Mono,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+
+      [Interface]
+      stylesheets=${styleSheetPath}
     '';
+
+    "qt6ct/qss/coelos.qss".text = styleSheet;
 
     "qt6ct/colors/coelos-onedark.conf".text = ''
       [ColorScheme]
