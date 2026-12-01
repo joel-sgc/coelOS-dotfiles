@@ -76,7 +76,6 @@
       jdk17_headless
       arduino-ide
       arduino-cli
-      espeak
       android-tools
       sqlite
 

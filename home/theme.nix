@@ -19,13 +19,44 @@ let
     ];
     text = builtins.readFile ./theme/theme-test.sh;
   };
+
+  # GTK's old settings.ini files are written by KDE and friends as plain files;
+  # force replaces them instead of failing the activation.
+  replace = { force = true; };
 in
 {
+  # Icons, font and window buttons for GTK apps. The cursor comes from
+  # home/cursor.nix, the Qt side of the same icon theme from home/qt-theme.nix.
+  # Colours are the gtk.css overrides below.
+  gtk = {
+    enable = true;
+    # Folder tint is fixed at build time (a named palette; "blue" is closest to
+    # theme.blue).
+    iconTheme = {
+      name = "Papirus";
+      package = pkgs.papirus-icon-theme.override { color = "blue"; };
+    };
+    font = {
+      name = "Noto Sans";
+      size = 10;
+    };
+    gtk2.force = true;
+    gtk3.extraConfig = {
+      gtk-application-prefer-dark-theme = true;
+      gtk-decoration-layout = "icon:minimize,maximize,close";
+    };
+    # libadwaita takes dark mode from color-scheme (below), not settings.ini.
+    gtk4.extraConfig.gtk-decoration-layout = "icon:minimize,maximize,close";
+  };
+  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+
   # Verified against libadwaita's real named colors, which modern (3.24+)
   # GTK3 Adwaita also reads for consistency with GTK4. GTK reads these two
-  # paths itself, live, on every app launch -- no `gtk.enable` needed for the
-  # override mechanism itself, just the files being present.
+  # paths itself, live, on every app launch.
   xdg.configFile = {
+    "gtk-3.0/settings.ini" = replace;
+    "gtk-4.0/settings.ini" = replace;
+
     "gtk-3.0/gtk.css".text = ''
       @define-color accent_color ${theme.blue};
       @define-color accent_fg_color ${theme.bg};

@@ -107,16 +107,10 @@ in
   # package via home.packages already symlinks libqt6ct.so to) is what
   # actually makes it discoverable -- see that file's comment.
   #
-  # Papirus is the icon theme qt6ct.conf names below (Dolphin's file &
-  # folder icons; the same one Nautilus gets implicitly under GTK). `color`
-  # bakes the folder tint in at *build* time: nixpkgs' papirus-icon-theme
-  # derivation runs `papirus-folders -C ${color}` itself before the result
-  # becomes an immutable store path -- it can't be changed at runtime.
-  # "blue" is the closest preset to theme.blue (papirus-folders only
-  # supports a fixed named palette, not arbitrary hex).
+  # Papirus, the icon theme qt6ct.conf names below (Dolphin's file and folder
+  # icons), is installed by home/theme.nix along with the GTK settings.
   home.packages = [
     pkgs.kdePackages.qt6ct
-    (pkgs.papirus-icon-theme.override { color = "blue"; })
   ];
 
   xdg.configFile = {

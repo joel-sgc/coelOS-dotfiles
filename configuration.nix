@@ -417,6 +417,10 @@
     binfmt = true;
   };
 
+  # NixOS turns text-to-speech on by default for graphical systems, and its
+  # MBROLA voices are a 550 MB download. Nothing here uses it.
+  services.speechd.enable = false;
+
   environment.systemPackages = [
     pkgs.micro
     pkgs.git
