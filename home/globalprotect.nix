@@ -1,18 +1,30 @@
 {
   pkgs,
+  lib,
   host,
   ...
 }:
 
 let
-  inherit (host.vpn) portal username;
+  inherit (host.vpn) portal;
+
+  # Sets $vpn_user. The login can stay out of the repository: $GP_USERNAME,
+  # else vpn.username from host.nix, else ~/.config/coel/vpn-username.
+  resolveUser = ''
+    vpn_user="''${GP_USERNAME:-}"
+    [ -n "$vpn_user" ] || vpn_user=${lib.escapeShellArg host.vpn.username}
+    [ -n "$vpn_user" ] || vpn_user=$(head -n 1 "''${XDG_CONFIG_HOME:-$HOME/.config}/coel/vpn-username" 2>/dev/null || true)
+    if [ -z "$vpn_user" ]; then
+      echo "no VPN login: put it in ~/.config/coel/vpn-username" >&2
+      exit 3
+    fi
+  '';
 
   # Secret Service (libsecret / `secret-tool`) attributes for the stored LUC
   # portal password. On this box org.freedesktop.secrets is owned by
   # gnome-keyring (PAM-unlocked at login), so we go through libsecret. The lookup key
   # is the (service, account) pair below.
   secretService = "coel-vpn";
-  secretAccount = username;
   secretLabel = "${host.vpn.name} GlobalProtect";
 
   # Separate keyring service for the TOTP seed backing the "Enter Your
@@ -110,12 +122,13 @@ let
       uid=$(id -u)
       unit="openconnect-luc@$uid.service"
 
+      ${resolveUser}
       export GP_PORTAL=${portal}
-      export GP_USERNAME=${username}
+      export GP_USERNAME="$vpn_user"
       export GP_SESSION_FILE="''${XDG_RUNTIME_DIR:-/run/user/$uid}/coel-openconnect-luc-session"
 
       if [ -z "''${GP_PASSWORD:-}" ]; then
-        if GP_PASSWORD=$(secret-tool lookup service ${secretService} account '${secretAccount}' 2>/dev/null) \
+        if GP_PASSWORD=$(secret-tool lookup service ${secretService} account "$vpn_user" 2>/dev/null) \
            && [ -n "$GP_PASSWORD" ]; then
           export GP_PASSWORD
         else
@@ -130,7 +143,7 @@ let
       # those still take precedence inside the expect script regardless,
       # this just avoids a pointless keyring hit when they're already set.
       if [ -z "''${GP_MFA_CODE:-}" ] && [ -z "''${1:-}" ]; then
-        if mfa_secret=$(secret-tool lookup service ${mfaSecretService} account '${secretAccount}' 2>/dev/null) \
+        if mfa_secret=$(secret-tool lookup service ${mfaSecretService} account "$vpn_user" 2>/dev/null) \
            && [ -n "$mfa_secret" ]; then
           if GP_MFA_CODE=$(oathtool --totp -b "$mfa_secret" 2>/dev/null) && [ -n "$GP_MFA_CODE" ]; then
             export GP_MFA_CODE
@@ -175,12 +188,13 @@ let
     name = "coel-vpn-set-password";
     runtimeInputs = [ pkgs.libsecret ];
     text = ''
-      printf 'LUC portal password for %s: ' '${secretAccount}' >&2
+      ${resolveUser}
+      printf 'LUC portal password for %s: ' "$vpn_user" >&2
       read -rs pw; echo >&2
       [ -n "$pw" ] || { echo 'empty -- aborting, nothing changed' >&2; exit 1; }
       printf '%s' "$pw" | secret-tool store --label='${secretLabel}' \
-        service ${secretService} account '${secretAccount}'
-      echo "stored in keyring (service=${secretService} account=${secretAccount})" >&2
+        service ${secretService} account "$vpn_user"
+      echo "stored in keyring (service=${secretService} account=$vpn_user)" >&2
     '';
   };
 
@@ -189,8 +203,9 @@ let
     name = "coel-vpn-forget-password";
     runtimeInputs = [ pkgs.libsecret ];
     text = ''
-      secret-tool clear service ${secretService} account '${secretAccount}'
-      echo "cleared keyring entry (service=${secretService} account=${secretAccount})" >&2
+      ${resolveUser}
+      secret-tool clear service ${secretService} account "$vpn_user"
+      echo "cleared keyring entry (service=${secretService} account=$vpn_user)" >&2
     '';
   };
 
@@ -205,7 +220,8 @@ let
     name = "coel-vpn-set-mfa-secret";
     runtimeInputs = [ pkgs.libsecret pkgs.oath-toolkit ];
     text = ''
-      printf 'TOTP secret key for %s (from the MFA enrollment page): ' '${secretAccount}' >&2
+      ${resolveUser}
+      printf 'TOTP secret key for %s (from the MFA enrollment page): ' "$vpn_user" >&2
       read -rs raw; echo >&2
       # Microsoft shows it in space-separated groups; strip all whitespace.
       secret=$(printf '%s' "$raw" | tr -d '[:space:]')
@@ -218,8 +234,8 @@ let
       echo "generated a test code ($code) -- if that doesn't match your app right now, double-check the secret before trusting this" >&2
 
       printf '%s' "$secret" | secret-tool store --label='${mfaSecretLabel}' \
-        service ${mfaSecretService} account '${secretAccount}'
-      echo "stored in keyring (service=${mfaSecretService} account=${secretAccount})" >&2
+        service ${mfaSecretService} account "$vpn_user"
+      echo "stored in keyring (service=${mfaSecretService} account=$vpn_user)" >&2
     '';
   };
 
@@ -228,8 +244,9 @@ let
     name = "coel-vpn-forget-mfa-secret";
     runtimeInputs = [ pkgs.libsecret ];
     text = ''
-      secret-tool clear service ${mfaSecretService} account '${secretAccount}'
-      echo "cleared keyring entry (service=${mfaSecretService} account=${secretAccount})" >&2
+      ${resolveUser}
+      secret-tool clear service ${mfaSecretService} account "$vpn_user"
+      echo "cleared keyring entry (service=${mfaSecretService} account=$vpn_user)" >&2
     '';
   };
 

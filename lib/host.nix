@@ -55,7 +55,7 @@ let
     vpn = {
       name = ""; # shown in keyring labels
       portal = "";
-      username = "";
+      username = ""; # empty = read ~/.config/coel/vpn-username (keeps it out of git)
       routes = [ ]; # ranges that go through the VPN even with a Tailscale exit node
     };
 
@@ -101,8 +101,8 @@ let
 in
 assert need (!(f.miracast || f.quickshare) || host.wifiInterface != "")
   "features.miracast and features.quickshare need wifiInterface";
-assert need (!f.vpn || (host.vpn.portal != "" && host.vpn.username != ""))
-  "features.vpn needs vpn.portal and vpn.username";
+assert need (!f.vpn || host.vpn.portal != "")
+  "features.vpn needs vpn.portal";
 assert need (!f.serverMount || host.serverMount.remote != "")
   "features.serverMount needs serverMount.remote";
 host // { inherit name; }
