@@ -67,7 +67,6 @@
 
       # Development
       (vscode.fhsWithPackages (ps: with ps; [ systemd libusb1 stdenv.cc.cc ]))
-      claude-code # also behind coel-ask-screen
       devenv
       steam-run # run non-NixOS/dynamically-linked binaries: steam-run <cmd>
       uv

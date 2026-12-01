@@ -77,6 +77,7 @@
     # CLI / shell tools
     eza
     starship
+    claude-code # behind coel-ask-screen (Super+A); run `claude` once to sign in
 
     # Fonts
     nerd-fonts.fira-code # rofi + ghostty (home/os-commands.nix, home/ghostty.nix)
