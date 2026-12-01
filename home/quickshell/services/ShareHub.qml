@@ -95,6 +95,7 @@ Singleton {
   // from: "" keeps the current payload (or takes the clipboard); deviceId
   // preselects a tile.
   function openModal(from, deviceId) {
+    if (!backend) return;
     const wasOpen = open;
     tab = "send";
     if (from || !payload) request({ op: "payload", from: from || "clipboard" });
@@ -253,7 +254,9 @@ Singleton {
     function onEvent(msg) { hub.handle(msg); }
   }
   Component.onCompleted: {
-    backend = (Quickshell.env("COEL_SHARE_DEMO") === "1" ? demoBackend : daemonBackend).createObject(hub);
+    const demoWanted = Quickshell.env("COEL_SHARE_DEMO") === "1";
+    if (!demoWanted && !HostConfig.share) return;   // no network enabled on this machine
+    backend = (demoWanted ? demoBackend : daemonBackend).createObject(hub);
     request({ op: "hello" });
   }
 }

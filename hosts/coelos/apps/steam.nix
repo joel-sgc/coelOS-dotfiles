@@ -4,8 +4,8 @@
 # The steam-config-nix module (flake input) writes them into Steam's own
 # config the next time Steam is closed -- Steam rewrites its config files
 # from memory on exit, so anything written while it's running would be
-# discarded. Steam itself is enabled system-wide in configuration.nix
-# (Gaming section); this file is only the per-game layer.
+# discarded. Steam itself is enabled in ../apps.nix; this file is only
+# the per-game layer.
 #
 # To add a game: find its App ID (the number in its store page URL, e.g.
 # store.steampowered.com/app/1091500/ -> "1091500") and add an entry under

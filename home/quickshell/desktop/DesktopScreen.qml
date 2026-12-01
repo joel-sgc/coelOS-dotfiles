@@ -31,7 +31,7 @@ PanelWindow {
 
   // Cards that have something to show. Music comes and goes with Mpris (Layout.js).
   readonly property var available: ({
-    next: true, weather: true, kanban: true, pomo: true, server: true, calendar: true, music: true,
+    next: true, weather: true, kanban: true, pomo: true, server: HostConfig.serverHost !== "", calendar: true, music: true,
     printer: Printer.configured || Printer.mock, phone: Phone.paired
   })
 

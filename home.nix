@@ -1,5 +1,7 @@
 {
   inputs,
+  host,
+  lib,
   pkgs,
   ...
 }:
@@ -9,9 +11,9 @@
   # Identity
   ##############################################################################
 
-  home.username = "joelsgc";
-  home.homeDirectory = "/home/joelsgc";
-  home.stateVersion = "26.05";
+  home.username = host.user.name;
+  home.homeDirectory = "/home/${host.user.name}";
+  home.stateVersion = host.stateVersion;
 
   programs.home-manager.enable = true;
 
@@ -25,8 +27,6 @@
     ./home/micro.nix
     ./home/quickshell.nix
     ./home/gcal-sync.nix
-    ./home/kicad.nix
-    ./home/dynamixel-wizard.nix
     ./home/ghostty.nix
     ./home/development.nix
     ./home/zen-browser.nix
@@ -48,14 +48,12 @@
     ./home/cursor.nix
 
     # Services / integrations
-    ./home/globalprotect.nix
-    ./home/server-mount.nix
     ./home/keyring.nix
     ./home/flatpak.nix
     inputs.nix-flatpak.homeManagerModules.nix-flatpak
-    inputs.steam-config-nix.homeModules.default
-    ./home/steam.nix
-  ];
+  ]
+  ++ lib.optional host.features.vpn ./home/globalprotect.nix
+  ++ lib.optional host.features.serverMount ./home/server-mount.nix;
 
   ##############################################################################
   # Services
@@ -68,7 +66,7 @@
   };
 
   ##############################################################################
-  # Packages
+  # Packages every host gets; apps of your choosing go in hosts/<name>/apps.nix
   ##############################################################################
 
   home.packages = with pkgs; [
@@ -79,15 +77,6 @@
     # CLI / shell tools
     eza
     starship
-    devenv
-    steam-run # run non-NixOS/dynamically-linked binaries: steam-run <cmd>
-
-    # Desktop apps
-    # Built against mpv-unwrapped: it only needs libmpv, and the wrapped mpv
-    # drags in yt-dlp -> deno -> rusty-v8, which can mean compiling V8 locally.
-    (stremio-linux-shell.override { mpv = mpv-unwrapped; })
-    gimp
-    # spotify
 
     # Fonts
     nerd-fonts.fira-code # rofi + ghostty (home/os-commands.nix, home/ghostty.nix)
@@ -97,24 +86,8 @@
     # Needs services.avahi and the firewall port in configuration.nix.
     gnome-network-displays
 
-    # Networking / VPN
+    # Networking
     sshfs
-    wireguard-tools
-    proton-vpn
-    rclone
-    # CLI for one-off FTP access to the Bambu Lab printer's SD card
-    # (implicit FTPS, port 990) -- no persistent mount for this
-    # anymore: the printer's embedded FTP server returns directory
-    # listings in a non-deterministic order between requests, which
-    # made the FUSE-mounted version silently ENOENT files that had
-    # just been listed. Talk to it directly instead, e.g.:
-    #   rclone delete ":ftp,host=<ip>,port=990,user=bblp,pass=<obscured>,tls=true,no_check_certificate=true:<path>" --retries 10 --low-level-retries 20 -P
-    # (rclone obscure '<access code>' to get pass=; no_check_certificate
-    # is needed since the printer's FTPS cert is self-signed with no
-    # IP SANs).
-
-    # Security tools
-    john
 
     # Hyprland session utilities (media keys, notifications)
     playerctl
@@ -124,7 +97,6 @@
     # Hyprland rices' package lists (JaKooLit, HyDE), both include it as a
     # baseline dependency
     imagemagick
-    rpi-imager
   ];
 
   ##############################################################################

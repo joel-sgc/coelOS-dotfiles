@@ -17,9 +17,9 @@
   ];
 
   home.file.".npmrc".text = ''
-    global-bin-dir=/home/joelsgc/.local/bin
-    global-dir=/home/joelsgc/.local/share/pnpm/global
-    state-dir=/home/joelsgc/.local/state/pnpm
-    cache-dir=/home/joelsgc/.cache/pnpm
+    global-bin-dir=${config.home.homeDirectory}/.local/bin
+    global-dir=${config.home.homeDirectory}/.local/share/pnpm/global
+    state-dir=${config.home.homeDirectory}/.local/state/pnpm
+    cache-dir=${config.home.homeDirectory}/.cache/pnpm
   '';
 }

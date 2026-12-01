@@ -25,7 +25,11 @@ in
   systemd.user.paths.coel-settings-watch = {
     Unit.Description = "Watch settings.toml";
     Path = {
-      PathChanged = "%h/.nixos/settings.toml";
+      # %H: the hostname, for this machine's layer.
+      PathChanged = [
+        "%h/.nixos/settings.toml"
+        "%h/.nixos/hosts/%H/settings.toml"
+      ];
       Unit = "coel-settings-apply.service";
     };
     Install.WantedBy = [ "hyprland-session.target" ];

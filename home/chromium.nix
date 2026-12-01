@@ -1,32 +1,13 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 let
-  # Chromium "install as app" sites, declared here instead of installed by
-  # hand. Add a site = add a line (and drop a PNG in assets/webapp-icons/).
+  # Chromium "install as app" sites, declared per host (coel.webapps in
+  # hosts/<name>/apps.nix) instead of installed by hand.
   # Written straight to $XDG_DATA_HOME/applications via home.file rather than
   # xdg.desktopEntries, for the same ordering reason as home/desktop-entries.nix.
   # --app=URL (not --app-id) so nothing depends on PWA state in the profile.
-  webapps = {
-    slack = {
-      name = "Slack";
-      url = "https://app.slack.com/client/T0A6685TESC/";
-    };
-    whatsapp = {
-      name = "WhatsApp Web";
-      url = "https://web.whatsapp.com/";
-    };
-    groupme = {
-      name = "GroupMe";
-      url = "https://web.groupme.com/";
-    };
-    onshape = {
-      name = "Onshape";
-      url = "https://cad.onshape.com/";
-      # Links to these hosts, clicked anywhere (Slack, a terminal, ...),
-      # open in this app instead of the default browser; see urlRouter.
-      hosts = [ "cad.onshape.com" ];
-    };
-  };
+  webapps = config.coel.webapps;
+
 
   mkWebapp =
     id: app:
@@ -34,7 +15,7 @@ let
       name = "webapp-${id}";
       desktopName = app.name;
       exec = "chromium --class=webapp-${id} --app=${app.url}";
-      icon = ../assets/webapp-icons + "/${id}.png";
+      icon = app.icon;
       categories = [ "Network" ];
       startupNotify = true;
       extraConfig.StartupWMClass = "webapp-${id}";
@@ -54,7 +35,7 @@ let
             id: app:
             map (
               h: ''https://${h}|https://${h}/*) exec ${pkgs.chromium}/bin/chromium --class=webapp-${id} --app="$1" ;;''
-            ) (app.hosts or [ ])
+            ) app.hosts
           ) webapps
         )
       )}
@@ -75,7 +56,24 @@ let
   };
 in
 {
-  home.file = lib.mapAttrs' (id: app: {
+  options.coel.webapps = lib.mkOption {
+    default = { };
+    description = "Sites to install as Chromium apps. With none, Chromium is not installed.";
+    type = lib.types.attrsOf (lib.types.submodule {
+      options = {
+        name = lib.mkOption { type = lib.types.str; };
+        url = lib.mkOption { type = lib.types.str; };
+        icon = lib.mkOption { type = lib.types.path; };
+        hosts = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Links to these hosts, clicked anywhere, open in this app.";
+        };
+      };
+    });
+  };
+
+  config.home.file = lib.mapAttrs' (id: app: {
     name = ".local/share/applications/webapp-${id}.desktop";
     value.source = "${mkWebapp id app}/share/applications/webapp-${id}.desktop";
   }) webapps // {
@@ -83,7 +81,7 @@ in
       "${urlRouterEntry}/share/applications/coel-url-router.desktop";
   };
 
-  programs.chromium = {
+  config.programs.chromium = lib.mkIf (webapps != { }) {
     enable = true;
     package = pkgs.chromium;
 

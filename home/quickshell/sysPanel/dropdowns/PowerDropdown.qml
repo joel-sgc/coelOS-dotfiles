@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import "../Phosphor.js" as Phosphor
 import "../components"
+import "../../services"
 
 // ===== POWER DROPDOWN =====
 // Battery detail, power-profile switch, brightness and session actions --
@@ -172,17 +173,15 @@ Item {
   Component.onCompleted: pwrSel = activeProfileIndex()
 
   // ----- brightness -----
-  // amdgpu_bl1 is this machine's one backlight device (checked live: only
-  // entry under /sys/class/backlight). Reading straight from sysfs rather
-  // than shelling out keeps the slider reactive (watchChanges); writing
+  // Reading straight from sysfs rather than shelling out keeps the slider reactive (watchChanges); writing
   // straight to sysfs too (already confirmed group-writable via swayosd's
   // udev rule -- see configuration.nix) rather than through
   // swayosd-client, since that would pop swayosd's own OSD over this
   // popup on every drag update, on top of the slider already shown here.
-  readonly property string backlightDevice: "/sys/class/backlight/amdgpu_bl1"
+  readonly property string backlightDevice: HostConfig.backlight
   FileView {
     id: brightnessFile
-    path: dropdownRoot.backlightDevice + "/brightness"
+    path: dropdownRoot.backlightDevice ? dropdownRoot.backlightDevice + "/brightness" : ""
     watchChanges: true
     onFileChanged: reload()
     // Both required for the write side to actually take effect, not just
@@ -198,7 +197,7 @@ Item {
   }
   FileView {
     id: maxBrightnessFile
-    path: dropdownRoot.backlightDevice + "/max_brightness"
+    path: dropdownRoot.backlightDevice ? dropdownRoot.backlightDevice + "/max_brightness" : ""
   }
   readonly property int maxBrightness: parseInt(maxBrightnessFile.text()) || 0
   readonly property int brightnessPct: maxBrightness > 0

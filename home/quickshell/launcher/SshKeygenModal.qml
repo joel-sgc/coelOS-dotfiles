@@ -30,7 +30,8 @@ PanelWindow {
   // Existing host aliases (ssh.hosts.map(h => h.name) from LauncherPanel)
   // -- used to reject a ~/.ssh/config alias that's already taken.
   property var existingAliases: []
-  readonly property string sshDir: "/home/joelsgc/.ssh/"
+  readonly property string sshDir: Quickshell.env("HOME") + "/.ssh/"
+  readonly property string localUser: Quickshell.env("USER")
 
   property bool shown: false
   property string phase: "form" // form | run | done
@@ -247,7 +248,7 @@ PanelWindow {
     if (root.cfg) {
       steps.push({
         run: () => {
-          const a = root.alias.trim(), h = root.host.trim(), u = root.user.trim() || "joelsgc", p = root.port || "22";
+          const a = root.alias.trim(), h = root.host.trim(), u = root.user.trim() || root.localUser, p = root.port || "22";
           // Values go in through stdin, never interpolated into a shell
           // command string -- a host/alias containing shell metacharacters
           // can't do anything here, it just ends up as literal file content.
@@ -665,7 +666,7 @@ PanelWindow {
                   Keys.onReturnPressed: root.generate()
                   Keys.onPressed: (e) => { if (e.key === Qt.Key_Escape) { root.close(); e.accepted = true; } }
                 }
-                Mono { visible: userInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: "joelsgc"; color: Pal.muted }
+                Mono { visible: userInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: root.localUser; color: Pal.muted }
               }
               Mono { text: "port"; color: Pal.muted }
               Rectangle {

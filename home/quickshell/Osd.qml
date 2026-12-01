@@ -18,7 +18,7 @@ import "./services"
 //   - volume: Pipewire.defaultAudioSink, same API sysPanel/buttons/
 //     Volume.qml already uses (PwObjectTracker required -- a PwNode's
 //     audio properties stay inert until tracked).
-//   - brightness: a FileView against /sys/class/backlight/amdgpu_bl1,
+//   - brightness: a FileView against HostConfig.backlight,
 //     the exact same device + FileView quirks (blockWrites/atomicWrites
 //     both false, or writes silently never take effect against a sysfs
 //     pseudo-file) sysPanel/dropdowns/PowerDropdown.qml's own slider
@@ -39,10 +39,10 @@ Scope {
   PwObjectTracker { objects: osdScope.sink ? [osdScope.sink] : [] }
 
   // ----- real brightness -----
-  readonly property string backlightDevice: "/sys/class/backlight/amdgpu_bl1"
+  readonly property string backlightDevice: HostConfig.backlight
   FileView {
     id: brightnessFile
-    path: osdScope.backlightDevice + "/brightness"
+    path: osdScope.backlightDevice ? osdScope.backlightDevice + "/brightness" : ""
     watchChanges: true
     onFileChanged: reload()
     blockWrites: false
@@ -50,7 +50,7 @@ Scope {
   }
   FileView {
     id: maxBrightnessFile
-    path: osdScope.backlightDevice + "/max_brightness"
+    path: osdScope.backlightDevice ? osdScope.backlightDevice + "/max_brightness" : ""
   }
   readonly property int maxBrightness: parseInt(maxBrightnessFile.text()) || 0
   readonly property int brightnessPct: maxBrightness > 0

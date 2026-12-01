@@ -22,7 +22,7 @@
 # The HIP report sent during connection is genuine (see
 # globalprotect/openconnect-hipreport.sh for why) -- queried live from this
 # host, not vendored OPSWAT-based detection running inside a sandbox.
-{ pkgs, ... }:
+{ pkgs, host, ... }:
 
 let
   hipWrapper = pkgs.writeShellApplication {
@@ -60,11 +60,13 @@ in
     lucRun
   ];
 
-  security.polkit.extraConfig = builtins.readFile ./globalprotect/openconnect-luc-polkit.js;
+  security.polkit.extraConfig =
+    builtins.replaceStrings [ "@user@" "@uid@" ] [ host.user.name (toString host.user.uid) ]
+      (builtins.readFile ./globalprotect/openconnect-luc-polkit.js);
 
   # Instantiated per-uid so the unit name itself carries no secret, only a
   # number already visible in `id`/`ls -l /home` -- the polkit rule above
-  # checks the literal instance "1000" (this host's only real user), not a
+  # checks the literal instance for host.user.uid, not a
   # wildcard, so a different uid can't self-authorize by picking its own
   # instance name.
   systemd.services."openconnect-luc@" = {

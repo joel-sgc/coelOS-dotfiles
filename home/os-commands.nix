@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, osConfig, ... }:
 
 let
   icons = import ./icons.nix { inherit lib; };
@@ -129,9 +129,9 @@ let
     text = ''
       trap 'coel-show-done --status "$?"' EXIT
 
-      echo "Rebuilding CoelOS: sudo nixos-rebuild switch --flake ~/.nixos#coelos"
+      echo "Rebuilding CoelOS: sudo nixos-rebuild switch --flake ~/.nixos#${osConfig.networking.hostName}"
       echo
-      sudo nixos-rebuild switch --flake "$HOME/.nixos#coelos"
+      sudo nixos-rebuild switch --flake "$HOME/.nixos#${osConfig.networking.hostName}"
     '';
   };
 
@@ -145,8 +145,8 @@ let
       echo "Updating flake inputs..."
       nix flake update --flake "$HOME/.nixos"
       echo
-      echo "Rebuilding CoelOS: sudo nixos-rebuild switch --flake ~/.nixos#coelos"
-      sudo nixos-rebuild switch --flake "$HOME/.nixos#coelos"
+      echo "Rebuilding CoelOS: sudo nixos-rebuild switch --flake ~/.nixos#${osConfig.networking.hostName}"
+      sudo nixos-rebuild switch --flake "$HOME/.nixos#${osConfig.networking.hostName}"
     '';
   };
 
@@ -200,7 +200,9 @@ let
       coreutils
       gnugrep
     ];
-    text = builtins.readFile ../scripts/coel-ask-screen.sh;
+    text =
+      builtins.replaceStrings [ "@askProxy@" ] [ config.coel.askProxy ]
+        (builtins.readFile ../scripts/coel-ask-screen.sh);
   };
 
   screenrecord = pkgs.writeShellApplication {
@@ -295,8 +297,8 @@ let
     exit_code=$?
 
     case "$choice" in
-    	*Enroll*) exec ghostty --class=com.joelsgc.floating -e coel-fingerprint-enroll ;;
-    	*Delete*) exec ghostty --class=com.joelsgc.floating -e coel-fingerprint-delete ;;
+    	*Enroll*) exec ghostty --class=com.coelos.floating -e coel-fingerprint-enroll ;;
+    	*Delete*) exec ghostty --class=com.coelos.floating -e coel-fingerprint-delete ;;
     esac
 
     if [ "$exit_code" -ne 0 ]; then
@@ -305,7 +307,13 @@ let
   '';
 in
 {
-  home.packages = [
+  options.coel.askProxy = lib.mkOption {
+    type = lib.types.str;
+    default = "";
+    description = "HTTP proxy for coel-ask-screen (hosts/<name>/host.nix: askProxy).";
+  };
+
+  config.home.packages = [
     purge
     logout
     powerMenu
@@ -330,7 +338,7 @@ in
   # only reads this at startup, so a changed file restarts it (onChange runs
   # during activation; `|| true` because the user manager may not be up yet,
   # e.g. on the first rebuild before any login).
-  xdg.configFile."hypr/xdph.conf" = {
+  config.xdg.configFile."hypr/xdph.conf" = {
     onChange = "systemctl --user restart xdg-desktop-portal-hyprland.service || true";
     text = ''
       screencopy {

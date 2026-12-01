@@ -5,15 +5,15 @@
 # created it. The openconnect backend (modules/globalprotect-openconnect.nix)
 # keeps that same interface name via --interface=gpd0 specifically so this
 # reconciler needed no changes when the backend switched.
-{ pkgs, lib, ... }:
+{ pkgs, lib, host, ... }:
 
 let
   # Ranges that must go through GlobalProtect even while Tailscale has an
   # exit node (see globalprotect/vpn-routes.sh for the rule ladder). GP here is
-  # a pure full tunnel with no pushed route list, so LUC's networks are
-  # declared by hand. 147.126.0.0/16 is LUC's public block (IP-gated library
-  # resources etc.); the gateway's own /32 is exempted automatically.
-  gpRanges = [ "10.0.0.0/8" "147.126.0.0/16" ];
+  # a pure full tunnel with no pushed route list, so the networks are declared
+  # by hand in the host's vpn.routes. The gateway's own /32 is exempted
+  # automatically.
+  gpRanges = host.vpn.routes;
 
   vpnRoutes = pkgs.writeShellApplication {
     name = "coel-vpn-routes";

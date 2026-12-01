@@ -13,7 +13,7 @@ MODEL="${COEL_ASK_MODEL:-}"
 # Forward proxy on jsgc-server (tinyproxy, Tailscale-only, Anthropic hosts
 # only -- see server-dotfiles/home/claude-proxy.nix). Applied to the claude
 # process alone. COEL_ASK_PROXY="" forces a direct connection.
-PROXY="${COEL_ASK_PROXY-http://jsgc-server:3128}"
+PROXY="${COEL_ASK_PROXY-@askProxy@}"
 mkdir -p "$STATE_DIR"
 # Screenshots may contain secrets: keep them private and short-lived.
 chmod 700 "$STATE_DIR"

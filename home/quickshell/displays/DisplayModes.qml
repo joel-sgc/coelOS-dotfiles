@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 import "../widgets"
+import "../services"
 
 // ===== DISPLAY MODES (modal) =====
 // Ported from example/Display Modes.dc.html, in the same shape as
@@ -64,7 +65,7 @@ PanelWindow {
   property string tab: "wired"
   readonly property bool castMode: tab === "cast" && be.phase === "pick"
   function setTab(t) {
-    if (be.phase !== "pick" || tab === t) return;
+    if (be.phase !== "pick" || tab === t || (t === "cast" && !HostConfig.cast)) return;
     tab = t;
     if (t === "cast" && cast.found.length === 0 && !cast.scanning) cast.scan();
     keys.forceActiveFocus();
@@ -166,7 +167,7 @@ PanelWindow {
           model: [
             { id: "wired", icon: "plugs", label: "displays", count: String(be.monitors.length), countColor: Pal.muted },
             { id: "cast", icon: "screencast", label: "cast", count: cast.live ? "● live" : (cast.found.length ? String(cast.found.length) : ""), countColor: cast.live ? Pal.green : Pal.muted }
-          ]
+          ].filter(t => t.id !== "cast" || HostConfig.cast)
           delegate: Rectangle {
             id: tabBtn
             required property var modelData
@@ -500,7 +501,7 @@ PanelWindow {
         spacing: 12
         Hints {
           Layout.fillWidth: true
-          items: root.castMode ? cast.hints : (be.phase === "pick" ? [["tab", "cast"]].concat(be.hints) : be.hints)
+          items: root.castMode ? cast.hints : (be.phase === "pick" && HostConfig.cast ? [["tab", "cast"]].concat(be.hints) : be.hints)
         }
         TextButton {
           hPad: 10

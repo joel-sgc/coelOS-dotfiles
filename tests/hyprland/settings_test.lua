@@ -60,6 +60,9 @@ test("bad value reports", err ~= nil, true)
 test("missing file", select(2, S.load("/nonexistent/x.toml")) ~= nil, true)
 test("missing file is usable", S.load("/nonexistent/x.toml"), {})
 
+local merged = S.merge(S.parse('[a]\nx = 1\ny = [1, 2]\n[a.b]\nz = 1'), S.parse('[a]\ny = [3]\n[a.b]\nw = 2'))
+test("host layer merges tables, replaces arrays", merged, { a = { x = 1, y = { 3 }, b = { z = 1, w = 2 } } })
+
 if os.getenv("COEL_TEST_JSON") then
     local json = io.open(os.getenv("COEL_TEST_JSON")):read("a")
     -- tiny JSON reader sufficient for the settings tree

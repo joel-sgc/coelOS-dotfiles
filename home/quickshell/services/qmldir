@@ -6,3 +6,4 @@ singleton SystemJob 1.0 SystemJob.qml
 singleton ShareHub 1.0 ShareHub.qml
 ShareDemo 1.0 ShareDemo.qml
 ShareDaemon 1.0 ShareDaemon.qml
+singleton HostConfig 1.0 HostConfig.qml

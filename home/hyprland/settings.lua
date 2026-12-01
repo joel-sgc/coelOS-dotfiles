@@ -160,9 +160,52 @@ M.default_path = function()
     return expand(os.getenv("COEL_SETTINGS") or "~/.nixos/settings.toml")
 end
 
--- -> table, err   (table is always usable)
+local function hostname()
+    local f = io.open("/proc/sys/kernel/hostname", "r")
+    if not f then return nil end
+    local name = f:read("l")
+    f:close()
+    return name
+end
+
+-- The per-machine file layered over the shared one. Pointing COEL_SETTINGS
+-- somewhere else turns it off unless COEL_HOST_SETTINGS names one.
+M.host_path = function()
+    local explicit = os.getenv("COEL_HOST_SETTINGS")
+    if explicit then return expand(explicit) end
+    if os.getenv("COEL_SETTINGS") then return nil end
+    local name = hostname()
+    return name and expand("~/.nixos/hosts/" .. name .. "/settings.toml")
+end
+
+local function is_table(v) return type(v) == "table" and #v == 0 end
+
+-- `over` wins; tables merge key by key, anything else (arrays too) is replaced.
+function M.merge(base, over)
+    local out = {}
+    for k, v in pairs(base) do out[k] = v end
+    for k, v in pairs(over) do
+        out[k] = (is_table(v) and is_table(out[k])) and M.merge(out[k], v) or v
+    end
+    return out
+end
+
+local load_file
+
+-- -> table, err   (table is always usable). With no path: the shared file with
+-- the host file over it; a broken one is reported and the other still applies.
 function M.load(path)
-    path = path or M.default_path()
+    if path then return load_file(path) end
+    local shared, err = load_file(M.default_path())
+    local host = M.host_path()
+    local f = host and io.open(host, "r")
+    if not f then return shared, err end
+    f:close()
+    local over, host_err = load_file(host)
+    return M.merge(shared, over), err or host_err
+end
+
+load_file = function(path)
     local f = io.open(path, "r")
     if not f then return {}, "cannot open " .. path end
     local text = f:read("a")

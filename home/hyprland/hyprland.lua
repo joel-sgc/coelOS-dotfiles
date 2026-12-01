@@ -51,26 +51,20 @@ local function apply_monitor(output, c)
 end
 
 local mons = type(S.monitors) == "table" and S.monitors or {}
-if next(mons) == nil then
-    -- No [monitors] in settings.toml: the original rules.
-    hl.monitor({ output = "eDP-1", mode = "2256x1504@59.999", position = "0x0", scale = default_scale })
-    hl.monitor({ output = "", mode = "preferred", position = "auto-center-up", scale = default_scale })
-else
-    local names = {}
-    for name, c in pairs(mons) do
-        if name ~= "default" and type(c) == "table" then names[#names + 1] = name end
-    end
-    table.sort(names)
-    for _, name in ipairs(names) do
-        local ok, err = pcall(apply_monitor, name, mons[name])
-        if not ok then print("settings.toml [monitors." .. name .. "]: " .. tostring(err)) end
-    end
-    -- The wildcard for whatever else is plugged in. auto-center-up stacks it
-    -- above eDP-1 and centres it horizontally, computed from the connecting
-    -- monitor's own real size (not a hardcoded offset).
-    pcall(apply_monitor, "", type(mons.default) == "table" and mons.default
-        or { mode = "preferred", position = "auto-center-up" })
+local names = {}
+for name, c in pairs(mons) do
+    if name ~= "default" and type(c) == "table" then names[#names + 1] = name end
 end
+table.sort(names)
+for _, name in ipairs(names) do
+    local ok, err = pcall(apply_monitor, name, mons[name])
+    if not ok then print("settings.toml [monitors." .. name .. "]: " .. tostring(err)) end
+end
+-- The wildcard for whatever else is plugged in. auto-center-up stacks it above
+-- the others and centres it horizontally, computed from the connecting
+-- monitor's own real size (not a hardcoded offset).
+pcall(apply_monitor, "", type(mons.default) == "table" and mons.default
+    or { mode = "preferred", position = "auto-center-up" })
 
 ------------------------------------------------------------------ environment
 -- Also set here (not just home.sessionVariables) so it reaches everything
@@ -473,14 +467,14 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd(qs .. " osd mediaPlayPause"), { locked
 hl.bind("Caps_Lock", hl.dsp.exec_cmd(qs .. " osd capsLock"), { non_consuming = true })
 
 ------------------------------------------------------------------ window rules
--- `ghostty --class=com.joelsgc.floating -e <cmd>` opens a one-off utility
+-- `ghostty --class=com.coelos.floating -e <cmd>` opens a one-off utility
 -- terminal (fingerprint enroll/delete, coel-update, pulsemixer, btop, ...)
 -- that should float instead of tiling. Sized in pixels (ghostty's own
 -- cell-based size is buggy under GTK decorations); 1556x925 is ~140x41 columns
 -- at this system's font, comfortable for btop-style panes.
 hl.window_rule({
     name  = "float-utility-terminal",
-    match = { class = "^com\\.joelsgc\\.floating$" },
+    match = { class = "^com\\.coelos\\.floating$" },
     float = true,
     size  = "1556 925",
 })
@@ -488,7 +482,7 @@ hl.window_rule({
 -- Same idea for the fastfetch "About" popup.
 hl.window_rule({
     name  = "float-info-terminal",
-    match = { class = "^com\\.joelsgc\\.info$" },
+    match = { class = "^com\\.coelos\\.info$" },
     float = true,
     size  = "832 502",
 })

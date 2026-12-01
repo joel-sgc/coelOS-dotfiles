@@ -1,11 +1,11 @@
 {
   pkgs,
+  host,
   ...
 }:
 
 let
-  portal = "secureaccess.luc.edu";
-  username = "your-login@example.edu";
+  inherit (host.vpn) portal username;
 
   # Secret Service (libsecret / `secret-tool`) attributes for the stored LUC
   # portal password. On this box org.freedesktop.secrets is owned by
@@ -13,7 +13,7 @@ let
   # is the (service, account) pair below.
   secretService = "coel-vpn";
   secretAccount = username;
-  secretLabel = "LUC GlobalProtect";
+  secretLabel = "${host.vpn.name} GlobalProtect";
 
   # Separate keyring service for the TOTP seed backing the "Enter Your
   # Microsoft verification code" / "Challenge:" prompt -- kept apart from
@@ -27,7 +27,7 @@ let
   # optional -- without it, coel-vpn-connect falls back to the existing
   # interactive stdin prompt.
   mfaSecretService = "coel-vpn-mfa";
-  mfaSecretLabel = "LUC GlobalProtect MFA seed";
+  mfaSecretLabel = "${host.vpn.name} GlobalProtect MFA seed";
 
   # Driven wrapper around `openconnect --protocol=gp` (see
   # modules/globalprotect-openconnect.nix for the root-privileged half this

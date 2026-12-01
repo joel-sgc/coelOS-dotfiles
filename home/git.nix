@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, host, ... }:
 
 {
   programs.gh = {
@@ -12,10 +12,9 @@
     enable = true;
     settings = {
       credential.helper = "${pkgs.gh}/bin/gh auth git-credential";
-      user = {
-        name = "joel-sgc";
-        email = "joeloultook@gmail.com";
-      };
+    }
+    // lib.optionalAttrs (host.git.name != "") {
+      user = { inherit (host.git) name email; };
     };
   };
 }

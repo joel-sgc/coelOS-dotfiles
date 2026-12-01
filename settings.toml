@@ -1,5 +1,9 @@
 # CoelOS runtime settings -- edit freely, no rebuild needed.
 #
+# This file is shared by every machine. hosts/<hostname>/settings.toml is layered
+# on top of it: a value there wins, tables merge key by key. Monitors belong in
+# the host file.
+#
 # Hyprland reads this file whenever its config loads, so after editing run
 #     coel-settings apply          (or:  hyprctl reload)
 # or change values from the shell and apply in one go:
@@ -22,21 +26,11 @@ scale = 1.0
 # "auto-center-up", "1920x0"), scale, transform (0-7), mirror ("eDP-1"),
 # disabled (true).
 #
-# The Displays picker (quickshell) rewrites these when you press "keep" on a
-# layout, so a layout you pick now sticks across reloads and reboots.
+# The Displays picker (quickshell) saves a layout into the host's file when you
+# press "keep", so it sticks across reloads and reboots.
 [monitors.default]
 mode = "preferred"
 position = "auto-center-up"
-
-[monitors."desc:BOE 0x0BCA"]
-mode = "2256x1504@59.999"
-position = "0x0"
-scale = 1.0
-
-[monitors."desc:Dell Inc. DELL P2219H 74GVXS2"]
-mode = "1920x1080@60.000"
-position = "168x-1080"
-scale = 1.0
 
 # ---------------------------------------------------------------- idle
 # Minutes without input before each step. 0 (or false) turns a step off.
@@ -138,9 +132,3 @@ enabled = false
 [config.input.touchpad]
 natural_scroll = true
 clickfinger_behavior = true
-
-[monitors."desc:Hitevision Group Newline STV+ 0x00000001"]
-mode = "3840x2160@30.000"
-position = "auto"
-scale = 1.0
-mirror = "0"

@@ -60,17 +60,11 @@ in
       "application/x-extension-shtml" = [ zen ];
       "application/x-extension-xht" = [ zen ];
       "application/x-extension-xhtml" = [ zen ];
-      # Via home/chromium.nix's router: cad.onshape.com links open the
-      # Onshape app, everything else falls through to Zen.
+      # Via home/chromium.nix's router: a webapp's hosts open in its window,
+      # everything else falls through to Zen.
       "x-scheme-handler/http" = [ "coel-url-router.desktop" ];
       "x-scheme-handler/https" = [ "coel-url-router.desktop" ];
       "x-scheme-handler/chrome" = [ zen ];
-
-      # Bambu Studio's "Open in Bambu Studio" links (Printables,
-      # MakerWorld) open in OrcaSlicer instead. Orca's binary carries its
-      # own bambustudio://open handling. Both apps are the Flatpak builds
-      # (home/flatpak.nix), so this is the Flatpak's desktop ID.
-      "x-scheme-handler/bambustudio" = [ "com.orcaslicer.OrcaSlicer.desktop" ];
     };
   };
 

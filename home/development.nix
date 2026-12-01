@@ -1,28 +1,9 @@
 { pkgs, ... }:
 
+# The shared minimum: git, and python3 (the panel's helper scripts call it).
+# Compilers, SDKs and IDEs are per host (hosts/<name>/apps.nix).
 {
-  imports = [
-    ./git.nix
-    ./pnpm.nix
-  ];
+  imports = [ ./git.nix ];
 
-  home.packages = with pkgs; [    
-    python3
-    uv
-
-    go
-    gcc
-    
-    arduino-ide
-    arduino-cli
-    espeak
-    
-    (vscode.fhsWithPackages (ps: with ps; [ systemd libusb1 stdenv.cc.cc ]))
-    jdk17_headless
-    
-    android-tools
-    sqlite
-
-    claude-code
-  ];  
+  home.packages = [ pkgs.python3 ];
 }

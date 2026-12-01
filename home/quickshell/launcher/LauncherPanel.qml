@@ -183,7 +183,7 @@ Item {
             rows: [{ k: "via", v: net ? net.label : "none" }].concat(note) });
     }
     // One switch per network; where something is switched off, ⏎ offers to turn it on.
-    for (const net of ["airdrop", "quickshare", "localsend"]) {
+    for (const net of ["airdrop", "quickshare", "localsend"].filter(n => HostConfig.has(n))) {
       const on = ShareHub.visibility[net] === Share.RECEIVING[net];
       const off = ShareHub.off[net] || "", fix = ShareHub.fixes[net] || "";
       const label = Share.TRANSPORTS[net].label;
@@ -231,7 +231,7 @@ Item {
         }))) },
       { id: "ssh", label: "ssh", icon: "hard-drives", items: ssh.categoryItems().map(h => Object.assign({}, h, { groupLabel: "hosts" })).concat([
         { id: "sshKeygen", label: "New SSH key", sub: "generate · ssh-keygen", icon: "key", right: "", groupLabel: "tools" },
-        { label: "Edit SSH config", sub: "~/.ssh/config", icon: "hard-drives", right: "", command: ["ghostty", "-e", "micro", "/home/joelsgc/.ssh/config"], groupLabel: "tools" },
+        { label: "Edit SSH config", sub: "~/.ssh/config", icon: "hard-drives", right: "", command: ["ghostty", "-e", "micro", Quickshell.env("HOME") + "/.ssh/config"], groupLabel: "tools" },
       ]) },
       { id: "actions", label: "actions", icon: "lightning", items: [
         { id: "dnd", label: "Do not disturb", sub: "silence notifications", icon: "bell-slash", right: toggles.dndOn ? "[on]" : "[off]", rightColor: toggles.dndOn ? colors[3] : mutedColor, groupLabel: "toggles" },
@@ -255,10 +255,10 @@ Item {
         ["sqrt16", "square root"], ["root(3)(27)", "nth root"], ["log(2)(1024)", "log base 2"],
         ["5!", "factorial"], ["ncr(10, 3)", "combinations"], ["120 + 15%", "percent of"],
       ].map(([ex, d]) => ({ label: ex, sub: d, icon: "function", right: "", fill: true })) },
-      { id: "share", label: "share", icon: "share-fat", items: shareItems() },
+      { id: "share", label: "share", icon: "share-fat", items: shareItems(), hidden: !HostConfig.share && !ShareHub.demo },
       { id: "generations", label: "generations", icon: "clock-counter-clockwise", items: generationItems() },
       { id: "system", label: "system", icon: "gear-six", items: [
-        { label: "About this system", sub: "fastfetch", icon: "info", right: "", command: ["ghostty", "--class=com.joelsgc.info", "-e", "bash", "-c", "fastfetch; read -n1 -r"] },
+        { label: "About this system", sub: "fastfetch", icon: "info", right: "", command: ["ghostty", "--class=com.coelos.info", "-e", "bash", "-c", "fastfetch; read -n1 -r"] },
         { id: "jobRebuild", label: "Rebuild", sub: "nixos-rebuild switch", icon: "arrow-counter-clockwise", right: "" },
         { id: "jobUpdate", label: "Update", sub: "+ upgrade flake inputs", icon: "arrows-clockwise", right: "" },
         { id: "jobPurge", label: "Purge", sub: "preview first", icon: "broom",
@@ -294,7 +294,7 @@ Item {
       { id: "clipboard", label: "clipboard", icon: "clipboard-text", items: clipboard.categoryItems() },
     ];
   }
-  readonly property var categories: buildCategories()
+  readonly property var categories: buildCategories().filter(c => !c.hidden)
 
   property string query: ""
   property int catIndex: 0
@@ -422,7 +422,7 @@ Item {
   // (loose -- doesn't range-check octets, a bogus one just fails to load
   // in zen rather than mis-detecting), "localhost", a dotted hostname
   // with a plausible (2+ letter) TLD, or a single-label LAN-style
-  // hostname like "jsgc-server:3000" -- each optionally followed by
+  // hostname like "my-server:3000" -- each optionally followed by
   // :port and/or a /path. That last case only counts with an explicit
   // :port attached: that's the one unambiguous signal that distinguishes
   // a deliberate host:port address from a plain one-word search term
@@ -448,7 +448,7 @@ Item {
     const hostPart = s.split(/[:\/]/)[0];
     const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(hostPart)
       || /^10\./.test(hostPart) || /^172\.(1[6-9]|2\d|3[01])\./.test(hostPart) || /^192\.168\./.test(hostPart)
-      // No dot at all -- a single-label host like "jsgc-server" is never
+      // No dot at all -- a single-label host like "my-server" is never
       // a real public TLD, so it's almost certainly LAN/local.
       || !hostPart.includes(".");
     return (isLocal ? "http://" : "https://") + s;

@@ -239,7 +239,7 @@ The login screen stays on VT1 permanently and is also the lock screen. Sessions 
 
 ## Casting and displays
 
-<kbd>Super</kbd>+<kbd>P</kbd> opens a display modal for arranging monitors (with keep-or-revert) and casting. Saved layouts are written back to `settings.toml`.
+<kbd>Super</kbd>+<kbd>P</kbd> opens a display modal for arranging monitors (with keep-or-revert) and casting. Saved layouts are written to `hosts/<name>/settings.toml`.
 
 ### Miracast: `coel-miracast`
 
@@ -377,7 +377,7 @@ services.coel-localsend = { enable = true; name = "CoelOS"; };
 | **Removable media** | Automount through udiskie |
 | **Filesystems** | NTFS, HFS+, APFS (experimental writes) and exFAT, with per-filesystem tooling toggles |
 | **Phones** | MTP in Dolphin, Android platform tools |
-| **Monitors** | Per-monitor rules in `settings.toml` |
+| **Monitors** | Per-monitor rules in `hosts/<name>/settings.toml` |
 
 ### Framework Fn lock firmware
 
@@ -439,7 +439,7 @@ Applied to Hyprland, Quickshell, Plymouth, the greeter, Ghostty, micro, kmscon, 
 
 ### Runtime settings (no rebuild)
 
-[settings.toml](settings.toml) is watched and applied on save. Broken values fall back to safe defaults.
+[settings.toml](settings.toml) and the `hosts/<name>/settings.toml` layered over it are watched and applied on save. Broken values fall back to safe defaults.
 
 | Table | Controls |
 |---|---|
@@ -618,36 +618,42 @@ quickshell ipc -p ~/.nixos/home/quickshell call modes set deep_work
 ## Installation
 
 > [!WARNING]
-> This configuration is built for one specific machine and user. Treat it as a reference to borrow from. Applying it unchanged to another computer will not work and could leave you unable to log in.
+> Machine settings live in `hosts/<name>/`, but parts of the shell still assume the author's laptop and services (see "Still hardcoded" below). Build first and read what you enable.
 
-**1. Clone to `~/.nixos`.** Several modules load the live repository from that path.
+**1. Fork, then clone to `~/.nixos`.** Several modules load the live repository from that path.
 
 ```sh
 git clone https://github.com/joel-sgc/coelOS-dotfiles ~/.nixos
 cd ~/.nixos
 ```
 
-**2. Adapt it to your machine.**
+**2. Create your host.** The folder name becomes the hostname.
 
-| Change | Where |
+```sh
+cp -r hosts/_template hosts/myhost
+nixos-generate-config --show-hardware-config > hosts/myhost/hardware-configuration.nix
+rm -r hosts/coelos      # the author's machine
+```
+
+**3. Edit it.**
+
+| File | Holds |
 |---|---|
-| Replace hardware config | `nixos-generate-config --show-hardware-config > hardware-configuration.nix` |
-| Username, home directory and UID | [flake.nix](flake.nix), [home.nix](home.nix), [configuration.nix](configuration.nix), [server-mount.nix](home/server-mount.nix), the VPN polkit rule |
-| Git identity | [git.nix](home/git.nix) |
-| Monitors | [settings.toml](settings.toml) |
-| Tailscale exit node and operator, time zone | [configuration.nix](configuration.nix) |
-| Disk UUID and USB controller udev rules | [configuration.nix](configuration.nix) |
-| Wi-Fi interface for Miracast | `services.miracast.interface` |
-| Backlight device | [Osd.qml](home/quickshell/Osd.qml) and related power code |
+| `hosts/<name>/host.nix` | User, Git identity, region, Wi-Fi interface, optional features (all off by default), VPN, server. Every setting and default: [lib/host.nix](lib/host.nix) |
+| `hosts/<name>/apps.nix` | Apps this machine adds: packages, Flatpaks, web apps, Steam, virtualisation. Optional; empty in the template |
+| `hosts/<name>/hardware.nix` | Drivers, udev rules, firmware for that machine; may stay empty |
+| `hosts/<name>/settings.toml` | This machine's layer over [settings.toml](settings.toml), applied without a rebuild. Monitors live here |
 
-**3. Remove what you don't need.** Review these first: `modules/fnlock` (**especially `ec-jump-rw.nix`**), `modules/globalprotect*`, `home/globalprotect.nix`, `home/server-mount.nix`, `home/dynamixel-wizard.nix`, `home/steam.nix`.
+Set `user.name` and `user.uid` to your existing account (`id`). A different name creates an account **without a password**; set one before logging out.
+
+**Still hardcoded:** the `eDP-1` laptop screen name in the casting and greeter UI.
 
 **4. Build before switching.**
 
 ```sh
 git add -A    # flakes only see tracked files
-nix build .#nixosConfigurations.coelos.config.system.build.toplevel --no-link
-sudo nixos-rebuild switch --flake ~/.nixos#coelos
+nix build .#nixosConfigurations.myhost.config.system.build.toplevel --no-link
+sudo nixos-rebuild switch --flake ~/.nixos#myhost
 ```
 
 Log out and back in afterwards so the new login screen takes over.
@@ -685,9 +691,10 @@ See [tests/README.md](tests/README.md) for how to add one.
 
 ```text
 .
-├── flake.nix                 # inputs, checks, the coelos system
-├── configuration.nix         # system configuration
-├── hardware-configuration.nix
+├── flake.nix                 # inputs, checks, one system per hosts/ folder
+├── hosts/                    # per-machine: host.nix, apps.nix, hardware*.nix, settings.toml
+├── lib/host.nix              # every host setting and its default
+├── configuration.nix         # system configuration shared by all hosts
 ├── home.nix                  # Home Manager entry point
 ├── settings.toml             # live runtime settings
 ├── modules/                  # NixOS modules

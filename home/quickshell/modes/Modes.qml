@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import "../desktop/Layout.js" as DeskLayout
+import "../services"
 
 // Automatic modes: what you're doing right now, inferred, with a manual override.
 // Design: example/Desktop Board.dc.html ("Seven modes", "who wins").
@@ -64,6 +65,13 @@ Singleton {
   FileView {
     path: modes.settingsPath
     watchChanges: true
+    onFileChanged: settingsProc.running = true
+    onLoaded: settingsProc.running = true
+  }
+  FileView {   // this machine's layer; fine if there is none
+    path: HostConfig.hostSettingsPath
+    watchChanges: true
+    printErrors: false
     onFileChanged: settingsProc.running = true
     onLoaded: settingsProc.running = true
   }

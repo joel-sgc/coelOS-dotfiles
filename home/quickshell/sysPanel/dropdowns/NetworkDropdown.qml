@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Networking
 import "../Phosphor.js" as Phosphor
 import "../components"
+import "../../services"
 
 // ===== NETWORK DROPDOWN =====
 // Phase 4b: real data/actions, replacing phase 4a's hardcoded layout.
@@ -204,6 +205,12 @@ Item {
   // BluetoothDropdown.qml already uses for its own Tab handling.
   property string section: "networks"
   property int vpnSel: 0 // 0 = GlobalProtect, 1 = Tailscale
+  // The ones this machine has (HostConfig); the whole section hides with none.
+  readonly property var vpnRows: [HostConfig.vpn ? 0 : -1, HostConfig.tailscale ? 1 : -1].filter(i => i >= 0)
+  function moveVpnSel(by) {
+    const at = vpnRows.indexOf(vpnSel);
+    vpnSel = vpnRows[Math.max(0, Math.min(vpnRows.length - 1, at + by))];
+  }
 
   function connect(entry) {
     if (!entry || !entry.network) return;
@@ -666,7 +673,7 @@ Item {
   }
   Timer {
     interval: 5000
-    running: dropdownRoot.popupOpen
+    running: dropdownRoot.popupOpen && HostConfig.vpn
     repeat: true
     triggeredOnStart: true
     onTriggered: if (!dropdownRoot.gpBusy) gpStatusProc.running = true
@@ -805,7 +812,7 @@ Item {
   }
   Timer {
     interval: 5000
-    running: dropdownRoot.popupOpen
+    running: dropdownRoot.popupOpen && HostConfig.tailscale
     repeat: true
     triggeredOnStart: true
     onTriggered: if (!dropdownRoot.tsBusy) tsStatusProc.running = true
@@ -1030,19 +1037,23 @@ Item {
       // actually arrives wasn't independently verified, so both are
       // covered and just toggle the same two-section split either way.
       if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-        section = section === "networks" ? "vpn" : "networks";
+        if (section !== "networks") section = "networks";
+        else if (vpnRows.length) {
+          section = "vpn";
+          if (vpnRows.indexOf(vpnSel) < 0) vpnSel = vpnRows[0];
+        }
         return;
       }
       switch (event.key) {
         case Qt.Key_J:
         case Qt.Key_Down:
           if (section === "networks") sel = Math.min(availableNetworks.length - 1, sel + 1);
-          else vpnSel = Math.min(1, vpnSel + 1);
+          else moveVpnSel(1);
           break;
         case Qt.Key_K:
         case Qt.Key_Up:
           if (section === "networks") sel = Math.max(0, sel - 1);
-          else vpnSel = Math.max(0, vpnSel - 1);
+          else moveVpnSel(-1);
           break;
         case Qt.Key_Return:
         case Qt.Key_Enter:
@@ -1463,6 +1474,7 @@ Item {
 
       // ----- VPN: GlobalProtect + Tailscale, see header comment -----
       Section {
+        visible: dropdownRoot.vpnRows.length > 0
         width: parent.width
         label: "vpn"
         labelColor: dropdownRoot.colors[4]
@@ -1472,6 +1484,7 @@ Item {
         spacing: 6
 
         Rectangle {
+          visible: HostConfig.vpn
           width: parent.width
           implicitHeight: gpRow.implicitHeight + 4
           radius: Globals.eyeCandyOff ? 0 : 2
@@ -1487,7 +1500,7 @@ Item {
               font.family: "JetBrains Mono"
               font.pixelSize: 13
             }
-            Text { text: "LUC (GlobalProtect)"; color: dropdownRoot.fgColor; font.family: "JetBrains Mono"; font.pixelSize: 13; Layout.leftMargin: 6 }
+            Text { text: HostConfig.vpnLabel; color: dropdownRoot.fgColor; font.family: "JetBrains Mono"; font.pixelSize: 13; Layout.leftMargin: 6 }
             Item { Layout.fillWidth: true }
             Text {
               text: dropdownRoot.gpBusy ? "…" : dropdownRoot.gpStatus === "connected-internal" ? "up · internal" : dropdownRoot.gpStatus === "connected" ? "up" : dropdownRoot.gpStatus === "agent-down" ? "agent down" : dropdownRoot.gpStatus
@@ -1500,6 +1513,7 @@ Item {
         }
 
         Rectangle {
+          visible: HostConfig.tailscale
           width: parent.width
           implicitHeight: tsRow.implicitHeight + 4
           radius: Globals.eyeCandyOff ? 0 : 2
@@ -2090,7 +2104,7 @@ Item {
     Flow {
       width: parent.width
       spacing: 14
-      readonly property var hints: dropdownRoot.view === "main"
+      readonly property var allHints: dropdownRoot.view === "main"
         ? (dropdownRoot.section === "networks"
           ? [{ k: "tab", l: "vpn ↔ networks" }, { k: "j/k", l: "move" }, { k: "⏎", l: "connect" }, { k: "e", l: "edit" }, { k: "d", l: "disconnect" }, { k: "r", l: "rescan" }, { k: "esc", l: "close" }]
           : [{ k: "tab", l: "vpn ↔ networks" }, { k: "j/k", l: "move" }, { k: "⏎/space", l: "toggle" }, { k: "esc", l: "close" }])
@@ -2099,6 +2113,7 @@ Item {
           : dropdownRoot.view === "eth"
           ? [{ k: "j/k", l: "port" }, { k: "u s h b o", l: "role" }, { k: "⏎", l: "apply" }, { k: "x", l: "revert" }, { k: "t", l: "test" }, { k: "v", l: "vlan" }, { k: "m", l: "advanced" }, { k: "esc", l: "back" }]
           : [{ k: "space", l: dropdownRoot.hsOn ? "stop" : "start" }, { k: "1", l: "wifi" }, { k: "esc", l: "back" }]
+      readonly property var hints: allHints.filter(h => h.k !== "tab" || dropdownRoot.vpnRows.length > 0)
       Repeater {
         model: parent.hints
         RowLayout {
@@ -2167,7 +2182,7 @@ Item {
             font.pixelSize: 15
           }
           Text {
-            text: "LUC (GlobalProtect)"
+            text: HostConfig.vpnLabel
             color: dropdownRoot.fgColor
             font.family: "JetBrains Mono"
             font.weight: Font.DemiBold

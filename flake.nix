@@ -40,7 +40,7 @@
 
     # Declarative per-game Steam config (Proton version, launch options,
     # DLL overrides, mod files). Steam has no home-manager module of its
-    # own; this one patches Steam's config files for us. See home/steam.nix.
+    # own; this one patches Steam's config files for us. See hosts/coelos/apps/steam.nix.
     steam-config-nix = {
       url = "github:different-name/steam-config-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -55,15 +55,58 @@
       ...
     }:
     let
-      system = "x86_64-linux";
-      pkgs-unstable = import nixpkgs-unstable {
-        inherit system;
-        config.allowUnfree = true;
-      };
-      pkgs-pinned = import inputs.nixpkgs-pinned {
-        inherit system;
-        config.allowUnfree = true;
-      };
+      inherit (nixpkgs) lib;
+      system = "x86_64-linux"; # for the checks; each host sets its own
+
+      # One system per folder in hosts/ (the folder name is the hostname);
+      # folders starting with "_" are templates.
+      hostNames = lib.attrNames (
+        lib.filterAttrs (n: type: type == "directory" && !lib.hasPrefix "_" n) (builtins.readDir ./hosts)
+      );
+
+      mkHost =
+        name:
+        let
+          dir = ./hosts + "/${name}";
+          host = import ./lib/host.nix {
+            inherit lib name;
+            file = dir + "/host.nix";
+          };
+          pkgsFrom =
+            input:
+            import input {
+              inherit (host) system;
+              config.allowUnfree = true;
+            };
+        in
+        lib.nixosSystem {
+          inherit (host) system;
+          specialArgs = {
+            inherit inputs host;
+            pkgs-unstable = pkgsFrom nixpkgs-unstable;
+            pkgs-pinned = pkgsFrom inputs.nixpkgs-pinned;
+          };
+          modules = [
+            ./configuration.nix
+            (dir + "/hardware.nix")
+            home-manager.nixosModules.home-manager
+
+            {
+              home-manager.useGlobalPkgs = true;
+              home-manager.useUserPackages = true;
+
+              home-manager.users.${host.user.name} = import ./home.nix;
+              # Also reaches the guest, whose profile shares these modules.
+              home-manager.sharedModules = [ { coel.askProxy = lib.mkDefault host.askProxy; } ];
+
+              home-manager.extraSpecialArgs = {
+                inherit inputs host;
+                pkgs-pinned = pkgsFrom inputs.nixpkgs-pinned;
+              };
+            }
+          ]
+          ++ lib.optional (builtins.pathExists (dir + "/apps.nix")) (dir + "/apps.nix");
+        };
     in
     {
       # Unit tests, run by `nix flake check` or one at a time with
@@ -115,27 +158,6 @@
           test-runner = suite "meta" [ ];
         };
 
-      nixosConfigurations.coelos = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {
-          inherit inputs;
-          inherit pkgs-unstable pkgs-pinned;
-        };
-        modules = [
-          ./configuration.nix
-          home-manager.nixosModules.home-manager
-
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-
-            home-manager.users.joelsgc = import ./home.nix;
-
-            home-manager.extraSpecialArgs = {
-              inherit inputs pkgs-pinned;
-            };
-          }
-        ];
-      };
+      nixosConfigurations = lib.genAttrs hostNames mkHost;
     };
 }

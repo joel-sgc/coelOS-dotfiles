@@ -101,7 +101,7 @@ Replaced rofi (`rofi.nix`, its scripts, netpala/bluepala all deleted). Bound via
   `open.er-api.com/v6/latest/USD` hourly (chosen because ECB sources lack Latin American
   currencies), hardcoded table is only a fallback. A valid conversion beats the calculator.
 - Search bangs `@g`/`@ddg`/`@yt` open directly in Zen.
-- "About this system" runs fastfetch in the floating `com.joelsgc.info` terminal; "Purge" runs `coel-purge`.
+- "About this system" runs fastfetch in the floating `com.coelos.info` terminal; "Purge" runs `coel-purge`.
 - Lock entries call `quickshell -p .../lock-real-shell.qml` (never hyprlock directly).
 
 ## Notifications

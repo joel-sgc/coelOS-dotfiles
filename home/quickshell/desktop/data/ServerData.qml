@@ -2,13 +2,14 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "../../services"
 
-// CPU/RAM/disk of the home server (ssh host "server" in ~/.ssh/config), one ssh
+// CPU/RAM/disk of the home server (hosts/<name>/host.nix: server), one ssh
 // round trip per poll: /proc/stat sampled twice 0.3 s apart, meminfo, df.
 Singleton {
   id: root
-  property string sshHost: "server"
-  property string name: "jsgc-server"
+  readonly property string sshHost: HostConfig.serverHost
+  readonly property string name: HostConfig.serverName
   property int refreshSeconds: 30
 
   property bool loaded: false
@@ -34,7 +35,7 @@ Singleton {
   }
 
   function refresh() {
-    if (refreshing) return;
+    if (refreshing || !sshHost) return;
     refreshing = true;
     sampler.running = true;
   }
@@ -60,5 +61,5 @@ Singleton {
     }
   }
   Component.onCompleted: refresh()
-  Timer { interval: root.refreshSeconds * 1000; running: true; repeat: true; onTriggered: root.refresh() }
+  Timer { interval: root.refreshSeconds * 1000; running: root.sshHost !== ""; repeat: true; onTriggered: root.refresh() }
 }

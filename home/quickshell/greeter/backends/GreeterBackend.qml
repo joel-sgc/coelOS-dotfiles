@@ -55,7 +55,7 @@ Item {
   function proceed() { if (authProc.running) authProc.write("go\n"); else if (mock) mockFinish.restart(); }
 
   readonly property var demoUsers: [
-    { name: "joelsgc", init: "J" },
+    { name: "coel", init: "C" },
   ]
   readonly property var demoSessions: [
     { id: "hyprland", name: "Hyprland", exec: "Hyprland", desktopNames: "Hyprland" },
@@ -65,7 +65,7 @@ Item {
     sessions = demoSessions;
     // Dev preview only: QS_GREETER_DEMO_HOLD=1 shows the "staying awake" notice.
     if (mock && Quickshell.env("QS_GREETER_DEMO_HOLD"))
-      holds = [{ user: "joelsgc", who: "CoelOS launcher", why: "keep awake toggled from launcher", blocks: ["idle", "sleep"] }];
+      holds = [{ user: "coel", who: "CoelOS launcher", why: "keep awake toggled from launcher", blocks: ["idle", "sleep"] }];
     checkEnrollment();
   }
 

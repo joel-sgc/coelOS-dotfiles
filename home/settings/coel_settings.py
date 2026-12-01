@@ -16,21 +16,47 @@
 line-based, so comments and layout in the file survive. Paths are dotted and
 quote-aware: monitors."desc:BOE 0x0BCA".scale
 
-File: $COEL_SETTINGS, else ~/.nixos/settings.toml
+Two files: the shared one ($COEL_SETTINGS, else ~/.nixos/settings.toml) and
+this machine's, layered over it ($COEL_HOST_SETTINGS, else
+~/.nixos/hosts/<hostname>/settings.toml). Reads see both merged. `set` and
+`unset` use the host file for monitors, display and keys it already has, the
+shared file otherwise. `edit --host` and `path --host` mean the host file.
 """
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
 import tomllib
 
 MONITOR_KEYS = ("mode", "position", "scale", "transform", "mirror", "disabled")
+HOST_TABLES = ("monitors", "display")  # per machine by nature
 
 
 def settings_path():
     return os.path.expanduser(os.environ.get("COEL_SETTINGS", "~/.nixos/settings.toml"))
+
+
+def host_path():
+    """This machine's file, or None when there is no place for one."""
+    explicit = os.environ.get("COEL_HOST_SETTINGS")
+    if explicit:
+        return os.path.expanduser(explicit)
+    if "COEL_SETTINGS" in os.environ:
+        return None
+    path = os.path.expanduser(f"~/.nixos/hosts/{socket.gethostname()}/settings.toml")
+    # No hosts/<name> folder (the guest account): everything stays shared.
+    return path if os.path.isdir(os.path.dirname(path)) else None
+
+
+def merge(base, over):
+    """`over` wins; tables merge key by key, anything else is replaced."""
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
 
 
 # ------------------------------------------------------------------ paths
@@ -200,17 +226,50 @@ class Doc:
 
 
 # ------------------------------------------------------------------ file io
-def read_text():
+def read_text(path=None):
     try:
-        with open(settings_path()) as f:
+        with open(path or settings_path()) as f:
             return f.read()
     except FileNotFoundError:
         return ""
 
 
-def write_text(text):
+def load_data():
+    """Both files merged. A broken one is reported and skipped, so the other
+    still applies. Raises only when there is nothing usable."""
+    data, errors, usable = {}, [], 0
+    for path in filter(None, (settings_path(), host_path())):
+        try:
+            data = merge(data, tomllib.loads(read_text(path)))
+            usable += 1
+        except tomllib.TOMLDecodeError as e:
+            errors.append(f"{path}: {e}")
+    if errors and not usable:
+        raise tomllib.TOMLDecodeError("; ".join(errors))
+    for e in errors:
+        print("coel-settings: invalid, skipped: " + e, file=sys.stderr)
+    return data
+
+
+def defines(path, parts):
+    try:
+        lookup(tomllib.loads(read_text(path)), parts)
+        return True
+    except (KeyError, TypeError, tomllib.TOMLDecodeError):
+        return False
+
+
+def target_for(parts):
+    """The file `set` writes this key to."""
+    host = host_path()
+    if host and (parts[0] in HOST_TABLES or defines(host, parts)):
+        return host
+    return settings_path()
+
+
+def write_text(text, path=None):
     tomllib.loads(text)  # refuse to write a file that no longer parses
-    path = settings_path()
+    path = path or settings_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".settings.")
     with os.fdopen(fd, "w") as f:
@@ -232,7 +291,7 @@ def apply_idle():
     """hypridle only reads its config at start, so restart it -- but only when the
     [idle] values changed (a restart resets the idle timers)."""
     try:
-        data = tomllib.loads(read_text())
+        data = load_data()
     except tomllib.TOMLDecodeError:
         return
     now, _ = idle_resolve(data)
@@ -309,7 +368,7 @@ def cmd_render_hypridle(rest):
         print("render-hypridle needs " + " ".join("--" + k for k in need) + " [--out FILE]", file=sys.stderr)
         return 2
     try:
-        data = tomllib.loads(read_text())
+        data = load_data()
     except tomllib.TOMLDecodeError as e:
         print(f"coel-settings: settings.toml invalid ({e}); using idle defaults", file=sys.stderr)
         data = {}
@@ -390,51 +449,73 @@ def show(v, prefix=""):
 
 
 def main(argv):
-    args = [a for a in argv if a != "--no-apply"]
+    flags = ("--no-apply", "--host")
+    args = [a for a in argv if a not in flags]
     do_apply = "--no-apply" not in argv
     if not args or args[0] in ("-h", "--help", "help"):
         print(__doc__)
         return 0
     cmd, rest = args[0], args[1:]
+    chosen = settings_path()
+    if "--host" in argv:
+        chosen = host_path()
+        if not chosen:
+            print("coel-settings: this machine has no hosts/<hostname> folder", file=sys.stderr)
+            return 1
 
     if cmd == "path":
-        print(settings_path())
+        print(chosen)
     elif cmd == "list":
-        sys.stdout.write(read_text())
+        host = host_path()
+        if host and os.path.exists(host):
+            print(f"# ---- {settings_path()}")
+            sys.stdout.write(read_text())
+            print(f"\n# ---- {host} (wins)")
+            sys.stdout.write(read_text(host))
+        else:
+            sys.stdout.write(read_text())
     elif cmd == "validate":
-        try:
-            tomllib.loads(read_text())
-        except tomllib.TOMLDecodeError as e:
-            print(f"invalid: {e}", file=sys.stderr)
-            return 1
+        for path in filter(None, (settings_path(), host_path())):
+            try:
+                tomllib.loads(read_text(path))
+            except tomllib.TOMLDecodeError as e:
+                print(f"invalid: {path}: {e}", file=sys.stderr)
+                return 1
         print("ok")
     elif cmd == "get":
         if len(rest) != 1:
             return usage()
         try:
-            show(lookup(tomllib.loads(read_text()), split_path(rest[0])))
+            show(lookup(load_data(), split_path(rest[0])))
         except KeyError:
             print(f"not set: {rest[0]}", file=sys.stderr)
             return 1
     elif cmd in ("set", "unset", "sync-monitors"):
-        doc = Doc(read_text())
         if cmd == "set":
             if len(rest) != 2:
                 return usage()
             parts = split_path(rest[0])
             if not parts:
                 return usage()
+            path = target_for(parts)
+            doc = Doc(read_text(path))
             doc.set(parts, parse_cli_value(rest[1]))
         elif cmd == "unset":
             if len(rest) != 1:
                 return usage()
-            if not doc.unset(split_path(rest[0])):
+            parts = split_path(rest[0])
+            host = host_path()
+            path = host if host and defines(host, parts) else settings_path()
+            doc = Doc(read_text(path))
+            if not doc.unset(parts):
                 print(f"not set: {rest[0]}", file=sys.stderr)
                 return 1
         else:
+            path = host_path() or settings_path()
+            doc = Doc(read_text(path))
             sync_monitors(doc)
         try:
-            write_text(doc.text())
+            write_text(doc.text(), path)
         except tomllib.TOMLDecodeError as e:
             print(f"coel-settings: refusing to write, result would not parse: {e}", file=sys.stderr)
             return 1
@@ -442,9 +523,9 @@ def main(argv):
             return apply()
     elif cmd == "edit":
         editor = os.environ.get("EDITOR", "nano")
-        subprocess.run([editor, settings_path()])
+        subprocess.run([editor, chosen])
         try:
-            tomllib.loads(read_text())
+            tomllib.loads(read_text(chosen))
         except tomllib.TOMLDecodeError as e:
             print(f"coel-settings: file has a syntax error, not applying: {e}", file=sys.stderr)
             return 1

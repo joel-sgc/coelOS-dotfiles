@@ -162,5 +162,59 @@ class CliTests(unittest.TestCase):
         self.assertEqual(cs.monitor_key(dict(base, description="")), "DP-1")
 
 
+class LayerTests(unittest.TestCase):
+    """The shared file with a host file layered over it."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.shared = os.path.join(tmp.name, "settings.toml")
+        self.host = os.path.join(tmp.name, "host.toml")
+        with open(self.shared, "w") as f:
+            f.write(SAMPLE)
+        with open(self.host, "w") as f:
+            f.write('[monitors."desc:A B"]\nscale = 2\n\n[idle]\nlock_minutes = 1\n')
+        self.env = dict(os.environ, COEL_SETTINGS=self.shared, COEL_HOST_SETTINGS=self.host)
+
+    def cli(self, *args, script="home/settings/coel_settings.py"):
+        path = os.path.join(HERE, "..", "..", script)
+        return subprocess.run([sys.executable, path, *args], env=self.env, capture_output=True, text=True)
+
+    def read(self, path):
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+
+    def test_reads_merge_key_by_key(self):
+        self.assertEqual(self.cli("get", 'monitors."desc:A B".scale').stdout.strip(), "2")
+        self.assertEqual(self.cli("get", 'monitors."desc:A B".position').stdout.strip(), '"0x0"')
+
+    def test_monitors_and_display_are_written_to_the_host(self):
+        before = self.read(self.shared)
+        for key in ("monitors.default.scale", "display.scale"):
+            self.assertEqual(self.cli("set", key, "1.5", "--no-apply").returncode, 0)
+        self.assertEqual(self.read(self.shared), before)
+        self.assertEqual(self.read(self.host)["display"]["scale"], 1.5)
+
+    def test_other_keys_go_where_they_are_defined(self):
+        self.cli("set", "idle.lock_minutes", "3", "--no-apply")
+        self.cli("set", "config.input.kb_layout", "de", "--no-apply")
+        self.assertEqual(self.read(self.host)["idle"]["lock_minutes"], 3)
+        self.assertEqual(self.read(self.shared)["config"]["input"]["kb_layout"], "de")
+
+    def test_unset_removes_the_winning_value(self):
+        self.assertEqual(self.cli("unset", 'monitors."desc:A B".scale', "--no-apply").returncode, 0)
+        self.assertNotIn("scale", self.read(self.host)["monitors"]["desc:A B"])
+
+    def test_broken_host_file_leaves_the_shared_one_working(self):
+        with open(self.host, "w") as f:
+            f.write("nonsense =\n")
+        self.assertEqual(self.cli("get", "display.scale").stdout.strip(), "1.0")
+        self.assertEqual(self.cli("validate").returncode, 1)
+
+    def test_shell_table_reader_merges_too(self):
+        r = self.cli("idle", script="home/quickshell/scripts/settings-table.py")
+        self.assertEqual(r.stdout.strip(), '{"lock_minutes": 1}')
+
+
 if __name__ == "__main__":
     unittest.main()

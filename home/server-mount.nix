@@ -1,4 +1,4 @@
-{ pkgs, lib, config, ... }:
+{ pkgs, lib, config, host, ... }:
 
 let
   fusermount = "/run/wrappers/bin/fusermount3";
@@ -8,7 +8,7 @@ let
   # ghost copy of the folder can build up on the real disk. (Before, ~/server was a real
   # directory, and anything written to it while the mount was down -- an app saving to its
   # remembered path -- stayed behind on disk, hidden again by the next mount.)
-  uid = "1000";
+  uid = toString host.user.uid;
   mountPoint = "/run/user/${uid}/server";
 
   # Remove whatever is left at the mount point when no mount is there: a stray directory,
@@ -31,7 +31,7 @@ in
   # (~/server -> the mount point is made by the service below, directly, rather than by
   # home-manager: its links go through a store path, and sandboxed apps -- the Flatpak
   # slicers -- cannot follow a link into /nix. Flatpak apps also need the mount point itself
-  # shared: see services.flatpak.overrides in home/flatpak.nix.)
+  # shared: see services.flatpak.overrides in the host's apps.nix.)
 
   # One-off migration: ~/server used to be a real directory. A symlink cannot replace a
   # directory, so any old directory is moved aside first (never deleted): a still-live mount
@@ -75,8 +75,8 @@ in
       # -f keeps sshfs in the foreground so systemd tracks it; it exits when
       # the connection dies (ServerAlive*), which triggers the restart.
       ExecStart = lib.concatStringsSep " " [
-        "${pkgs.sshfs}/bin/sshfs -f sftp@jsgc-server:/upload %t/server"
-        "-o IdentityFile=%h/.ssh/id_ed25519_coelos_server,IdentitiesOnly=yes"
+        "${pkgs.sshfs}/bin/sshfs -f ${host.serverMount.remote} %t/server"
+        "-o IdentityFile=%h/.ssh/${host.serverMount.identityFile},IdentitiesOnly=yes"
         "-o StrictHostKeyChecking=accept-new,BatchMode=yes"
         "-o ConnectTimeout=10,ServerAliveInterval=15,ServerAliveCountMax=3"
         "-o allow_other,idmap=user"

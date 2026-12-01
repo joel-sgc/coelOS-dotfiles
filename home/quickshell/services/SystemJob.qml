@@ -110,12 +110,16 @@ Singleton {
   }
   function openError() {
     const e = state && state.error;
-    if (e && e.type === "eval") Quickshell.execDetached(["code", "-g", state.flake + "/" + e.file + ":" + e.line + ":" + e.col]);
+    if (!e || e.type !== "eval") return;
+    // VS Code where the host has it, else micro in a terminal.
+    Quickshell.execDetached(["sh", "-c",
+      "command -v code >/dev/null && exec code -g \"$1:$2:$3\"; exec ghostty -e micro -parsecursor true \"$1:$2:$3\"",
+      "open", state.flake + "/" + e.file, String(e.line), String(e.col)]);
   }
   // super+A with the card in view; the delay lets it finish opening first.
   function explain() { explainDelay.restart(); }
   Timer { id: explainDelay; interval: 600; onTriggered: Quickshell.execDetached(["coel-ask-screen"]) }
-  function openLog() { Quickshell.execDetached(["ghostty", "--class=com.joelsgc.floating", "-e", "tail", "-n", "+1", "-F", logPath]); }
+  function openLog() { Quickshell.execDetached(["ghostty", "--class=com.coelos.floating", "-e", "tail", "-n", "+1", "-F", logPath]); }
 
   // ---- generations ----
   property var generations: []

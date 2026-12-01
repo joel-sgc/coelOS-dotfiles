@@ -45,6 +45,13 @@ Singleton {
     onFileChanged: settingsProc.running = true
     onLoaded: settingsProc.running = true
   }
+  FileView {   // this machine's layer; fine if there is none
+    path: HostConfig.hostSettingsPath
+    watchChanges: true
+    printErrors: false
+    onFileChanged: settingsProc.running = true
+    onLoaded: settingsProc.running = true
+  }
   Process {
     id: settingsProc
     command: ["python3", Qt.resolvedUrl("../scripts/settings-table.py").toString().replace("file://", ""), "sounds"]

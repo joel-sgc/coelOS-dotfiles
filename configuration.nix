@@ -1,16 +1,16 @@
 {
   config,
+  lib,
   pkgs,
-  pkgs-unstable,
+  host,
   ...
 }:
 
+# Shared by every host. Per-machine settings: hosts/<name>/ (see lib/host.nix).
+
 {
   imports = [
-    ./hardware-configuration.nix
     ./modules/kdeconnect.nix
-    ./modules/globalprotect-routes.nix
-    ./modules/globalprotect-openconnect.nix
     ./modules/nix-ld.nix
     ./modules/filesystems.nix
     ./modules/greeter.nix
@@ -18,18 +18,16 @@
     ./modules/session-hub.nix
     ./modules/guest.nix
     ./modules/tty.nix
-    ./modules/fnlock/nixos/fnlock.nix
     ./modules/miracast
     ./modules/gcast
     ./modules/airdrop
     ./modules/quickshare
     ./modules/localsend
     ./modules/system-job
-    # On trial (started Oct 2026): returns the EC to the patched RW firmware at
-    # boot after an EC reset. Each jump is an unclean power-off that counts
-    # toward the TPM lockout limit -- see modules/fnlock/README.md. Remove this
-    # line to turn it off; the service is a no-op while the EC is already on RW.
-    ./modules/fnlock/nixos/ec-jump-rw.nix
+  ]
+  ++ lib.optionals host.features.vpn [
+    ./modules/globalprotect-routes.nix
+    ./modules/globalprotect-openconnect.nix
   ];
 
   # The Quickshell/greetd login screen (modules/greeter.nix is a no-op
@@ -46,13 +44,21 @@
   # A guest account (login screen: "guest", no password) whose home lives in RAM
   # and is wiped when it logs out. Not an admin, no Nix builds, no VPN, no
   # network changes. See modules/guest.nix and home/guest.nix.
-  services.coel-guest.enable = true;
+  services.coel-guest.enable = host.features.guest;
 
   # Rebuild / Update / Purge / rollback as background jobs on the pill.
   services.coel-job = {
     enable = true;
-    user = "joelsgc";
-    flake = "/home/joelsgc/.nixos";
+    user = host.user.name;
+    flake = "${config.users.users.${host.user.name}.home}/.nixos";
+  };
+
+  # What the Quickshell panel needs to know about this machine
+  # (home/quickshell/services/HostConfig.qml). World-readable: no secrets or
+  # account names.
+  environment.etc."coel/host.json".text = builtins.toJSON {
+    inherit (host) name features server;
+    vpnName = host.vpn.name;
   };
 
   ##############################################################################
@@ -67,15 +73,13 @@
     "quiet"
     "splash"
   ];
-  boot.initrd.kernelModules = [ "amdgpu" ];
-
   # Plymouth and its handoff to the login screen: modules/boot-splash.nix.
 
   ##############################################################################
   # Networking
   ##############################################################################
 
-  networking.hostName = "coelos";
+  networking.hostName = host.name;
   networking.networkmanager.enable = true;
   networking.firewall.checkReversePath = false; # Needed for ProtonVPN
 
@@ -104,20 +108,21 @@
   };
 
   # Tailscale
-  services.tailscale.enable = true;
-  # Lets joelsgc run `tailscale up/down/set/...` without sudo. Applied via a
-  # oneshot systemd unit (tailscaled-set, from the tailscale module itself)
-  # that runs `tailscale set --operator=joelsgc` automatically after every
-  # boot -- equivalent to running that command by hand, just declarative.
-  services.tailscale.extraSetFlags = [
-    "--operator=joelsgc"
-    "--accept-routes"
-    "--ssh"
-    "--exit-node=100.98.151.60" # jsgc-server; a MagicDNS name or the node ID also works
-    "--exit-node-allow-lan-access"
-  ];
-  networking.firewall.allowedUDPPorts = [ 41641 ];
-  networking.firewall.trustedInterfaces = [ "tailscale0" ];
+  services.tailscale.enable = host.features.tailscale;
+  # --operator lets the user run `tailscale up/down/set/...` without sudo.
+  # Applied via a oneshot systemd unit (tailscaled-set, from the tailscale
+  # module itself) after every boot.
+  services.tailscale.extraSetFlags = lib.optionals host.features.tailscale (
+    [ "--operator=${host.user.name}" ]
+    ++ lib.optional host.tailscale.acceptRoutes "--accept-routes"
+    ++ lib.optional host.tailscale.ssh "--ssh"
+    ++ lib.optionals (host.tailscale.exitNode != "") [
+      "--exit-node=${host.tailscale.exitNode}"
+      "--exit-node-allow-lan-access"
+    ]
+  );
+  networking.firewall.allowedUDPPorts = lib.optional host.features.tailscale 41641;
+  networking.firewall.trustedInterfaces = lib.optional host.features.tailscale "tailscale0";
 
   # mDNS browsing for casting (Chromecast/AirPlay discovery, used by
   # gnome-network-displays and coel-cast-scan). Browse only: nothing about
@@ -131,28 +136,28 @@
   };
   # Miracast (Wi-Fi Direct): the TV connects back to the source's RTSP
   # control port.
-  networking.firewall.allowedTCPPorts = [ 7236 ];
+  networking.firewall.allowedTCPPorts = lib.optional host.features.miracast 7236;
   # Miracast discovery/link daemon (modules/miracast, see its README.md).
-  services.miracast.enable = true;
-  services.miracast.interface = "wlp1s0";
+  services.miracast.enable = host.features.miracast;
+  services.miracast.interface = lib.mkIf host.features.miracast host.wifiInterface;
 
   # Google Cast sender (modules/gcast, see its README.md): coel-gcast scan / cast / stop.
-  services.gcast.enable = true;
+  services.gcast.enable = host.features.gcast;
 
   # AirDrop via Owly (modules/airdrop, see its README.md).
-  services.airdrop.enable = true;
+  services.airdrop.enable = host.features.airdrop;
 
   # LocalSend (modules/localsend, see its README.md).
   services.coel-localsend = {
-    enable = true;
-    name = "CoelOS";
+    enable = host.features.localsend;
+    name = host.localsendName;
   };
 
   # Quick Share (modules/quickshare, see its README.md).
-  services.quickshare = {
+  services.quickshare = lib.mkIf host.features.quickshare {
     enable = true;
-    user = "joelsgc";
-    wifiInterface = "wlp1s0";
+    user = host.user.name;
+    wifiInterface = host.wifiInterface;
   };
 
   # Open ports in the firewall.
@@ -162,7 +167,7 @@
   # networking.firewall.enable = false;
 
   # Personal server sshfs mount
-  programs.fuse.userAllowOther = true;
+  programs.fuse.userAllowOther = host.features.serverMount;
   # The server mount itself is a user service, not a fileSystems entry: see
   # home/server-mount.nix (an fstab/automount entry leaves a ghost directory
   # and stalls anything that stats ~/server while the server is down).
@@ -178,16 +183,6 @@
   # battery/power data (poweralertd, the Quickshell panel) comes from UPower.
   services.udisks2.enable = true;
   services.upower.enable = true;
-
-  # The USB-C hub dongle (VIA hub 2109:0817 + Realtek r8152 Ethernet + card
-  # reader) on xhci 0000:c3:00.3 reset itself every ~10 s the moment the Ethernet
-  # link carried traffic (kernel: "Tx status -71", then "usb 6-1: reset
-  # SuperSpeed USB device"), which kept dropping the shared connection to the
-  # Raspberry Pi. Turning USB3 link power management (U1/U2) off on that
-  # controller's ports stopped it. Glob so it does not depend on the bus number.
-  systemd.tmpfiles.rules = [
-    "w /sys/bus/pci/devices/0000:c3:00.3/usb*/*-0:1.0/usb*-port*/usb3_lpm_permit - - - - 0"
-  ];
 
   # The Plasma module also supplied the system fonts and default families;
   # without them GTK/wx apps (OrcaSlicer, ...) fall back to DejaVu and
@@ -219,10 +214,7 @@
     });
   };
 
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
-  };
+  services.xserver.xkb = { inherit (host.region.keyboard) layout variant; };
 
   services.xserver.desktopManager.xterm.enable = false;
   services.xserver.excludePackages = [ pkgs.xterm ];
@@ -348,20 +340,20 @@
 
   nix.settings.trusted-users = [
     "root"
+  ]
+  ++ lib.optionals host.user.nixTrusted [
     "@wheel"
-    "joelsgc"
+    host.user.name
   ];
-  users.users."joelsgc" = {
+  users.users.${host.user.name} = {
     isNormalUser = true;
-    description = "JoelSGC";
+    inherit (host.user) uid description;
     extraGroups = [
       "networkmanager"
       "wheel"
-      "globalprotect"
       "video"
-      "libvirtd" # manage VMs without sudo -- see Virtualisation section
-      "dialout"
-    ];
+    ]
+    ++ lib.optional host.features.vpn "globalprotect";
     shell = pkgs.zsh;
   };
 
@@ -423,16 +415,9 @@
   programs.appimage = {
     enable = true;
     binfmt = true;
-    # Base appimage-run's FHS env doesn't ship WebKitGTK (too big to
-    # include by default) -- added for OrcaSlicer-Nonplanar's AppImage,
-    # which embeds a webview and needs libwebkit2gtk-4.1.so.0.
-    package = pkgs.appimage-run.override {
-      extraPkgs = pkgs: [ pkgs.webkitgtk_4_1 ];
-    };
   };
 
   environment.systemPackages = [
-    pkgs.framework-tool
     pkgs.micro
     pkgs.git
     pkgs.sshfs
@@ -468,48 +453,18 @@
     pkgs.ncdu
     pkgs.jq
 
-    pkgs.vlc
     pkgs.ffmpeg
 
-    # VS Code's jnoortheen.nix-ide extension talks to these -- LSP +
+    # Editor tooling (micro, VS Code's nix-ide) talks to these -- LSP +
     # semantic highlighting/diagnostics, and format-on-save, for .nix files.
     pkgs.nixd
     pkgs.nixfmt
     pkgs.dmidecode
-
-    # Freecad from unstable
-    pkgs-unstable.freecad
-
-    # Wireshark
-    pkgs.wireshark
   ];
 
   services.flatpak.enable = true;
 
-  ##############################################################################
-  # Virtualisation
-  ##############################################################################
-
-  # For testing GlobalProtect's HIP compliance detection on a real .deb/.rpm
-  # target (Palo Alto's Linux client is only built/tested for those) -- to
-  # check whether the empty anti-malware/firewall detection
-  # (modules/globalprotect/globalprotect-hip-investigation.md) is a
-  # NixOS/vendoring quirk or a genuine cross-distro OPSWAT limitation.
-  virtualisation.libvirtd.enable = true;
-  virtualisation.spiceUSBRedirection.enable = true;
-  programs.virt-manager.enable = true;
-  virtualisation.podman.enable = true;
-
   services.udev.extraRules = ''
-    # Dolphin lists both the raw LUKS container partition ("Encrypted Drive",
-    # nvme0n1p2/p3) and the unlocked mapping on top of it ("Internal Drive",
-    # dm-0/dm-1) -- the same storage twice. Hide the raw containers (matched by
-    # the LUKS UUIDs from hardware-configuration.nix) from UDisks/Solid; the
-    # unlocked volumes stay visible and nothing about unlocking/mounting changes.
-    ENV{ID_FS_TYPE}=="crypto_LUKS", ENV{ID_FS_UUID}=="e5e26cad-5394-4351-a7b4-d2f44f8f4972", ENV{UDISKS_PRESENTATION_HIDE}="1", ENV{UDISKS_IGNORE}="1"
-    ENV{ID_FS_TYPE}=="crypto_LUKS", ENV{ID_FS_UUID}=="2ad05545-2e7b-4191-93ad-3f654549bb9d", ENV{UDISKS_PRESENTATION_HIDE}="1", ENV{UDISKS_IGNORE}="1"
-    KERNEL=="sda", GROUP="kvm", MODE="0660"
-
     # The Bluetooth radio keeps ending up soft-blocked for no reason (seen
     # as "Failed to set mode: Failed (0x03)" in bluetoothd), and
     # systemd-rfkill then persists that across reboots. Nothing here
@@ -519,23 +474,10 @@
   '';
 
   ##############################################################################
-  # Gaming
-  #
-  # Steam itself has to be enabled here, not in home-manager: it needs
-  # 32-bit graphics libraries (programs.steam.enable turns on
-  # hardware.graphics.enable32Bit for us), controller udev rules, and the
-  # FHS/pressure-vessel sandbox, none of which a user profile can provide.
-  # Per-game settings (Proton version, launch options, mod files) live in
-  # home/steam.nix.
-  ##############################################################################
-
-  programs.steam.enable = true;
-
-  ##############################################################################
   # Other Services
   ##############################################################################
 
-  services.openssh.enable = true;
+  services.openssh.enable = host.features.sshServer;
 
   programs.firefox.enable = false;
 
@@ -543,8 +485,8 @@
   # Locale / Time
   ##############################################################################
 
-  time.timeZone = "America/Chicago";
-  i18n.defaultLocale = "en_US.UTF-8";
+  time.timeZone = host.region.timeZone;
+  i18n.defaultLocale = host.region.locale;
 
   ##############################################################################
   # State Version
@@ -553,5 +495,5 @@
   # This value determines the NixOS release from which the default settings
   # for stateful data, like file locations and database versions, were taken.
   # Leave this at the release version of the first install of this system.
-  system.stateVersion = "26.05";
+  system.stateVersion = host.stateVersion;
 }

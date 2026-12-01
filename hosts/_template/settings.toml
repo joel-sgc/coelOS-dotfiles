@@ -1,0 +1,6 @@
+# This machine's settings, layered over ../../settings.toml (see its header).
+# The Displays picker adds [monitors.*] tables here when you keep a layout.
+# Anything else in the shared file can be overridden, for example:
+#
+# [display]
+# scale = 1.25
