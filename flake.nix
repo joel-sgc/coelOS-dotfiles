@@ -124,6 +124,17 @@
               cat "$TMPDIR/results.txt"
               cp "$TMPDIR/results.txt" $out
             '';
+          filesSuite =
+            name: tools:
+            (suite name tools).overrideAttrs {
+              nativeBuildInputs = [ (checkPkgs.python3.withPackages (p: [ p.pygobject3 ])) ] ++ tools;
+              GI_TYPELIB_PATH = lib.makeSearchPath "lib/girepository-1.0" [
+                checkPkgs.glib.out
+                checkPkgs.gobject-introspection
+                checkPkgs.gdk-pixbuf.out
+              ];
+              XDG_DATA_DIRS = "${checkPkgs.shared-mime-info}/share"; # file types
+            };
         in
         {
           hyprland-grid = suite "hyprland-grid" [ checkPkgs.lua5_5 ];
@@ -137,6 +148,27 @@
           share-hub = suite "share-hub" [ ];
           localsend = suite "localsend" [ checkPkgs.openssl ];
           netwatch = suite "netwatch" [ ];
+          files-view = suite "files-view" [ checkPkgs.nodejs ];
+          # The file helper needs an interpreter with PyGObject, ahead of the plain one.
+          files-list = filesSuite "files-list" [ ];
+          files-git = filesSuite "files-git" [ checkPkgs.git ];
+          files-thumbs = filesSuite "files-thumbs" (
+            with checkPkgs;
+            [
+              poppler-utils
+              ffmpeg-headless
+              ffmpegthumbnailer
+            ]
+          );
+          files-preview = filesSuite "files-preview" (
+            with checkPkgs;
+            [
+              poppler-utils
+              ffmpeg-headless
+              ffmpegthumbnailer
+              libarchive
+            ]
+          );
           # `cargo test` as part of the package builds: the patched library, our backend.
           quickshare-bridge = checkPkgs.callPackage ./modules/quickshare/bridge.nix {
             inherit (inputs) quickshare-direct;

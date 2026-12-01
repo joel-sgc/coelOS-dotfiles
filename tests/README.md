@@ -24,6 +24,7 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 | directory | tests | needs |
 |---|---|---|
 | `bluetooth_agent/` | the BlueZ pairing agent (`home/bluetooth-agent`) against a fake bluetoothd on a private bus | dbus-daemon, dbus-fast |
+| `files/` | the file manager's helper (`modules/files`) on throwaway folders and files | PyGObject; poppler, ffmpeg, ffmpegthumbnailer, libarchive for previews |
 | `gcast/` | Google Cast protocol client, discovery, HLS server (+ `mock_cast.py`, the end-to-end `integration.py`) | openssl; gstreamer for the integration |
 | `miracast/` | Wi-Fi Display logic, profiles, link-daemon helpers; shell end-to-end runs against mock wpa_supplicant / sink / portal | dbus-daemon, dbus-fast for the daemon and portal runs |
 | `netwatch/` | `scripts/coel-netwatch.sh` (restart the panel when NetworkManager restarts) | bash |

@@ -16,6 +16,29 @@
 // weight -- every weight shares the same codepoint per icon name, only the
 // glyph shapes differ between font files).
 const codepoints = {
+  // files/
+  "git-branch": 0xe278, // ph-git-branch
+  "columns": 0xe546, // ph-columns
+  "rows": 0xe5a2, // ph-rows
+  "squares-four": 0xe464, // ph-squares-four
+  "play-circle": 0xe3d2, // ph-play-circle
+  "house": 0xe2c2, // ph-house
+  "snowflake": 0xe5aa, // ph-snowflake
+  "file-doc": 0xeb1e, // ph-file-doc
+  "image": 0xe2ca, // ph-image
+  "code": 0xe1bc, // ph-code
+  "folder": 0xe24a, // ph-folder
+  "file-image": 0xea24, // ph-file-image
+  "file-code": 0xe914, // ph-file-code
+  "cube": 0xe1da, // ph-cube
+  "file-video": 0xea22, // ph-file-video
+  "file-md": 0xed50, // ph-file-md
+  "file-text": 0xe23a, // ph-file-text
+  "arrow-up": 0xe08e, // ph-arrow-up
+  "funnel": 0xe266, // ph-funnel
+  "warning": 0xe4e0, // ph-warning
+  "desktop": 0xe560, // ph-desktop
+  "video-camera": 0xe4da, // ph-video-camera
   // share/ and island/sources/ShareSource.qml
   "share-fat": 0xed52, // ph-share-fat
   "share-network": 0xe408, // ph-share-network

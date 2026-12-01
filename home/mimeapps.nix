@@ -1,28 +1,34 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 
 let
   zen = "zen.desktop";
+  # imv-dir opens the whole folder, so the arrow keys move between pictures.
+  imv = "imv-dir.desktop";
+  vlc = "vlc.desktop";
 
-  # Formats a browser can actually render. Zen's own .desktop file only
-  # declares html/http(s), but GIO and xdg-mime both honor a default listed
-  # in mimeapps.list even when the app doesn't declare the type, so no
-  # desktop-entry override is needed to make these stick.
+  # Formats imv doesn't claim; the browser keeps them.
+  browserImages = [
+    "image/apng"
+    "image/vnd.microsoft.icon"
+    "image/x-icon"
+  ];
+
+  # Zen's own .desktop file only declares html/http(s), but GIO and xdg-mime
+  # both honor a default listed in mimeapps.list even when the app doesn't
+  # declare the type, so no desktop-entry override is needed to make its
+  # entries here stick.
   images = [
     "image/png"
     "image/jpeg"
     "image/gif"
     "image/webp"
     "image/avif"
-    "image/apng"
     "image/svg+xml"
     "image/bmp"
-    "image/vnd.microsoft.icon"
-    "image/x-icon"
     "image/jxl"
     "image/tiff"
   ];
 
-  # mkv and mov only play if the codecs inside are ones Firefox can decode.
   videos = [
     "video/mp4"
     "video/webm"
@@ -32,6 +38,28 @@ let
     "video/mpeg"
     "video/x-msvideo"
     "video/3gpp"
+  ];
+
+  # Named so that nothing which merely declares them (Quick Share's "send"
+  # entry did) becomes the default.
+  audio = [
+    "audio/mpeg"
+    "audio/mp4"
+    "audio/x-m4a"
+    "audio/aac"
+    "audio/flac"
+    "audio/x-flac"
+    "audio/ogg"
+    "audio/x-vorbis+ogg"
+    "audio/opus"
+    "audio/x-opus+ogg"
+    "audio/wav"
+    "audio/x-wav"
+    "audio/vnd.wave"
+    "audio/webm"
+    "audio/x-matroska"
+    "audio/x-aiff"
+    "audio/x-ms-wma"
   ];
 
   # Plain-text-ish types open in micro in a Ghostty window (micro.desktop, see
@@ -44,10 +72,18 @@ let
   ];
 in
 {
+  # The default viewers have to be installed wherever these defaults are.
+  home.packages = [
+    pkgs.imv
+    pkgs.vlc
+  ];
+
   xdg.mimeApps = {
     enable = true;
 
-    defaultApplications = lib.genAttrs (images ++ videos ++ documents) (_: [ zen ])
+    defaultApplications = lib.genAttrs (browserImages ++ documents) (_: [ zen ])
+    // lib.genAttrs images (_: [ imv ])
+    // lib.genAttrs (videos ++ audio) (_: [ vlc ])
     // lib.genAttrs textTypes (_: [ "micro.desktop" ])
     // {
       # Ported from the previous unmanaged ~/.config/mimeapps.list (Zen

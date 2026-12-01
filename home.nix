@@ -37,6 +37,7 @@
     ./home/hypridle.nix
     ./home/wallpaper.nix
     ./home/theme.nix
+    ./home/files.nix
     ./home/fastfetch.nix
     ./home/clipboard.nix
     ./home/os-commands.nix

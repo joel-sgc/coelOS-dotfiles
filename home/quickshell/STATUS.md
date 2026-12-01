@@ -361,3 +361,21 @@ VPN modal drives `coel-vpn-*`.
 - fprintd timeout on the login screen; greeter avatars.
 - Notification reply/action path and history prune untested with real senders.
 - Sharing indicator for the share picker (separate feature, not built).
+
+## Files (`files-shell.qml`, `files/`, `modules/files`, `home/files.nix`)
+
+A file manager meant to replace Dolphin once trusted; design in `example/Files*.dc.html`. Built: browsing, columns,
+list and grid views, sidebar places, breakpoints, filter, sort, history, open, drag out, preview pane, thumbnails
+(freedesktop cache), draggable sidebar/preview dividers (remembered), quick look, git marks. All disk access goes
+through the GIO helper.
+
+- Dolphin stays the `inode/directory` default until file operations have proven themselves (user's staged plan).
+- Show no control for something not built yet. The preview pane never overlaps the files (user dislikes overlays); they
+  reflow beside it. The last view chosen is remembered in `$XDG_STATE_HOME/coel-files/state.json`.
+- Previews: 3D models stay an icon and source stays uncoloured (user's choice for now).
+- Use GIO in the helper for file operations, not the `gio` command (needs progress and conflicts).
+- Inside a `Component`, pass the window's state as `win.files`: `browser: browser` resolves to itself there.
+- Open: tabs (user wants them last), the `~/.nixos` flake strip (rebuild/update through coel-job), column slide
+  animation; then file operations, menus, drop into Files, open with,
+  properties; then drives, gvfs (not enabled) and Trash; picker last. Files opens things with the system defaults
+  (`home/mimeapps.nix`: PDFs in Zen on purpose), not the design's apps; editor is micro.

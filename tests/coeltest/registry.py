@@ -129,6 +129,28 @@ SUITES = [
           command=("nix", "build", "--no-link", "--print-out-paths", "-L",
                    "path:{repo}#checks.x86_64-linux.quickshare")),
 
+    Suite("files-list", "File manager helper: folder listing over its JSON protocol", "files", "python",
+          "files/test_coel_files.py", ("integration",), pymods=("gi",),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf")),
+
+    Suite("files-preview", "File manager helper: previews of text, folders, images, PDFs, videos and archives", "files",
+          "python", "files/test_coel_preview.py", ("integration",), pymods=("gi",),
+          cmds=("pdftoppm", "pdfinfo", "ffmpeg", "ffprobe", "ffmpegthumbnailer", "bsdtar"),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf", "poppler-utils",
+               "ffmpeg", "ffmpegthumbnailer", "libarchive")),
+
+    Suite("files-thumbs", "File manager helper: the shared thumbnail cache", "files", "python",
+          "files/test_coel_thumbs.py", ("integration",), pymods=("gi",), cmds=("pdftoppm", "ffmpeg", "ffmpegthumbnailer"),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf", "poppler-utils",
+               "ffmpeg", "ffmpegthumbnailer")),
+
+    Suite("files-git", "File manager helper: git status of a folder, on throwaway repositories", "files", "python",
+          "files/test_coel_git.py", ("integration",), pymods=("gi",), cmds=("git",),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf", "git")),
+
+    Suite("files-view", "Quickshell: the file manager's locations, sorting, filtering and breakpoints (Node)", "files", "node",
+          "quickshell/files.test.js", cmds=("node",), nix=("nodejs",)),
+
     Suite("netwatch", "Panel restart when NetworkManager restarts (fake gdbus output)", "netwatch", "python",
           "netwatch/test_netwatch.py", cmds=("bash",)),
 
