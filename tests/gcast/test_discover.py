@@ -9,7 +9,7 @@ BROWSE = r'''+;wlp1s0;IPv4;Chromecast-abc;_googlecast._tcp;local
 =;wlp1s0;IPv6;Chromecast-abc;_googlecast._tcp;local;abc.local;fe80::1;8009;"id=abc123" "fn=Living Room" "md=Chromecast"
 =;wlp1s0;IPv4;Chromecast-abc;_googlecast._tcp;local;abc.local;192.168.0.50;8009;"id=abc123" "cd=XYZ" "ve=05" "md=Chromecast" "fn=Living Room" "ca=201221" "st=0"
 =;wlp1s0;IPv4;Google-Home-Mini-77;_googlecast._tcp;local;mini.local;192.168.0.61;8009;"id=77ff" "md=Google Home Mini" "fn=Kitchen speaker \039s"
-=;wlp1s0;IPv4;Joel's Fire TV;_airplay._tcp;local;fire.local;192.168.0.70;7000;"model=x"
+=;wlp1s0;IPv4;Sam's Fire TV;_airplay._tcp;local;fire.local;192.168.0.70;7000;"model=x"
 '''
 
 

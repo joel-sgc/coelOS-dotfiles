@@ -75,7 +75,7 @@ It only accepts the sink the link is up with (`link.remote_ip`).
 ```sh
 coel-miracast scan 30                  # the sink must be on its mirroring screen
 coel-miracast peers --all
-coel-miracast cast "Joel's Fire TV" --source portal      # screen + system audio
+coel-miracast cast "Sam's Fire TV" --source portal      # screen + system audio
 coel-miracast cast "Roku" --source test --pattern smpte  # colour bars, no picker
 coel-miracast stop; coel-miracast disconnect             # between attempts, always both
 coel-miracast engine; coel-miracast logs; coel-miracast scan-stop

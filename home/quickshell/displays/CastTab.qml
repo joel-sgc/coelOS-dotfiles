@@ -12,6 +12,7 @@ ColumnLayout {
   id: tab
   property var be: null
   spacing: 0
+  readonly property string mainName: MainScreen.screen ? MainScreen.screen.name : "screen"
 
   // A "(•) label" option, as in the mockup's share/quality/fps rows.
   component Radio: Rectangle {
@@ -211,7 +212,7 @@ ColumnLayout {
             if (d.unsupported) return ["airplay sending is not available on linux"];
             const rl = be.resLabel(be.shownRes);
             return [
-              be.source === "extend" ? "hyprctl output create headless CAST-1" : "capture eDP-1 · xdg-desktop-portal · pipewire",
+              be.source === "extend" ? "hyprctl output create headless CAST-1" : "capture " + tab.mainName + " · xdg-desktop-portal · pipewire",
               d.proto === "miracast" ? "wi-fi direct p2p · wpa_supplicant" : "mdns _googlecast._tcp · same network as the tv",
               d.proto === "miracast" ? "h.264 " + rl + " @" + be.fps + " → rtsp sink" : "vp8 " + rl + " @" + be.fps + " → cast receiver",
               be.audio ? "audio · pipewire monitor → stream" : "audio · stays on the laptop"
@@ -366,7 +367,7 @@ ColumnLayout {
           const br = { 720: 4, 1080: 8, 1440: 12, 2160: 20 };
           const mbps = (br[L.res] * L.fps / 30 * 0.75 + Math.sin(be.now / 1500) * 0.6).toFixed(1);
           const lat = (d.proto === "miracast" ? 72 : 180) + Math.round(Math.sin(be.now / 2300) * 8);
-          return [["share", L.source === "extend" ? "extended display CAST-1" : "mirroring eDP-1"],
+          return [["share", L.source === "extend" ? "extended display CAST-1" : "mirroring " + tab.mainName],
                   ["quality", be.resLabel(L.res) + " @" + L.fps],
                   ["stream", mbps + " Mbps · " + lat + " ms"],
                   ["audio", L.audio ? "on the tv" : "on the laptop"]].flat();

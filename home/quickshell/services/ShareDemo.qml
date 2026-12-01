@@ -11,7 +11,7 @@ Scope {
 
   // Listed in the fixed order tiles appear in. `after`: ms until it answers.
   property var devices: [
-    { id: "iphone", name: "Joel’s iPhone", kind: "phone", own: true, via: ["airdrop", "localsend"], prefer: "airdrop", after: 1400 },
+    { id: "iphone", name: "Sam’s iPhone", kind: "phone", own: true, via: ["airdrop", "localsend"], prefer: "airdrop", after: 1400 },
     { id: "pixel", name: "Pixel 9", kind: "android", own: true, via: ["quickshare", "localsend"], prefer: "quickshare", after: 700 },
     { id: "thinkpad", name: "thinkpad", kind: "laptop", own: true, via: ["localsend"], prefer: "", after: 300 },
     { id: "macbook", name: "Maya’s MacBook Air", kind: "laptop", own: false, via: ["airdrop"], prefer: "", after: 3600 },
@@ -25,7 +25,7 @@ Scope {
   readonly property var files: ({ kind: "files", title: "3 files", items: [
     { name: "IMG_2041.png", size: 4100000 }, { name: "lab-report.pdf", size: 1200000 }, { name: "dots.tar.gz", size: 19300000 }] })
   readonly property var shot: ({ kind: "files", title: "screenshot", items: [{ name: "screenshot-14-02-11.png", size: 2300000 }] })
-  readonly property var link: ({ kind: "link", title: "link", text: "https://github.com/joel-sgc/coelos-dotfiles" })
+  readonly property var link: ({ kind: "link", title: "link", text: "https://example.com/coelos" })
   property var current: null
 
   property var found: ({})      // id -> answered

@@ -646,8 +646,6 @@ rm -r hosts/coelos      # the author's machine
 
 Set `user.name` and `user.uid` to your existing account (`id`). A different name creates an account **without a password**; set one before logging out.
 
-**Still hardcoded:** the `eDP-1` laptop screen name in the casting and greeter UI.
-
 **4. Build before switching.**
 
 ```sh

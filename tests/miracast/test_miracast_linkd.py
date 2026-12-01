@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import miracast_linkd as m  # noqa: E402
 
 FIRE_TV = {
-    "DeviceName": "Joel's Fire TV",
+    "DeviceName": "Sam's Fire TV",
     "Manufacturer": " ",
     "ModelName": "UB134_STATION",
     "PrimaryDeviceType": bytes([0, 10, 0, 80, 242, 4, 0, 5]),
@@ -75,7 +75,7 @@ class Helpers(unittest.TestCase):
     def test_peer_record(self):
         r = m.peer_record(FIRE_TV, now=1000.0)
         self.assertEqual(r["address"], "6a:9a:87:3c:4e:b4")
-        self.assertEqual(r["name"], "Joel's Fire TV")
+        self.assertEqual(r["name"], "Sam's Fire TV")
         self.assertEqual(r["manufacturer"], "")
         self.assertTrue(r["is_sink"])
         self.assertEqual(r["rssi"], -60)
@@ -107,7 +107,7 @@ class StateTests(unittest.TestCase):
         self.assertTrue(s.expire(now))
         self.assertEqual(list(s.peers), [a["address"]])
         j = s.to_json(now)
-        self.assertEqual(j["peers"][0]["name"], "Joel's Fire TV")
+        self.assertEqual(j["peers"][0]["name"], "Sam's Fire TV")
         self.assertEqual(j["version"], 1)
 
     def test_sinks_sort_first(self):
@@ -117,7 +117,7 @@ class StateTests(unittest.TestCase):
         tv = m.peer_record(FIRE_TV, now=now)
         s.peers[phone["address"]] = phone
         s.peers[tv["address"]] = tv
-        self.assertEqual([p["name"] for p in s.to_json(now)["peers"]], ["Joel's Fire TV", "Phone"])
+        self.assertEqual([p["name"] for p in s.to_json(now)["peers"]], ["Sam's Fire TV", "Phone"])
 
 
 class JoinTests(unittest.TestCase):

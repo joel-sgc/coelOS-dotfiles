@@ -13,7 +13,7 @@ from dbus_fast import BusType
 
 IFACE = "/fi/w1/wpa_supplicant1/Interfaces/7"
 FIRE = {
-    "DeviceName": Variant("s", "Joel's Fire TV"),
+    "DeviceName": Variant("s", "Sam's Fire TV"),
     "ModelName": Variant("s", "UB134_STATION"),
     "PrimaryDeviceType": Variant("ay", bytes([0, 10, 0, 80, 242, 4, 0, 5])),
     "level": Variant("i", -60),

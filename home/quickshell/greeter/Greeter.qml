@@ -136,9 +136,8 @@ Scope {
   // that whole canvas (so the external monitor just shows a plain dark
   // screen, not garbage), but the actual LockScreen UI is positioned at
   // `targetScreen`'s own x/y/width/height sub-rectangle within it --
-  // `eDP-1` by name when present (this machine's real laptop panel),
-  // falling back to the first screen Quickshell sees otherwise. The
-  // literal 2256x1504/0,0 fallbacks only matter if `Quickshell.screens`
+  // the built-in panel when present, falling back to the first screen
+  // Quickshell sees otherwise. The literal 1920x1080/0,0 fallbacks only matter if `Quickshell.screens`
   // is somehow empty, which shouldn't happen in practice.
   //
   // implicitWidth/Height, not width/height -- confirmed live (real
@@ -155,15 +154,17 @@ Scope {
     visible: true
     color: "transparent"
 
-    readonly property var targetScreen: Quickshell.screens.find(s => s.name === "eDP-1")
+    // The built-in panel if there is one (as MainScreen.qml picks it, which
+    // the greeter's config doesn't include), else the first screen.
+    readonly property var targetScreen: Quickshell.screens.find(s => /^(eDP|LVDS|DSI)/i.test(s.name))
       || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
 
     readonly property real canvasWidth: Quickshell.screens.length > 0
       ? Math.max(...Quickshell.screens.map(s => s.x + s.width))
-      : 2256
+      : 1920
     readonly property real canvasHeight: Quickshell.screens.length > 0
       ? Math.max(...Quickshell.screens.map(s => s.y + s.height))
-      : 1504
+      : 1080
 
     implicitWidth: canvasWidth
     implicitHeight: canvasHeight
@@ -182,8 +183,8 @@ Scope {
       id: lockScreen
       x: win.targetScreen ? win.targetScreen.x : 0
       y: win.targetScreen ? win.targetScreen.y : 0
-      width: win.targetScreen ? win.targetScreen.width : 2256
-      height: win.targetScreen ? win.targetScreen.height : 1504
+      width: win.targetScreen ? win.targetScreen.width : 1920
+      height: win.targetScreen ? win.targetScreen.height : 1080
       mode: "login"
       users: backend.users
       selectedUser: backend.selectedUserIndex
@@ -219,8 +220,8 @@ Scope {
       readonly property bool candy: !Globals.eyeCandyOff
       x: win.targetScreen ? win.targetScreen.x : 0
       y: win.targetScreen ? win.targetScreen.y : 0
-      width: win.targetScreen ? win.targetScreen.width : 2256
-      height: win.targetScreen ? win.targetScreen.height : 1504
+      width: win.targetScreen ? win.targetScreen.width : 1920
+      height: win.targetScreen ? win.targetScreen.height : 1080
       visible: running
 
       Rectangle { id: flat; anchors.fill: parent; color: "#282c34" }

@@ -11,7 +11,7 @@ import wfd  # noqa: E402
 
 ROKU = {"name": "Roku Express - 898", "manufacturer": "Roku", "model": "Express",
         "device_type": "7-0050F204-1", "content_protection": "HDCP2.1 port=12000", "audio_codecs": ["LPCM", "AAC"]}
-FIRE = {"name": "Joel's Fire TV", "manufacturer": "", "model": "UB134_STATION", "content_protection": "none",
+FIRE = {"name": "Sam's Fire TV", "manufacturer": "", "model": "UB134_STATION", "content_protection": "none",
         "audio_codecs": ["LPCM", "AAC"]}
 
 

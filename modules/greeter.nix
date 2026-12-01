@@ -39,7 +39,7 @@ let
 
   # The complete greeter Quickshell config, self-contained in the Nix
   # store -- the greeter runs as an unprivileged `greeter` system user with
-  # no access to /home/joelsgc, so it can't share the lock screen's live
+  # no access to the user's home, so it can't share the lock screen's live
   # repo path the way lock-real-shell.qml does. Copies the lock screen's
   # own component source (home/quickshell/lock/, plus its Phosphor.js/
   # wordmark deps) so the greeter and lock screen stay visually identical,

@@ -10,7 +10,7 @@ import "../island/Parts.js" as P
 import "data"
 
 // The greeting (Desktop Board "Morning greeting"): the first unlock of the day
-// (the day starts at 04:00) says "Good morning, Joel." with a line of what
+// (the day starts at 04:00) says "Good morning, <name>." with a line of what
 // matters today, and each part of that line flies into the card it belongs to
 // while the cards fade in: the greeting becomes the desktop. Holds ~3 s so it
 // can be read (holdMs); any key or click skips it. Landing on windows instead, it's a 5 s glance on the pill,
@@ -36,7 +36,7 @@ Scope {
     stdout: StdioCollector {
       onStreamFinished: {
         const full = text.trim(), u = Quickshell.env("USER") || "";
-        // "JoelSGC" -> "Joel", "Joel Smith" -> "Joel"
+        // "SamSGC" -> "Sam", "Sam Smith" -> "Sam"
         const m = full.match(/^[A-Z][a-z]+/) || full.match(/^\S+/);
         g.name = m ? m[0] : (u.charAt(0).toUpperCase() + u.slice(1));
       }

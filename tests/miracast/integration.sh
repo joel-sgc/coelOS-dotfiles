@@ -20,7 +20,7 @@ echo "--- status (before scan)"; $ctl status
 echo "--- scan";                  $ctl scan 20
 sleep 3
 echo "--- peers";                 $ctl peers
-$ctl peers | grep -q "Joel's Fire TV"
+$ctl peers | grep -q "Sam's Fire TV"
 $ctl peers | grep -q "bedroom tv"
 echo "--- state json (excerpt)";  $ctl json | head -30
 echo "--- connect: the mock fails every formation, so expect 3 attempts then an error"
