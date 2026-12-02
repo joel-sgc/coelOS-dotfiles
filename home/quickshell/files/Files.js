@@ -282,7 +282,7 @@ function bulkPlan(names, find, replace, taken) {
 function runnable(entry) { return !!entry && entry.exec === true && !entry.dir; }
 
 // Archives that Extract is offered on, and the folder one would unpack into: "a.tar.gz" -> "a".
-function isArchive(entry) { return !!entry && !entry.dir && kindName(entry) === "arc"; }
+function isArchive(entry) { return !!entry && typeof entry.name === "string" && !entry.dir && kindName(entry) === "arc"; }
 function archiveStem(name) {
   const dot = name.lastIndexOf(".");
   let stem = dot > 0 ? name.slice(0, dot) : name;
@@ -490,6 +490,60 @@ function nameProblem(name) {
   let bytes = 0;
   for (const ch of name) { const c = ch.codePointAt(0); bytes += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
   return bytes > 255 ? "that name is too long" : "";
+}
+
+// ----- the file picker (what an app asking for a file gets; the contract is modules/files/coel_portal.py) -----
+//
+// spec: { mode: "open" | "folder" | "save" | "savefiles", title, accept, multiple, folder (uri or ""),
+//         filters: [{ name, rules: [["glob", "*.png"] | ["mime", "image/*"]] }], filter (index or -1),
+//         name (save), names (savefiles) }
+
+// "*.png" as a regular expression: the whole name, any case; only * and ? mean anything.
+function globRegex(glob) {
+  return new RegExp("^" + glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", "i");
+}
+
+// Does the entry pass this filter (a name and rules)? No filter passes everything.
+function pickMatches(filter, entry) {
+  if (!filter || !filter.rules || !filter.rules.length) return true;
+  const type = (entry.type || "").toLowerCase();
+  return filter.rules.some(r => {
+    if (r[0] === "glob") return globRegex(r[1]).test(entry.name);
+    const want = String(r[1]).toLowerCase();
+    return want.endsWith("/*") ? type.indexOf(want.slice(0, -1)) === 0 : type === want;
+  });
+}
+
+// What the folder shows: folders always (you walk through them), files only when something
+// would take them: never when a folder is wanted, and only those the chosen filter passes.
+function pickShows(spec, entry) {
+  if (!spec) return true;
+  if (entry.dir) return true;
+  if (spec.mode === "folder" || spec.mode === "savefiles") return false;
+  return pickMatches(spec.filters && spec.filter >= 0 ? spec.filters[spec.filter] : null, entry);
+}
+
+// The files the buttons would hand back, or null when it isn't ready: `chosen` are the
+// selected entries, `here` the folder's uri, `name` what is typed in the name field.
+function pickResult(spec, chosen, here, name) {
+  const inHere = n => (here.replace(/\/+$/, "")) + "/" + encodeURIComponent(n);
+  if (spec.mode === "open") {
+    const files = chosen.filter(e => !e.dir);
+    if (!files.length || files.length !== chosen.length || (!spec.multiple && files.length > 1)) return null;
+    return files.map(e => e.uri);
+  }
+  if (spec.mode === "folder") {
+    const dirs = chosen.filter(e => e.dir);
+    if (chosen.length && (dirs.length !== chosen.length || (!spec.multiple && dirs.length > 1))) return null;
+    return dirs.length ? dirs.map(e => e.uri) : [here];
+  }
+  if (spec.mode === "save") return nameProblem(name) === "" ? [inHere(name)] : null;
+  if (spec.mode === "savefiles") {
+    const dirs = chosen.filter(e => e.dir);
+    const target = dirs.length === 1 && chosen.length === 1 ? dirs[0].uri : here;
+    return (spec.names || []).map(n => target.replace(/\/+$/, "") + "/" + encodeURIComponent(n));
+  }
+  return null;
 }
 
 // Where the name's extension starts, so renaming selects only the stem.

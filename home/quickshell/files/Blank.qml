@@ -24,7 +24,7 @@ Column {
     wrapMode: Text.Wrap
     textFormat: Text.PlainText
     font.pixelSize: 15
-    text: !blank.failure ? (blank.browser.filter ? "nothing matches “" + blank.browser.filter + "”" : "empty folder")
+    text: !blank.failure ? (blank.browser.filter ? "nothing matches “" + blank.browser.filter + "”" : blank.browser.chooser && blank.browser.entries.length ? "nothing to choose here" : "empty folder")
       : blank.failure.code === "denied" ? F.pretty(blank.browser.uri, blank.browser.home) + " can’t be read"
       : blank.failure.code === "not-found" ? F.pretty(blank.browser.uri, blank.browser.home) + " isn’t there"
       : "can’t open this folder"
@@ -35,6 +35,6 @@ Column {
     wrapMode: Text.Wrap
     textFormat: Text.PlainText
     color: Pal.muted
-    text: blank.failure ? blank.failure.message : blank.browser.filter ? "esc clears the filter" : blank.browser.entries.length ? "only hidden files here · . shows them" : ""
+    text: blank.failure ? blank.failure.message : blank.browser.filter ? "esc clears the filter" : blank.browser.chooser && blank.browser.entries.length ? "files that don’t fit what is asked for are hidden" : blank.browser.entries.length ? "only hidden files here · . shows them" : ""
   }
 }

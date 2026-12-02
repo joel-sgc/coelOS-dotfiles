@@ -84,10 +84,16 @@ in
   # since the Hyprland module only wires this up itself when `package != null`,
   # and that's set to null below.
   xdg.portal.config = {
-    hyprland.default = [
-      "hyprland"
-      "gtk"
-    ];
+    hyprland = {
+      default = [
+        "hyprland"
+        "gtk"
+      ];
+      "org.freedesktop.impl.portal.FileChooser" = [
+        "coel"
+        "gtk"
+      ];
+    };
     common.default = [ "gtk" ];
   };
 

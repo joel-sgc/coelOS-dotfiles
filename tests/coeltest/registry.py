@@ -160,6 +160,10 @@ SUITES = [
           "files/test_coel_apps.py", ("integration",), pymods=("gi",),
           nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf")),
 
+    Suite("files-portal", "File picker: the portal backend that opens Files for an app's Open / Save dialog", "files", "python",
+          "files/test_coel_portal.py", ("integration",), pymods=("gi",), cmds=("dbus-daemon",),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "dbus")),
+
     Suite("files-devices", "File manager helper: drives, the Trash's state, and restoring or deleting for good", "files", "python",
           "files/test_coel_devices.py", ("integration",), pymods=("gi",),
           nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf")),

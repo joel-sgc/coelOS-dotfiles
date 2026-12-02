@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import ".."
@@ -9,13 +10,45 @@ import "Files.js" as F
 // collapses as it narrows is F.breakpoints (as drawn in the design).
 FloatingWindow {
   id: win
-  title: "Files ─ " + (browser.uri ? F.label(browser.uri, browser.home) : "")
+  // An app asked for a file: the portal backend (coel_portal.py) starts this window with the
+  // request as JSON in COEL_FILES_PICK and waits for the answer in the file it names.
+  readonly property var request: { try { return JSON.parse(Quickshell.env("COEL_FILES_PICK") || "null"); } catch (e) { return null; } }
+  readonly property string pickTitle: !request ? "" : request.title || ({ open: "Open a file", folder: "Choose a folder", save: "Save as", savefiles: "Save files in" })[request.mode] || "Choose"
+  title: request ? "Choose ─ " + pickTitle : "Files ─ " + (browser.uri ? F.label(browser.uri, browser.home) : "")
   implicitWidth: 1200
   implicitHeight: 800
   color: Pal.card
   onVisibleChanged: if (!visible) Qt.quit()
 
   readonly property var bp: F.breakpoints(width)
+
+  // ---- picking (see PickBar.qml) ----
+  FileView {
+    id: answerFile
+    path: win.request ? win.request.result : ""
+    onSaved: Qt.quit()
+    onSaveFailed: Qt.quit()
+  }
+  function pickAnswer(uris) {
+    answerFile.setText(JSON.stringify({ uris: uris, filter: browser.chooser ? browser.chooser.filter : -1 }));
+    quitSoon.start();   // if saving never reports
+  }
+  Timer { id: quitSoon; interval: 2000; onTriggered: Qt.quit() }
+  function pickAccept() {
+    const c = browser.chooser;
+    if (!c) return;
+    const uris = F.pickResult(c, browser.targets(), browser.uri, pickBar.name);
+    if (!uris) return;
+    // Saving over something: ask first. (The names that are already in this folder.)
+    const here = browser.entries.map(e => e.name);
+    const taken = c.mode === "save" ? here.filter(n => n === pickBar.name)
+      : c.mode === "savefiles" && uris.every(u => F.sameFolder(F.parent(u), browser.uri)) ? (c.names || []).filter(n => here.indexOf(n) >= 0) : [];
+    if (taken.length) browser.ask("Replace " + (taken.length === 1 ? "“" + taken[0] + "”" : F.plural(taken.length, "file")) + "?",
+      "That is already in this folder; saving replaces it.", "Replace", () => win.pickAnswer(uris));
+    else pickAnswer(uris);
+  }
+  Connections { target: browser; function onChosen() { win.pickAccept(); } }
+  Component.onCompleted: if (request) browser.chooser = request
 
   // ---- the right-click menu (its look is ContextMenu.qml; what is in it, Files.js) ----
   property var menu: null     // { kind, entry, items, sub, subItems, at, subAt, inSub, x, y }
@@ -291,6 +324,7 @@ FloatingWindow {
       else if (e.key === Qt.Key_Escape) {
         if (browser.markedCount) browser.clearMarks();
         else if (browser.filter) browser.filter = "";
+        else if (browser.chooser) Qt.quit();   // asked for a file: Escape is "never mind"
         else if (browser.clip) browser.setClip(null);
       }
       else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Right || e.text === "l") browser.open(browser.item);
@@ -305,8 +339,8 @@ FloatingWindow {
       else if (e.text === ".") browser.hidden = !browser.hidden;
       else if (e.text === "s") browser.cycleSort();
       else if (e.text === "g") going = true;
-      else if (e.text === "t") browser.terminal();
-      else if (e.text === "e") browser.edit(browser.item);
+      else if (e.text === "t" && !browser.chooser) browser.terminal();
+      else if (e.text === "e" && !browser.chooser) browser.edit(browser.item);
       else if (e.key === Qt.Key_Delete) { if (browser.inTrash) browser.askPurge(); else browser.trashTargets(); }
       else if (e.key === Qt.Key_F2) browser.startRename();
       else if (e.key === Qt.Key_F5) browser.reload();
@@ -330,7 +364,7 @@ FloatingWindow {
     Sidebar {
       id: sidebar
       enabled: !win.modal
-      anchors { left: parent.left; top: toolbar.bottom; bottom: status.top }
+      anchors { left: parent.left; top: toolbar.bottom; bottom: pickBar.top }
       width: rail ? 52 : F.width(browser.sidebarWidth, F.SIDEBAR, keys.width, 520)
       rail: win.bp.rail
       browser: browser
@@ -340,13 +374,47 @@ FloatingWindow {
     Item {
       id: body
       enabled: !win.modal
-      anchors { left: sidebar.right; right: parent.right; top: toolbar.bottom; bottom: status.top }
+      anchors { left: sidebar.right; right: parent.right; top: toolbar.bottom; bottom: pickBar.top }
       anchors.rightMargin: win.previewOn ? preview.width : 0
 
       // columns view widths, of all that is right of the sidebar
       readonly property real room: keys.width - sidebar.width
       readonly property real parentWidth: win.columns && !win.bp.compact ? Math.round(room * 0.2) : 0
       readonly property real columnWidth: win.bp.tiny ? room : Math.round(room * (win.bp.compact ? 0.46 : win.bp.wide ? 0.28 : 0.33))
+
+      // Columns view: going into a folder or up out of it slides the columns sideways by
+      // one column, 180 ms (the design's curve). The selection itself moves instantly.
+      // It starts when the new folder is listed, so the old rows don't flash first.
+      clip: true
+      property real slide: 0
+      property real slideFrom: 0
+      property string lastUri: ""
+      Connections {
+        target: browser
+        function onUriChanged() {
+          const was = body.lastUri;
+          body.lastUri = browser.uri;
+          if (!win.columns || was === "") { body.slideFrom = 0; return; }
+          const step = Math.max(40, body.parentWidth > 0 ? body.parentWidth : body.columnWidth);
+          body.slideFrom = F.sameFolder(F.parent(browser.uri), was) ? step : F.sameFolder(F.parent(was), browser.uri) ? -step : 0;
+        }
+        function onListed() {
+          if (body.slideFrom === 0 || browser.loading) return;   // go() lists the old rows at once, then the new ones arrive
+          slideAnimation.stop();
+          body.slide = body.slideFrom;
+          body.slideFrom = 0;
+          slideAnimation.start();
+        }
+      }
+      NumberAnimation {
+        id: slideAnimation
+        target: body
+        property: "slide"
+        to: 0
+        duration: 180
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.2, 0, 0, 1, 1, 1]
+      }
 
       FolderDrop {   // anywhere else in the folder: into the folder itself
         z: -1
@@ -362,16 +430,24 @@ FloatingWindow {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         browser: browser
       }
+      FlakeBar {
+        id: flakeBar
+        anchors { left: parent.left; right: parent.right; top: trashBar.bottom }
+        browser: browser
+        compact: win.bp.compact
+      }
       ParentColumn {
         id: above
         visible: width > 0
-        anchors { left: parent.left; top: trashBar.bottom; bottom: parent.bottom }
+        anchors { left: parent.left; top: flakeBar.bottom; bottom: parent.bottom }
         width: body.parentWidth
+        transform: Translate { x: body.slide }
         browser: browser
         onTouched: keys.forceActiveFocus()
       }
       Loader {
-        anchors { left: above.right; right: parent.right; top: trashBar.bottom; bottom: parent.bottom }
+        anchors { left: above.right; right: parent.right; top: flakeBar.bottom; bottom: parent.bottom }
+        transform: Translate { x: body.slide }
         sourceComponent: keys.grid ? gridView : listView
       }
       Component {
@@ -389,7 +465,7 @@ FloatingWindow {
       enabled: !win.modal
       keyTarget: keys
       visible: win.previewOn
-      anchors { right: parent.right; top: toolbar.bottom; bottom: status.top }
+      anchors { right: parent.right; top: toolbar.bottom; bottom: pickBar.top }
       width: win.columns ? body.room - body.parentWidth - body.columnWidth : F.width(browser.previewWidth, F.PREVIEW, body.room, 320)
       browser: browser
       onTouched: keys.forceActiveFocus()
@@ -400,7 +476,7 @@ FloatingWindow {
       enabled: !win.modal
       visible: !win.bp.rail
       x: sidebar.width - width / 2
-      anchors { top: toolbar.bottom; bottom: status.top }
+      anchors { top: toolbar.bottom; bottom: pickBar.top }
       value: browser.sidebarWidth
       range: F.SIDEBAR
       room: keys.width - 520
@@ -412,7 +488,7 @@ FloatingWindow {
       enabled: !win.modal
       visible: win.previewOn && !win.columns
       x: preview.x - width / 2
-      anchors { top: toolbar.bottom; bottom: status.top }
+      anchors { top: toolbar.bottom; bottom: pickBar.top }
       grows: -1
       value: browser.previewWidth
       range: F.PREVIEW
@@ -426,13 +502,22 @@ FloatingWindow {
     Rectangle {
       visible: browser.dropText !== ""
       z: 20
-      anchors { horizontalCenter: parent.horizontalCenter; bottom: status.top; bottomMargin: 12 }
+      anchors { horizontalCenter: parent.horizontalCenter; bottom: pickBar.top; bottomMargin: 12 }
       width: dropLabel.implicitWidth + 28
       height: 30
       radius: 8
       color: "#252930"
       border { width: 1; color: Pal.blue }
       Mono { id: dropLabel; anchors.centerIn: parent; text: browser.dropText; textFormat: Text.PlainText; color: Pal.fg }
+    }
+
+    PickBar {
+      id: pickBar
+      anchors { left: parent.left; right: parent.right; bottom: status.top }
+      browser: browser
+      compact: win.bp.compact
+      onAccepted: win.pickAccept()
+      onCancelled: Qt.quit()
     }
 
     StatusBar {
@@ -541,7 +626,7 @@ FloatingWindow {
     Rectangle {
       id: help
       visible: false
-      anchors { right: parent.right; bottom: status.top; margins: 12 }
+      anchors { right: parent.right; bottom: pickBar.top; margins: 12 }
       width: helpColumn.width + 32
       height: helpColumn.height + 24
       radius: 16
@@ -583,7 +668,7 @@ FloatingWindow {
       visible: opacity > 0
       opacity: up ? 1 : 0
       Behavior on opacity { NumberAnimation { duration: 140 } }
-      anchors { horizontalCenter: parent.horizontalCenter; bottom: status.top; bottomMargin: 18 }
+      anchors { horizontalCenter: parent.horizontalCenter; bottom: pickBar.top; bottomMargin: 18 }
       width: Math.min(toastRow.implicitWidth + 32, parent.width - 40)
       height: 38
       radius: 10

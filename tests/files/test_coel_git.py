@@ -37,6 +37,15 @@ class Status(HelperCase):
         r = self.status()
         self.assertEqual((r["branch"], r["ahead"], r["behind"], r["changed"], r["marks"]), ("main", 0, 0, 0, {}))
 
+    def test_where_the_top_is_and_whether_it_is_a_flake(self):
+        self.repo()
+        top = self.status()
+        self.assertEqual((os.path.realpath(top["root"]), top["atRoot"], top["flake"]), (os.path.realpath(self.dir), True, False))
+        (self.dir / "flake.nix").write_text("{}")
+        self.assertTrue(self.status()["flake"])
+        inner = self.status(self.dir / "sub")
+        self.assertEqual((inner["atRoot"], inner["flake"]), (False, True))
+
     def test_what_changed_and_what_is_new(self):
         self.repo()
         (self.dir / "kept.txt").write_text("2")                  # modified

@@ -222,7 +222,8 @@ Item {
   }
 
   function refresh(keepScroll) {
-    const list = F.view(entries, { hidden: hidden, filter: filter, sort: sortKey, dir: sortDir });
+    const sorted = F.view(entries, { hidden: hidden, filter: filter, sort: sortKey, dir: sortDir });
+    const list = chooser ? sorted.filter(e => F.pickShows(chooser, e)) : sorted;
     const i = nothing ? -1 : F.reselect(list, selected, current);
     shown = list;
     current = i;
@@ -237,6 +238,7 @@ Item {
   }
 
   onHiddenChanged: refresh(true)
+  onChooserChanged: refresh(true)
   onFilterChanged: refresh(false)
   onSortKeyChanged: refresh(false)
   onSortDirChanged: refresh(false)
@@ -353,8 +355,15 @@ Item {
 
   function isMarked(target) { return marked.hasOwnProperty(target); }
 
+  // ----- the file picker: an app asked for a file (the spec: Files.js pickResult, contract coel_portal.py) -----
+
+  property var chooser: null        // null in a normal window
+  readonly property bool multi: !chooser || chooser.multiple === true
+  signal chosen(var entry)          // a file was opened (double-click, Enter) in a picker: that is the answer
+
   // Ctrl-click: this item is marked or unmarked, and the one selected until now stays selected too.
   function toggleMark(entry, index) {
+    if (!multi) { select(index); return; }
     const next = F.ctrlClickMarks(marked, selected, entry.uri);
     marked = next;
     markedCount = Object.keys(next).length;
@@ -365,6 +374,7 @@ Item {
   // (the anchor stays, so the range can be stretched or shrunk again).
   function markRange(index) {
     if (!shown.length) return;
+    if (!multi) { select(index); return; }
     const to = Math.max(0, Math.min(shown.length - 1, index));
     const from = markAnchor >= 0 && markAnchor < shown.length ? markAnchor : Math.max(0, current);
     const next = {};
@@ -380,6 +390,7 @@ Item {
   // Ctrl-shift: the range joins what is already marked.
   function addRange(index) {
     if (!shown.length) return;
+    if (!multi) { select(index); return; }
     const to = Math.max(0, Math.min(shown.length - 1, index));
     const from = markAnchor >= 0 && markAnchor < shown.length ? markAnchor : Math.max(0, current);
     const next = Object.assign({}, marked);
@@ -393,6 +404,7 @@ Item {
   }
 
   function markAll() {
+    if (!multi) return;
     const next = {};
     for (const e of shown) next[e.uri] = true;
     marked = next;
@@ -846,6 +858,7 @@ Item {
   function open(entry) {
     if (!entry) return;
     if (entry.dir) { go(entry.uri); return; }
+    if (chooser) { chosen(entry); return; }
     // Text goes to micro in Ghostty (xdg-open can't give a terminal program one);
     // everything else to its default app.
     if (["code", "nix", "md", "txt"].includes(F.kindName(entry)) && localPath(entry.uri)) { edit(entry); return; }

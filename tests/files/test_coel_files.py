@@ -6,6 +6,7 @@ import select
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -207,6 +208,64 @@ class Listings(HelperCase):
     def test_it_ends_when_stdin_closes(self):
         self.proc.stdin.close()
         self.assertEqual(self.proc.wait(5), 0)
+
+
+
+class SlowLinks(HelperCase):
+    """A link into a mount that has stopped answering must not hold the folder up. The helper
+    is made to answer links late (COEL_FILES_LINK_DELAY_MS) the way a stuck sshfs would."""
+
+    def setUp(self):
+        os.environ["COEL_FILES_LINK_DELAY_MS"] = "2500"
+        self.addCleanup(os.environ.pop, "COEL_FILES_LINK_DELAY_MS", None)
+        super().setUp()
+
+    def test_the_folder_comes_without_waiting_and_the_link_is_filled_in_later(self):
+        (self.dir / "real").mkdir()
+        (self.dir / "file.txt").write_text("x")
+        os.symlink("real", self.dir / "to-folder")
+        os.symlink("file.txt", self.dir / "to-file")
+        started = time.time()
+        first = self.list()
+        self.assertLess(time.time() - started, 1.5)           # not held up the 2.5 s
+        rows = {e["name"]: e for e in first["entries"]}
+        self.assertEqual((rows["file.txt"]["dir"], rows["real"]["dir"]), (False, True))
+        self.assertTrue(rows["to-folder"]["link"])
+        self.assertFalse(rows["to-folder"]["dir"])             # not known yet: shown as a plain link
+        late = self.reply(timeout=8)                           # then it says again, as a refresh
+        self.assertEqual((late["event"], late["refresh"]), ("listing", True))
+        rows = {e["name"]: e for e in late["entries"]}
+        self.assertTrue(rows["to-folder"]["dir"])
+        self.assertEqual(late["entries"][0]["name"] in ("real", "to-folder"), True)   # folders first again
+        self.assertEqual((rows["to-file"]["dir"], rows["to-file"]["size"]), (False, 1))
+
+    def test_a_listing_without_links_is_not_delayed_or_repeated(self):
+        (self.dir / "a.txt").write_text("x")
+        self.assertEqual(len(self.list()["entries"]), 1)
+        self.send({"op": "list", "req": 2, "path": str(self.dir)})
+        self.assertEqual(self.reply()["req"], 2)
+        self.send({"op": "cancel"})
+
+
+class LinksOnce(HelperCase):
+    def test_what_a_link_leads_to_is_remembered_so_a_second_listing_is_right_at_once(self):
+        (self.dir / "real").mkdir()
+        os.symlink("real", self.dir / "to-folder")
+        self.list()
+        again = {e["name"]: e for e in self.list(req=2)["entries"]}
+        self.assertTrue(again["to-folder"]["dir"])
+
+    def test_a_link_that_is_repointed_is_noticed(self):
+        (self.dir / "real").mkdir()
+        (self.dir / "plain.txt").write_text("x")
+        os.symlink("real", self.dir / "moving")
+        self.assertTrue({e["name"]: e for e in self.list()["entries"]}["moving"]["dir"])
+        os.unlink(self.dir / "moving")
+        os.symlink("plain.txt", self.dir / "moving")
+        self.list(req=2)                                       # (still remembered as a folder here...)
+        late = self.reply(timeout=5)                           # ...then corrected
+        self.assertEqual(late["event"], "listing")
+        self.assertFalse({e["name"]: e for e in late["entries"]}["moving"]["dir"])
 
 
 if __name__ == "__main__":

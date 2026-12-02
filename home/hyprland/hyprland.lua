@@ -123,6 +123,14 @@ local okMisc, errMisc = pcall(hl.config, { misc = {
 } })
 if not okMisc then print("misc (startup look): " .. tostring(errMisc)) end
 
+-- No "what's new" after an update and no donation reminders. Separate pcall
+-- like misc: an option renamed in a later Hyprland must not take the config down.
+local okEco, errEco = pcall(hl.config, { ecosystem = {
+    no_update_news  = true,
+    no_donation_nag = true,
+} })
+if not okEco then print("ecosystem (notices): " .. tostring(errEco)) end
+
 -- settings.toml [config.*]: any Hyprland option, layered over the defaults above.
 -- Arrays of four for gaps mean top, right, bottom, left.
 if type(S.config) == "table" then
@@ -494,6 +502,21 @@ hl.window_rule({
 hl.window_rule({
     name         = "float-portal-dialog",
     match        = { class = "^xdg-desktop-portal-gtk$" },
+    float        = true,
+    size         = "1100 720",
+    center       = true,
+    rounding     = 16,
+    border_size  = 1,
+    border_color = "rgb(404754)",
+    dim_around   = true,
+})
+
+-- The file picker apps get now (coel Files in picker mode, started by the portal
+-- backend in modules/files/coel_portal.py): the same dialog framing as above.
+hl.window_rule({
+    name         = "float-coel-picker",
+    -- (a Hyprland regex must match the whole title, hence the ".*")
+    match        = { class = "^org\\.quickshell$", title = "^Choose .*$" },
     float        = true,
     size         = "1100 720",
     center       = true,

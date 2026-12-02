@@ -281,12 +281,20 @@
     # (the hyprland portal is added by programs.hyprland, built against its package)
     extraPortals = [
       pkgs.xdg-desktop-portal-gtk
+      (pkgs.callPackage ./modules/files/portal.nix { }) # coel Files as the file chooser
     ];
     config = {
-      hyprland.default = [
-        "hyprland"
-        "gtk"
-      ];
+      hyprland = {
+        default = [
+          "hyprland"
+          "gtk"
+        ];
+        # coel Files in picker mode (home/files.nix); gtk is the fallback if it isn't installed
+        "org.freedesktop.impl.portal.FileChooser" = [
+          "coel"
+          "gtk"
+        ];
+      };
       common.default = [ "gtk" ];
     };
   };

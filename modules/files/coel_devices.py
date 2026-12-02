@@ -130,6 +130,20 @@ def network_config(text):
     return out
 
 
+def link_target(path):
+    """Where `path` leads if it is a symbolic link (followed up to a few times), read WITHOUT touching
+    what it leads to. os.path.realpath() stats the target, and a network mount that is reconnecting
+    can hold that stat for minutes; this runs on the helper's one main thread, where that froze
+    every listing. Not a link (or unreadable): the path itself."""
+    for _ in range(8):
+        try:
+            target = os.readlink(path)
+        except OSError:
+            return path
+        path = os.path.normpath(os.path.join(os.path.dirname(path), target))
+    return path
+
+
 def network_places(config, all_mounts, home, probe=lambda mountpoint: ("mounted", None, None)):
     """The configured network places, and any other network mount, with whether each is connected.
     `probe(mountpoint)` says ("mounted" | "stale", total, free) for a mount that is there."""
@@ -137,7 +151,7 @@ def network_places(config, all_mounts, home, probe=lambda mountpoint: ("mounted"
     out, used = [], set()
     for item in config:
         path = home + item["path"][1:] if item["path"] == "~" or item["path"].startswith("~/") else item["path"]
-        real = os.path.realpath(path)
+        real = link_target(path)
         mount = real if real in mountpoints else path if path in mountpoints else None
         entry = {"kind": "network", "label": item["label"], "path": path, "uri": Gio.File.new_for_path(path).get_uri(),
                  "remote": item["remote"], "connectable": item["connect"] is not None, "removable": False, "device": None,

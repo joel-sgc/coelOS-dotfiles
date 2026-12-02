@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "files", "Files.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem };")();
+const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -301,7 +301,7 @@ test("what a group of items is", () => {
 test("which files get a Run item", () => {
   eq([{ exec: true }, { exec: true, dir: true }, { exec: false }, {}, null].map(F.runnable), [true, false, false, false, false]);
   eq([F.archiveStem("a.tar.gz"), F.archiveStem("pics.ZIP"), F.archiveStem("x.TAR.xz"), F.archiveStem(".zip"), F.archiveStem("noext")], ["a", "pics", "x", ".zip", "noext"]);
-  eq([F.isArchive({ name: "a.zip" }), F.isArchive({ name: "a.zip", dir: true }), F.isArchive({ name: "a.txt" }), F.isArchive(null)], [true, false, false, false]);
+  eq([F.isArchive({ name: "a.zip" }), F.isArchive({ name: "a.zip", dir: true }), F.isArchive({ name: "a.txt" }), F.isArchive(null), F.isArchive({ label: "a drive in the sidebar" })], [true, false, false, false, false]);
   const labels = (s) => F.menuItems("file", s).map(i => i.label);
   eq(labels({ archive: "pics" }).filter(l => /^Extract/.test(l)), ["Extract here", "Extract to “pics/”"]);
   eq(labels({ archive: "" }).filter(l => /^Extract/.test(l)), []);
@@ -449,6 +449,46 @@ test("the selection follows the item, or stays where it was", () => {
   eq(F.reselect(list, H + "/gone", 2), 2);
   eq(F.reselect(list, H + "/gone", 99), 4);
   eq(F.reselect([], H + "/gone", 2), -1);
+});
+
+test("picker filters: globs in any case, mime types and wildcards", () => {
+  const png = { name: "Cat.PNG", type: "image/png" }, txt = { name: "a.txt", type: "text/plain" }, odd = { name: "we(ir)d+name.png", type: "" };
+  eq([F.globRegex("*.png").test("cat.PNG"), F.globRegex("*.png").test("cat.png.bak"), F.globRegex("a?c").test("abc"), F.globRegex("a?c").test("abbc")], [true, false, true, false]);
+  eq(F.globRegex("we(ir)d+*").test("we(ir)d+name.png"), true);
+  const images = { name: "Images", rules: [["mime", "image/*"], ["glob", "*.jpeg"]] };
+  eq([png, txt, odd, { name: "x.jpeg", type: "" }].map(e => F.pickMatches(images, e)), [true, false, false, true]);
+  eq([F.pickMatches({ name: "pngs", rules: [["mime", "IMAGE/PNG"]] }, png), F.pickMatches(null, txt), F.pickMatches({ name: "all", rules: [] }, txt)], [true, true, true]);
+});
+
+test("what a picker shows", () => {
+  const dir = { name: "d", dir: true }, png = { name: "a.png", type: "image/png" }, txt = { name: "a.txt", type: "text/plain" };
+  const open = { mode: "open", filters: [{ name: "Images", rules: [["mime", "image/*"]] }], filter: 0 };
+  eq([dir, png, txt].map(e => F.pickShows(open, e)), [true, true, false]);
+  eq([dir, png, txt].map(e => F.pickShows({ mode: "open", filters: open.filters, filter: -1 }, e)), [true, true, true]);
+  eq([dir, png].map(e => F.pickShows({ mode: "folder" }, e)), [true, false]);
+  eq([dir, png].map(e => F.pickShows({ mode: "savefiles" }, e)), [true, false]);
+  eq(F.pickShows(null, png), true);
+});
+
+test("what a picker hands back", () => {
+  const f1 = { uri: "file:///h/a.txt" }, f2 = { uri: "file:///h/b.txt" }, d = { uri: "file:///h/sub", dir: true }, d2 = { uri: "file:///h/other", dir: true };
+  const here = "file:///h";
+  eq(F.pickResult({ mode: "open" }, [f1], here, ""), [f1.uri]);
+  eq(F.pickResult({ mode: "open" }, [], here, ""), null);
+  eq(F.pickResult({ mode: "open" }, [f1, f2], here, ""), null);
+  eq(F.pickResult({ mode: "open", multiple: true }, [f1, f2], here, ""), [f1.uri, f2.uri]);
+  eq(F.pickResult({ mode: "open", multiple: true }, [f1, d], here, ""), null);
+  eq(F.pickResult({ mode: "open" }, [d], here, ""), null);
+  eq(F.pickResult({ mode: "folder" }, [], here, ""), [here]);
+  eq(F.pickResult({ mode: "folder" }, [d], here, ""), [d.uri]);
+  eq(F.pickResult({ mode: "folder" }, [d, d2], here, ""), null);
+  eq(F.pickResult({ mode: "folder", multiple: true }, [d, d2], here, ""), [d.uri, d2.uri]);
+  eq(F.pickResult({ mode: "folder" }, [f1], here, ""), null);
+  eq(F.pickResult({ mode: "save" }, [], here + "/", "my file (1).txt"), ["file:///h/my%20file%20(1).txt"]);
+  eq(F.pickResult({ mode: "save" }, [], here, ""), null);
+  eq(F.pickResult({ mode: "save" }, [], here, "a/b"), null);
+  eq(F.pickResult({ mode: "savefiles", names: ["x.txt", "y z.txt"] }, [], here, ""), ["file:///h/x.txt", "file:///h/y%20z.txt"]);
+  eq(F.pickResult({ mode: "savefiles", names: ["x.txt"] }, [d], here, ""), ["file:///h/sub/x.txt"]);
 });
 
 module.exports = { passed, failed, results };

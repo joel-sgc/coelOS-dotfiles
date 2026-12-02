@@ -2,6 +2,7 @@
 
   {"req": n, "event": "git", "uri": folder, "repo": null}                  not in a repository
   {"req": n, "event": "git", "uri": folder, "repo": {"branch", "ahead", "behind", "changed",
+   "root": path, "atRoot": bool, "flake": bool,                            atRoot: this folder is the top; flake: it has a flake.nix
    "marks": {"name": "M" | "A" | "?" | "U"}}}                              names directly in that folder
 
 A folder is marked when anything inside it is. `git status` can run programs a
@@ -97,15 +98,16 @@ class Git:
         lines = output.decode("utf-8", "surrogateescape").split("\n")
         if not ok or len(lines) < 2 or not lines[0]:
             return self.answer(None)  # not a repository, or one git won't trust
-        prefix = lines[1]
+        root, prefix = lines[0], lines[1]
         self.run(GIT + ["status", "--porcelain=v2", "-z", "--branch", "--untracked-files=normal"],
-                 lambda out, good: self.status(out, good, prefix))
+                 lambda out, good: self.status(out, good, prefix, root))
 
-    def status(self, output, ok, prefix):
+    def status(self, output, ok, prefix, root):
         if not ok:
             return self.answer(None)
         branch, ahead, behind, changed, marks = parse(output, prefix)
-        self.answer({"branch": branch, "ahead": ahead, "behind": behind, "changed": changed, "marks": marks})
+        self.answer({"branch": branch, "ahead": ahead, "behind": behind, "changed": changed, "marks": marks,
+                     "root": root, "atRoot": prefix == "", "flake": os.path.isfile(os.path.join(root, "flake.nix"))})
 
     def run(self, argv, then):
         if self.cancel.is_cancelled():

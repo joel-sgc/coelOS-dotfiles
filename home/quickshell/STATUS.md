@@ -414,8 +414,31 @@ All disk access goes through the GIO helper; changes run as jobs in `modules/fil
 - Extract (right-click an archive: "Extract here" / "Extract to “name/”"): the `extract` job runs bsdtar into a hidden
   scratch folder beside the destination and moves the result in only when it finished, so a bad archive or a stop leaves
   nothing; bsdtar refuses `../`, absolute and symlink-escaping paths. Local files only, no progress bar (bsdtar gives none).
-- Open, in this order: phones and network places (needs gvfs, not enabled), the
-  `~/.nixos` flake strip (rebuild/update through coel-job), column slide animation, tabs (user wants them last); the
-  file picker comes after all of it.
+- Flake strip (`FlakeBar.qml`): shown only in the git root when it holds a `flake.nix` (the helper's git answer carries
+  `root`/`atRoot`/`flake`). rebuild and update just run `coel-job rebuild|update` (Polkit asks, the island shows
+  progress; the strip only shows a running job from `state.json`); diff opens `git diff | less` in ghostty.
+- Columns slide (`FilesWindow.qml`, `body.slide`): entering a folder or going up shifts the parent and current columns
+  by one column, 180 ms. It starts on the *second* `listed` (go() lists the old rows first). The preview column does not move.
+- File picker (apps' Open / Save as): `modules/files/coel_portal.py` is an xdg-desktop-portal backend
+  (`org.freedesktop.impl.portal.FileChooser`, portal name "coel", packaged by `modules/files/portal.nix` into the *system* `xdg.portal.extraPortals`: a `.portal` in the user
+  profile is not found by the portal service; FileChooser prefers it over gtk in both `xdg.portal.config`s). After a
+  rebuild that adds or changes a portal, `systemctl --user restart xdg-desktop-portal` (it reads its config once). Each request starts `coel-files` with the
+  request as JSON in `COEL_FILES_PICK`; `FilesWindow` shows `PickBar` and writes `{uris, filter}` to the file named in it
+  (no file = cancelled). Pure logic (filters, what is shown, what is handed back) is `Files.js` `pick*`, node-tested.
+  Hyprland floats it by title (`^Choose `, rule `float-coel-picker`). The portal's `choices` (extra drop-downs) are not
+  shown, their defaults are returned; `parent_window` is ignored; non-file:// answers are refused. gtk stays installed as
+  the fallback. `coel-pick-file` (scripts/) is a ready-made client for testing the whole chain once rebuilt.
+- A listing never waits on a symlink's target: folders are read without following links (a link into a dead or
+  reconnecting sshfs, like `~/server`, can block a stat for minutes and left the window on "reading…" forever);
+  `Links` in `coel_files.py` finds out where links lead in the background, a listing holds at most 400 ms for that,
+  and a late answer arrives as a `refresh` listing. Tests fake a slow link with `COEL_FILES_LINK_DELAY_MS`.
+  The same goes for the sidebar poll (runs on the helper's one main thread): `network_places` reads `~/server`'s link
+  with `os.readlink` (`link_target`), never `os.path.realpath`/stat on it. A blocked call on that thread freezes *every*
+  reply, which is what the picker's endless "reading…" was. Measured on the flapping mount: old code stalled listings up
+  to 3.2 s, new worst case 84 ms. Anything new on the main thread must not touch a network mount.
+  Other ops that follow links (preview, properties) are not protected the same way.
+- Hyprland window-rule regexes must match the whole string (`^Choose .*$`, not `^Choose `). The config is not
+  reloaded when Home Manager swaps the symlink: `hyprctl reload` after a rebuild that changes a rule.
+- Open, in this order: network places via gvfs (not enabled), phones (MTP, same gvfs), tabs (not a priority).
 - Files opens things with the system defaults (`home/mimeapps.nix`: PDFs in Zen on purpose), not the design's apps;
   the editor is micro.

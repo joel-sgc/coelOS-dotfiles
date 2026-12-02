@@ -2,10 +2,11 @@
 
 import os
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import coel_devices_path  # noqa: F401  (puts modules/files on sys.path)
-from coel_devices import internal_devices, mounts, network_config, network_places, parse_mounts, unescape, unmounted
+from coel_devices import internal_devices, link_target, mounts, network_config, network_places, parse_mounts, unescape, unmounted
 
 from test_coel_ops import Ops
 
@@ -97,6 +98,37 @@ class Network(unittest.TestCase):
         (server,) = self.places(self.CONFIG, [], self.home)
         self.assertEqual((server["state"], server["mounted"], server["total"]), ("offline", False, None))
         self.assertFalse(os.path.exists(self.mount))  # a dangling link: never created, never read
+
+    def test_a_mount_that_has_stopped_answering_is_never_touched(self):
+        """The sidebar is read on the helper's one thread: stat-ing a dead sshfs there froze every listing."""
+        real_lstat, real_stat = os.lstat, os.stat
+        touched = []
+
+        def guard(real):
+            def wrapper(path, *args, **kwargs):
+                if str(path).startswith(self.mount):
+                    touched.append(str(path))
+                    raise AssertionError("stat of the mount: " + str(path))
+                return real(path, *args, **kwargs)
+            return wrapper
+
+        for mounted in ([self.mount], []):
+            with mock.patch.object(os, "lstat", guard(real_lstat)), mock.patch.object(os, "stat", guard(real_stat)), \
+                    mock.patch.object(os, "statvfs", side_effect=AssertionError("statvfs")):
+                (server,) = self.places(self.CONFIG, mounted, self.home)
+            self.assertEqual(touched, [])
+            self.assertEqual(server["mounted"], bool(mounted))
+
+    def test_where_a_link_leads_is_read_without_following_it(self):
+        base = self.home
+        os.symlink("run-server", os.path.join(base, "relative"))
+        os.symlink(os.path.join(base, "relative"), os.path.join(base, "twice"))
+        self.assertEqual(link_target(os.path.join(base, "relative")), os.path.join(base, "run-server"))
+        self.assertEqual(link_target(os.path.join(base, "twice")), os.path.join(base, "run-server"))
+        self.assertEqual(link_target(os.path.join(base, "not-a-link")), os.path.join(base, "not-a-link"))
+        os.symlink("loop-b", os.path.join(base, "loop-a"))
+        os.symlink("loop-a", os.path.join(base, "loop-b"))
+        link_target(os.path.join(base, "loop-a"))   # a loop ends
 
     def test_a_slow_mount_is_stale(self):
         text = f"26 20 0:60 / {self.mount} rw - fuse.sshfs sftp@host:/up rw\n".replace("\\n", "\n")

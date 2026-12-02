@@ -92,6 +92,9 @@ ATTRIBUTES = ",".join((
 ))
 BATCH = 500
 SETTLE_MS = 600  # a folder that keeps changing is re-read this often at most
+LINK_WAIT_MS = 400  # a listing waits this long for where its symbolic links lead, then goes without
+LINK_DELAY_MS = int(os.environ.get("COEL_FILES_LINK_DELAY_MS", "0"))  # tests: make every link slow to answer
+LINK_ATTRS = "standard::type,standard::size,unix::mode,time::modified,standard::fast-content-type"
 
 ERRORS = {
     Gio.IOErrorEnum.NOT_FOUND: "not-found",
@@ -104,21 +107,68 @@ def location(path):
     return Gio.File.new_for_commandline_arg(os.path.expanduser(path))
 
 
-def entry(folder, info):
-    # A link to a folder reports as a folder: links are followed.
+def fields(info):
+    """What an entry says about what it is, from a file's own info (or from where a link leads)."""
     is_dir = info.get_file_type() == Gio.FileType.DIRECTORY
     mode = info.get_attribute_uint32("unix::mode") & 0o7777
     return {
-        "name": info.get_display_name(),
-        "uri": folder.get_child(info.get_name()).get_uri(),
         "dir": is_dir,
         "exec": not is_dir and bool(mode & 0o111) and info.get_file_type() == Gio.FileType.REGULAR,
-        "hidden": info.get_attribute_boolean("standard::is-hidden"),
-        "link": info.get_attribute_boolean("standard::is-symlink"),
         "size": info.get_size(),
         "mtime": info.get_attribute_uint64("time::modified"),
         "type": info.get_attribute_string("standard::fast-content-type") or "",
     }
+
+
+def entry(folder, info):
+    """One listing row. A folder is read without following links (a link's target may be on a
+    mount that has stopped answering, and asking would hold the whole listing up); where links
+    lead is found out separately, see Links."""
+    uri = folder.get_child(info.get_name()).get_uri()
+    row = fields(info)
+    row.update({
+        "name": info.get_display_name(),
+        "uri": uri,
+        "hidden": info.get_attribute_boolean("standard::is-hidden"),
+        "link": info.get_attribute_boolean("standard::is-symlink"),
+    })
+    if row["link"] and Links.known.get(uri):
+        row.update(Links.known[uri])   # "a link to a folder reports as a folder"
+    return row
+
+
+class Links:
+    """Where symbolic links lead. Asked one by one in the background and remembered: a link into a
+    network mount that is reconnecting can take minutes to answer, and must only hold up its own
+    row, never the folder it sits in. (A question that never returns is never asked again.)"""
+
+    known = {}       # uri -> fields of the target, or None for a link that leads nowhere
+    asking = set()
+    listeners = []   # the live Listings
+
+    @classmethod
+    def ask(cls, uri):
+        if uri in cls.asking:
+            return
+        cls.asking.add(uri)
+        file = Gio.File.new_for_uri(uri)
+        start = lambda: file.query_info_async(LINK_ATTRS, Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_LOW, None, cls.answer, uri) or False
+        if LINK_DELAY_MS:
+            GLib.timeout_add(LINK_DELAY_MS, start)
+        else:
+            start()
+
+    @classmethod
+    def answer(cls, file, result, uri):
+        cls.asking.discard(uri)
+        try:
+            now = fields(file.query_info_finish(result))
+        except GLib.Error:
+            now = None
+        changed = cls.known.get(uri, False) != now
+        cls.known[uri] = now
+        for listing in list(cls.listeners):
+            listing.linked(uri, changed)
 
 
 def order(e):
@@ -136,9 +186,18 @@ class Listing:
         self.timer = 0
         self.reading = False
         self.stale = False
+        self.hold = self.resend_timer = 0
+        self.waiting, self.byuri, self.entries, self.sent, self.free = set(), {}, [], False, None
+        Links.listeners.append(self)
         self.start(refresh=False)
 
     def stop(self):
+        if self in Links.listeners:
+            Links.listeners.remove(self)
+        for name in ("hold", "resend_timer"):
+            if getattr(self, name):
+                GLib.source_remove(getattr(self, name))
+                setattr(self, name, 0)
         self.cancel.cancel()
         if self.monitor:
             self.monitor.cancel()
@@ -149,9 +208,13 @@ class Listing:
 
     def start(self, refresh):
         self.refresh, self.reading, self.stale = refresh, True, False
-        self.entries = []
+        for name in ("hold", "resend_timer"):
+            if getattr(self, name):
+                GLib.source_remove(getattr(self, name))
+                setattr(self, name, 0)
+        self.entries, self.waiting, self.byuri, self.sent = [], set(), {}, False
         self.folder.enumerate_children_async(
-            ATTRIBUTES, Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT, self.cancel, self.opened)
+            ATTRIBUTES, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, self.cancel, self.opened)
 
     def opened(self, folder, result):
         try:
@@ -191,12 +254,57 @@ class Listing:
             free = None
         if self.cancel.is_cancelled():
             return
+        self.free = free
+        self.byuri = {e["uri"]: e for e in self.entries if e["link"]}
+        for uri in self.byuri:
+            if uri not in Links.known:
+                self.waiting.add(uri)
+            Links.ask(uri)   # (known ones are asked again: a link can be pointed somewhere else)
+        if self.waiting:
+            self.hold = GLib.timeout_add(LINK_WAIT_MS, self.release)
+        else:
+            self.send()
+
+    def release(self):
+        """Waited long enough for the links: go without the answers of those that are slow."""
+        self.hold = 0
+        self.waiting.clear()
+        self.send()
+        return GLib.SOURCE_REMOVE
+
+    def linked(self, uri, changed):
+        """A link's target has been found out."""
+        row = self.byuri.get(uri)
+        if row is None or self.cancel.is_cancelled():
+            return
+        known = Links.known.get(uri)
+        if known:
+            row.update(known)
+        if uri in self.waiting:
+            self.waiting.discard(uri)
+            if not self.waiting and self.hold:
+                GLib.source_remove(self.hold)
+                self.hold = 0
+                self.send()
+        elif self.sent and changed and not self.resend_timer:
+            self.resend_timer = GLib.timeout_add(150, self.resend)   # late: tell the window again
+
+    def send(self):
         self.reading = False
-        self.emit(req=self.req, event="listing", slot=self.slot, uri=self.folder.get_uri(), free=free,
+        self.sent = True
+        self.entries.sort(key=order)
+        self.emit(req=self.req, event="listing", slot=self.slot, uri=self.folder.get_uri(), free=self.free,
                   refresh=self.refresh, entries=self.entries)
-        self.entries = []
         if self.stale:
             self.changed()
+
+    def resend(self):
+        self.resend_timer = 0
+        if not self.cancel.is_cancelled() and not self.reading:
+            self.entries.sort(key=order)
+            self.emit(req=self.req, event="listing", slot=self.slot, uri=self.folder.get_uri(), free=self.free,
+                      refresh=True, entries=self.entries)
+        return GLib.SOURCE_REMOVE
 
     def failed(self, error):
         if self.cancel.is_cancelled():
