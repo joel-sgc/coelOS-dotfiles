@@ -17,11 +17,102 @@ FloatingWindow {
 
   readonly property var bp: F.breakpoints(width)
 
+  // ---- the right-click menu (its look is ContextMenu.qml; what is in it, Files.js) ----
+  property var menu: null     // { kind, entry, items, sub, subItems, at, subAt, inSub, x, y }
+
+  function menuState(entry) {
+    return { entry: entry, count: browser.markedCount, size: browser.targetsSize,
+      clip: browser.clip ? { n: browser.clip.uris.length } : null, hidden: browser.hidden, view: browser.view,
+      sort: browser.sortKey, inTrash: browser.inTrash, trashCount: browser.trash.count,
+      removable: !!entry && entry.removable === true, mounted: entry ? entry.mounted : undefined,
+      driveKind: entry && entry.kind ? entry.kind : undefined, state: entry ? entry.state : undefined, connectable: !!entry && entry.connectable === true,
+      runnable: F.runnable(entry) && browser.uri.indexOf("file://") === 0, appimage: !!entry && F.isAppImage(entry.name),
+      isText: !!entry && typeof entry.name === "string" && ["code", "nix", "md", "txt"].includes(F.kindName(entry)),
+      archive: entry && F.isArchive(entry) && browser.uri.indexOf("file://") === 0 ? F.archiveStem(entry.name) : "",
+      local: browser.uri.indexOf("file://") === 0 };
+  }
+
+  function openMenu(kind, entry, sx, sy) {
+    const at = keys.mapFromItem(null, sx, sy);
+    menu = { kind: kind, entry: entry, items: F.menuItems(kind, menuState(entry)), sub: "", subItems: [], at: -1, subAt: -1, inSub: false, x: at.x, y: at.y };
+  }
+
+  // Properties of the selection, or of this folder when nothing is selected.
+  function showProps(entries) {
+    browser.openProps(entries.length ? entries : [{ uri: browser.uri, name: F.label(browser.uri, browser.home), dir: true }]);
+  }
+
+  function closeMenu() {
+    menu = null;
+    keys.forceActiveFocus();
+  }
+
+  function showSub(name, focusFirst) {
+    const items = F.menuSub(name, menuState(menu.entry));
+    menu = Object.assign({}, menu, { sub: name, subItems: items, subAt: focusFirst ? F.menuStep(items, -1, 1) : -1, inSub: !!focusFirst });
+  }
+
+  function menuOver(index, inSub) {
+    if (inSub) { menu = Object.assign({}, menu, { subAt: index, inSub: true }); return; }
+    const item = menu.items[index];
+    if (item.sub) { if (menu.sub !== item.sub) showSub(item.sub, false); menu = Object.assign({}, menu, { at: index, inSub: false }); }
+    else menu = Object.assign({}, menu, { at: index, sub: "", subItems: [], subAt: -1, inSub: false });
+  }
+
+  function pick(item) {
+    if (item.sub) { showSub(item.sub, true); return; }
+    runAction(item.act);
+  }
+
+  function runAction(act) {
+    const e = menu ? menu.entry : null;
+    closeMenu();
+    const paths = () => browser.targets().map(t => browser.localPath(t.uri)).filter(p => p !== "").join("\n");
+    if (act === "open") browser.open(e);
+    else if (act === "look") { if (browser.item) win.looking = true; }
+    else if (act === "edit") browser.edit(e);
+    else if (act === "terminal") browser.terminal(e && e.dir ? e : null);
+    else if (act === "cut") browser.copy("cut");
+    else if (act === "copy") browser.copy("copy");
+    else if (act === "copypath") { const p = paths(); if (p) { Quickshell.execDetached(["wl-copy", "--", p]); browser.say("link-simple", "path copied"); } }
+    else if (act === "rename") browser.startRename();
+    else if (act === "openwith") browser.openWithAsk(e);
+    else if (act === "extracthere") browser.extract("here");
+    else if (act === "extractto") browser.extract("folder");
+    else if (act === "bulk") browser.bulkOpen();
+    else if (act === "run") browser.run_(e, "direct");
+    else if (act === "runterm") browser.run_(e, "terminal");
+    else if (act === "runappimage") browser.run_(e, "appimage");
+    else if (act === "mount") browser.mountDrive(e);
+    else if (act === "connect") browser.connectNetwork(e);
+    else if (act === "go") browser.go(e.uri);
+    else if (act === "folderterminal") browser.terminal({ uri: e.uri });
+    else if (act === "folderprops") win.showProps([{ uri: e.uri, name: e.name || e.label, dir: true }]);
+    else if (act === "eject") browser.eject(e);
+    else if (act === "restore") browser.restoreSelected();
+    else if (act === "restoreall") browser.restoreAll();
+    else if (act === "purge") browser.askPurge();
+    else if (act === "emptytrash") browser.askEmptyTrash();
+    else if (act === "props") win.showProps(e === null && browser.markedCount === 0 ? [] : browser.targets());
+    else if (act === "trash") browser.trashTargets();
+    else if (act === "paste") browser.paste();
+    else if (act === "pasteinto") browser.paste(e.uri);
+    else if (act === "newfolder") browser.create("folder");
+    else if (act === "newfile") browser.create("file");
+    else if (act === "selectall") browser.markAll();
+    else if (act === "hidden") browser.hidden = !browser.hidden;
+    else if (act.indexOf("sort:") === 0) browser.setSort(act.slice(5));
+    else if (act.indexOf("view:") === 0) browser.view = act.slice(5);
+  }
+
   readonly property bool columns: browser.view === "columns"
   // Columns view: the preview is its last column. Otherwise the pane is on by
   // default only when there is room for it, and p overrides. It always takes its
   // own width (the files reflow beside it) and never covers anything.
   property bool looking: false     // quick look is open
+  readonly property bool propsOpen: browser.props !== null
+  readonly property bool modal: looking || propsOpen || browser.openWith !== null || browser.confirm !== null || browser.bulk !== null   // nothing under a modal takes input
+  onLookingChanged: keys.forceActiveFocus()
   property var previewChoice: null
   readonly property bool previewOn: !bp.tiny && (columns || (previewChoice === null ? bp.wide : previewChoice))
 
@@ -32,7 +123,8 @@ FloatingWindow {
     id: browser
     previewing: win.previewOn || win.looking
     wantParent: win.columns && !win.bp.compact
-    onSaid: (icon, text) => toast.show(icon, text)
+    onSaid: (icon, text, ms) => toast.show(icon, text, ms)
+    onRenamingChanged: if (renaming === "") keys.forceActiveFocus()
   }
 
   Item {
@@ -46,6 +138,15 @@ FloatingWindow {
     Connections {
       target: browser
       function onUriChanged() { keys.filtering = false; keys.going = false; win.looking = false; }
+      // The dialog took the keyboard with it; get it back when it is answered.
+      function onConflictChanged() { keys.forceActiveFocus(); }
+      function onSidebarMenuAsked(kind, data, x, y) { win.openMenu(kind, data, x, y); }
+      function onMenuAsked(entry, index, x, y) {
+        if (!entry) { win.openMenu("empty", null, x, y); return; }
+        if (!browser.isMarked(entry.uri)) browser.moveTo(index);   // several marked: the menu is for all of them
+        const kind = browser.markedCount > 1 ? "multi" : entry.dir ? "folder" : "file";
+        win.openMenu(kind, kind === "multi" ? null : entry, x, y);
+      }
     }
 
     readonly property bool grid: browser.view === "grid"
@@ -57,16 +158,101 @@ FloatingWindow {
       e.accepted = true;
       const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier;
       if (e.modifiers & Qt.MetaModifier) { e.accepted = false; return; }
+      // A question that can't be taken back: Escape or Enter says no, Delete says yes.
+      if (browser.confirm) {
+        if (e.key === Qt.Key_Escape || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) browser.answer(false);
+        else if (e.key === Qt.Key_Delete) browser.answer(true);
+        else e.accepted = false;
+        return;
+      }
+
+      // Open with: type to narrow, arrows to move, Enter to open, Tab for "always".
+      if (browser.openWith) {
+        const ow = browser.openWith, apps = ow.apps ? F.appsFor(ow.apps, ow.filter) : [];
+        const set = patch => browser.openWith = Object.assign({}, ow, patch);
+        if (e.key === Qt.Key_Escape) browser.openWithClose();
+        else if (e.key === Qt.Key_Down) set({ sel: Math.min(apps.length - 1, ow.sel + 1) });
+        else if (e.key === Qt.Key_Up) set({ sel: Math.max(0, ow.sel - 1) });
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) browser.openWithLaunch(apps[Math.max(0, Math.min(ow.sel, apps.length - 1))]);
+        else if (e.key === Qt.Key_Tab) set({ always: !ow.always });
+        else if (e.key === Qt.Key_Backspace) set({ filter: ow.filter.slice(0, -1), sel: 0 });
+        else if (!(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && e.text >= " " && e.text !== "\u007f") set({ filter: ow.filter + e.text, sel: 0 });
+        else e.accepted = false;
+        return;
+      }
+
+      // Properties is modal: Escape or Enter closes it, nothing else does anything.
+      if (propsOpen) {
+        if (e.key === Qt.Key_Escape || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) browser.closeProps();
+        else if (e.key === Qt.Key_C && (e.modifiers & Qt.ControlModifier) && browser.selectionOwner && browser.selectionOwner.selectedText !== "") browser.selectionOwner.copy();
+        else e.accepted = false;
+        return;
+      }
+
+      // The right-click menu: arrows, right/left for the submenu, Enter, Escape.
+      if (menu) {
+        const list = menu.inSub ? menu.subItems : menu.items, at = menu.inSub ? menu.subAt : menu.at;
+        const move = d => menu = Object.assign({}, menu, menu.inSub ? { subAt: F.menuStep(list, at, d) } : { at: F.menuStep(list, at, d) });
+        if (e.key === Qt.Key_Down) move(1);
+        else if (e.key === Qt.Key_Up) move(-1);
+        else if (e.key === Qt.Key_Right) { if (!menu.inSub && at >= 0 && menu.items[at].sub) showSub(menu.items[at].sub, true); }
+        else if (e.key === Qt.Key_Left) { if (menu.inSub) menu = Object.assign({}, menu, { inSub: false, subAt: -1 }); else closeMenu(); }
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (at >= 0) pick(list[at]); }
+        else if (e.key === Qt.Key_Escape) { if (menu.inSub) menu = Object.assign({}, menu, { inSub: false, subAt: -1, sub: "", subItems: [] }); else closeMenu(); }
+        else e.accepted = false;
+        return;
+      }
+      if (!looking && (e.key === Qt.Key_Menu || (e.key === Qt.Key_F10 && (e.modifiers & Qt.ShiftModifier)))) {
+        const here = body.mapToItem(null, 80, 50);
+        const kind = !browser.item ? "empty" : browser.markedCount > 1 ? "multi" : browser.item.dir ? "folder" : "file";
+        openMenu(kind, kind === "multi" || kind === "empty" ? null : browser.item, here.x, here.y);
+        return;
+      }
+
+      // A name is taken: only the answer matters.
+      if (browser.conflict) {
+        if (e.text === "r") browser.resolveConflict("replace", dialog.everywhere);
+        else if (e.text === "k") browser.resolveConflict("keep", dialog.everywhere);
+        else if (e.text === "s") browser.resolveConflict("skip", dialog.everywhere);
+        else if (e.text === "a") dialog.everywhere = !dialog.everywhere;
+        else if (e.key === Qt.Key_Escape) browser.stopJob();
+        else e.accepted = false;
+        return;
+      }
+      // Arrow keys and friends move the selection; with shift they stretch it, with ctrl
+      // (alone) they move the highlight and leave the marks, with both they add a range.
+      const name = { [Qt.Key_Down]: "Down", [Qt.Key_Up]: "Up", [Qt.Key_PageDown]: "PageDown", [Qt.Key_PageUp]: "PageUp",
+        [Qt.Key_Home]: "Home", [Qt.Key_End]: "End", [Qt.Key_Left]: "Left", [Qt.Key_Right]: "Right" }[e.key];
+      const shift = e.modifiers & Qt.ShiftModifier;
+      if (name && !looking && !alt && (ctrl || shift || name !== "Left" && name !== "Right" || grid)) {
+        const to = F.navTarget(name, browser.current, browser.shown.length, row, page(), grid);
+        if (to >= 0) {
+          if (ctrl && shift) browser.addRange(to);
+          else if (shift) browser.markRange(to);
+          else if (ctrl) browser.focusOnly(to);
+          else browser.moveTo(to);
+        }
+        return;   // (left and right with a modifier in the list do nothing, rather than go up a folder)
+      }
       if (ctrl) {
-        if (e.key === Qt.Key_L) toolbar.editPath();
-        else if (e.key === Qt.Key_W || e.key === Qt.Key_Q) Qt.quit();
+        if (looking && ![Qt.Key_C, Qt.Key_W, Qt.Key_Q].includes(e.key)) return;   // quick look is modal
+        if (e.key === Qt.Key_Space) { if (browser.item) browser.toggleMark(browser.item, browser.current); }
+        else if (e.key === Qt.Key_C && browser.selectionOwner && browser.selectionOwner.selectedText !== "") browser.selectionOwner.copy();   // text selected in a preview
+        else if (e.key === Qt.Key_C && !(e.modifiers & Qt.ShiftModifier)) { if (!looking) browser.copy("copy"); }
+        else if (e.key === Qt.Key_X) browser.copy("cut");
+        else if (e.key === Qt.Key_V) browser.paste();
+        else if (e.key === Qt.Key_A) browser.markAll();
+        else if (e.key === Qt.Key_Z) browser.undo();
         else if (e.key === Qt.Key_R) browser.reload();
+        else if (e.key === Qt.Key_L) toolbar.editPath();
+        else if (e.key === Qt.Key_W || e.key === Qt.Key_Q) Qt.quit();
         else e.accepted = false;
         return;
       }
       if (alt) {
         if (e.key === Qt.Key_Left) browser.goBack();
         else if (e.key === Qt.Key_Right) browser.goForward();
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.showProps(browser.targets());
         else if (e.key === Qt.Key_Up) browser.up();
         else e.accepted = false;
         return;
@@ -82,13 +268,6 @@ FloatingWindow {
         return;
       }
 
-      // These move in every mode.
-      if (e.key === Qt.Key_Down) { browser.select(browser.current + row); return; }
-      if (e.key === Qt.Key_Up) { browser.select(browser.current - row); return; }
-      if (e.key === Qt.Key_PageDown) { browser.select(browser.current + page()); return; }
-      if (e.key === Qt.Key_PageUp) { browser.select(browser.current - page()); return; }
-      if (e.key === Qt.Key_Home) { browser.select(0); return; }
-      if (e.key === Qt.Key_End) { browser.select(browser.shown.length - 1); return; }
 
       if (filtering) {
         if (e.key === Qt.Key_Escape) { filtering = false; browser.filter = ""; }
@@ -107,13 +286,17 @@ FloatingWindow {
       }
 
       // In the grid, left and right walk along the row.
-      if (grid && (e.key === Qt.Key_Left || e.text === "h")) browser.select(browser.current - 1);
-      else if (grid && (e.key === Qt.Key_Right || e.text === "l")) browser.select(browser.current + 1);
-      else if (e.key === Qt.Key_Escape) browser.filter = "";
+      if (grid && e.text === "h") browser.moveTo(browser.current - 1);
+      else if (grid && e.text === "l") browser.moveTo(browser.current + 1);
+      else if (e.key === Qt.Key_Escape) {
+        if (browser.markedCount) browser.clearMarks();
+        else if (browser.filter) browser.filter = "";
+        else if (browser.clip) browser.setClip(null);
+      }
       else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Right || e.text === "l") browser.open(browser.item);
       else if (e.key === Qt.Key_Left || e.key === Qt.Key_Backspace || e.text === "h") browser.up();
-      else if (e.text === "j") browser.select(browser.current + row);
-      else if (e.text === "k") browser.select(browser.current - row);
+      else if (e.text === "j") browser.moveTo(browser.current < 0 ? 0 : browser.current + row);
+      else if (e.text === "k") browser.moveTo(browser.current < 0 ? 0 : browser.current - row);
       else if (e.text === "1") browser.view = "columns";
       else if (e.text === "2") browser.view = "list";
       else if (e.text === "3") browser.view = "grid";
@@ -124,6 +307,9 @@ FloatingWindow {
       else if (e.text === "g") going = true;
       else if (e.text === "t") browser.terminal();
       else if (e.text === "e") browser.edit(browser.item);
+      else if (e.key === Qt.Key_Delete) { if (browser.inTrash) browser.askPurge(); else browser.trashTargets(); }
+      else if (e.key === Qt.Key_F2) browser.startRename();
+      else if (e.key === Qt.Key_F5) browser.reload();
       else if (e.text === "p" && !win.columns) win.previewChoice = !win.previewOn;
       else if (e.text === "?") help.visible = !help.visible;
       else e.accepted = false;
@@ -131,6 +317,7 @@ FloatingWindow {
 
     Toolbar {
       id: toolbar
+      enabled: !win.modal
       anchors { left: parent.left; right: parent.right; top: parent.top }
       browser: browser
       compact: win.bp.compact
@@ -142,6 +329,7 @@ FloatingWindow {
 
     Sidebar {
       id: sidebar
+      enabled: !win.modal
       anchors { left: parent.left; top: toolbar.bottom; bottom: status.top }
       width: rail ? 52 : F.width(browser.sidebarWidth, F.SIDEBAR, keys.width, 520)
       rail: win.bp.rail
@@ -151,6 +339,7 @@ FloatingWindow {
     // ---- the files ----
     Item {
       id: body
+      enabled: !win.modal
       anchors { left: sidebar.right; right: parent.right; top: toolbar.bottom; bottom: status.top }
       anchors.rightMargin: win.previewOn ? preview.width : 0
 
@@ -159,16 +348,30 @@ FloatingWindow {
       readonly property real parentWidth: win.columns && !win.bp.compact ? Math.round(room * 0.2) : 0
       readonly property real columnWidth: win.bp.tiny ? room : Math.round(room * (win.bp.compact ? 0.46 : win.bp.wide ? 0.28 : 0.33))
 
+      FolderDrop {   // anywhere else in the folder: into the folder itself
+        z: -1
+        enabled: !browser.inTrash
+        browser: browser
+        dest: browser.uri
+        spring: false
+        inset: true
+        radius: 8
+      }
+      TrashBar {
+        id: trashBar
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        browser: browser
+      }
       ParentColumn {
         id: above
         visible: width > 0
-        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        anchors { left: parent.left; top: trashBar.bottom; bottom: parent.bottom }
         width: body.parentWidth
         browser: browser
         onTouched: keys.forceActiveFocus()
       }
       Loader {
-        anchors { left: above.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+        anchors { left: above.right; right: parent.right; top: trashBar.bottom; bottom: parent.bottom }
         sourceComponent: keys.grid ? gridView : listView
       }
       Component {
@@ -183,6 +386,8 @@ FloatingWindow {
 
     PreviewPane {
       id: preview
+      enabled: !win.modal
+      keyTarget: keys
       visible: win.previewOn
       anchors { right: parent.right; top: toolbar.bottom; bottom: status.top }
       width: win.columns ? body.room - body.parentWidth - body.columnWidth : F.width(browser.previewWidth, F.PREVIEW, body.room, 320)
@@ -192,6 +397,7 @@ FloatingWindow {
 
     // ---- dividers: drag to resize, double-click for the usual width ----
     DividerHandle {
+      enabled: !win.modal
       visible: !win.bp.rail
       x: sidebar.width - width / 2
       anchors { top: toolbar.bottom; bottom: status.top }
@@ -203,6 +409,7 @@ FloatingWindow {
       onReset: { browser.sidebarWidth = F.SIDEBAR.fallback; browser.saveState(); }
     }
     DividerHandle {
+      enabled: !win.modal
       visible: win.previewOn && !win.columns
       x: preview.x - width / 2
       anchors { top: toolbar.bottom; bottom: status.top }
@@ -215,8 +422,22 @@ FloatingWindow {
       onReset: { browser.previewWidth = F.PREVIEW.fallback; browser.saveState(); }
     }
 
+    // what letting go of a drag would do
+    Rectangle {
+      visible: browser.dropText !== ""
+      z: 20
+      anchors { horizontalCenter: parent.horizontalCenter; bottom: status.top; bottomMargin: 12 }
+      width: dropLabel.implicitWidth + 28
+      height: 30
+      radius: 8
+      color: "#252930"
+      border { width: 1; color: Pal.blue }
+      Mono { id: dropLabel; anchors.centerIn: parent; text: browser.dropText; textFormat: Text.PlainText; color: Pal.fg }
+    }
+
     StatusBar {
       id: status
+      enabled: !win.modal
       anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
       browser: browser
       compact: win.bp.compact
@@ -233,7 +454,14 @@ FloatingWindow {
       Behavior on opacity { NumberAnimation { duration: win.looking ? 200 : 140 } }
 
       Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
-      MouseArea { anchors.fill: parent; onClicked: win.looking = false }
+      // The modal takes every kind of mouse input: clicks close it, nothing reaches the files.
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        hoverEnabled: true
+        onClicked: win.looking = false
+        onWheel: wheel => wheel.accepted = true
+      }
 
       Rectangle {
         anchors.centerIn: parent
@@ -244,7 +472,7 @@ FloatingWindow {
         radius: 16
         color: Pal.card
         border { width: 1; color: Pal.faint }
-        MouseArea { anchors.fill: parent }   // clicks inside don't close it
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }   // clicks inside don't close it
 
         RowLayout {
           id: lookHead
@@ -260,9 +488,53 @@ FloatingWindow {
         PreviewPane {
           anchors { left: parent.left; right: parent.right; top: lookHead.bottom; bottom: parent.bottom; topMargin: 2; bottomMargin: 4 }
           browser: browser
+          keyTarget: keys
           edge: false
         }
       }
+    }
+
+    ContextMenu {
+      anchors.fill: parent
+      z: 25
+      menu: win.menu
+      onPicked: item => win.pick(item)
+      onOver: (index, inSub) => win.menuOver(index, inSub)
+      onDismissed: win.closeMenu()
+    }
+
+    PropertiesDialog {
+      id: properties
+      anchors.fill: parent
+      z: 28
+      browser: browser
+      keyTarget: keys
+    }
+
+    BulkRenameDialog {
+      anchors.fill: parent
+      z: 29
+      browser: browser
+      onClosed: keys.forceActiveFocus()
+    }
+
+    OpenWithDialog {
+      anchors.fill: parent
+      z: 27
+      browser: browser
+    }
+
+    ConfirmDialog {
+      anchors.fill: parent
+      z: 31
+      browser: browser
+    }
+
+    ConflictDialog {
+      id: dialog
+      anchors.fill: parent
+      z: 30
+      browser: browser
     }
 
     // ---- keys ----
@@ -280,10 +552,13 @@ FloatingWindow {
         x: 16; y: 12
         spacing: 4
         Repeater {
-          model: [["j k", "down / up"], ["h l", "out / in"], ["⏎", "open"], ["space", "quick look (arrows move on)"], ["alt ← →", "back / forward"], ["1 2 3", "columns, list, grid"], ["p", "preview pane"],
+          model: [["j k", "down / up"], ["h l", "out / in"], ["⏎", "open"], ["space", "quick look (arrows move on)"], ["ctrl click", "mark one"], ["shift click", "mark everything between"], ["ctrl shift click", "add that range"],
+            ["shift ↑ ↓ ← →", "stretch the selection"], ["ctrl ↑ ↓ ← →", "move, keep the marks"], ["ctrl space", "mark or unmark"], ["ctrl A", "mark all"],
+            ["click empty space", "select nothing"],
+            ["ctrl C X V", "copy, cut, paste"], ["Delete", "to Trash"], ["ctrl Z", "undo"], ["F2", "rename"], ["right-click  menu key", "menu: new file, new folder…"], ["alt ⏎", "properties"], ["alt ← →", "back / forward"], ["1 2 3", "columns, list, grid"], ["p", "preview pane"],
             ["g h d n p D", "home, Downloads, .nixos, Pictures, Documents"], ["ctrl L", "type a path"], ["/", "filter"],
             [".", "hidden files"], ["s", "cycle sort"], ["t", "terminal here"], ["e", "edit in micro"],
-            ["ctrl R", "read again"], ["ctrl W", "close"], ["?", "this list"]]
+            ["ctrl R  F5", "read again"], ["ctrl W", "close"], ["?", "this list"]]
           Row {
             required property var modelData
             spacing: 12
@@ -297,9 +572,10 @@ FloatingWindow {
     // ---- toast ----
     Rectangle {
       id: toast
-      function show(icon, text) {
+      function show(icon, text, ms) {
         toastIcon.name = icon;
         toastText.text = text;
+        toastTimer.interval = ms || 2600;
         up = true;
         toastTimer.restart();
       }

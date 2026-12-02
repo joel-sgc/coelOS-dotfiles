@@ -22,7 +22,8 @@ class HelperCase(unittest.TestCase):
         self.dir = Path(tmp.name)
         self.proc = subprocess.Popen([sys.executable, HELPER], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      env={**os.environ, "GIO_USE_VFS": "local", "HOME": str(self.dir),
-                                          "XDG_CACHE_HOME": str(self.dir / ".cache")})
+                                          "XDG_CACHE_HOME": str(self.dir / ".cache"),
+                                          "XDG_DATA_HOME": str(self.dir / ".data")})
         self.addCleanup(self.stop)
         self.buffer = b""
 
@@ -80,8 +81,16 @@ class Listings(HelperCase):
         e = self.list()["entries"][0]
         self.assertEqual((e["name"], e["dir"], e["link"], e["size"], e["mtime"]),
                          ("a.png", False, False, 5, 1_700_000_000))
-        self.assertEqual(e["type"], "image/png")
+        self.assertEqual((e["type"], e["exec"]), ("image/png", False))
         self.assertEqual(e["uri"], (self.dir / "a.png").as_uri())
+
+    def test_which_files_can_be_run(self):
+        for name, mode in (("tool.sh", 0o755), ("data.txt", 0o644), ("mine.run", 0o700), ("group-only", 0o010)):
+            (self.dir / name).write_text("x")
+            (self.dir / name).chmod(mode)
+        (self.dir / "folder").mkdir()
+        got = {e["name"]: e["exec"] for e in self.list()["entries"]}
+        self.assertEqual(got, {"tool.sh": True, "data.txt": False, "mine.run": True, "group-only": True, "folder": False})
 
     def test_links_say_so_and_a_broken_one_is_still_listed(self):
         (self.dir / "real").mkdir()

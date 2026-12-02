@@ -130,6 +130,16 @@ function size(bytes) {
   return (v < 9.95 ? v.toFixed(1) : String(Math.round(v))) + " " + units[i];
 }
 
+// "66/107 GB": free and total in the total's unit, for a line that has little room.
+function sizePair(free, total) {
+  if (!(total > 0)) return "";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0, divisor = 1;
+  while (i < units.length - 1 && total / divisor >= 1000) { divisor *= 1000; i++; }
+  const show = v => { const x = v / divisor; return x === 0 ? "0" : x < 9.95 && i > 0 ? x.toFixed(1) : String(Math.round(x)); };
+  return show(free) + "/" + show(total) + " " + units[i];
+}
+
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 // "today 14:07", "nov 29", "oct 02 2025"; mtime in seconds, now a Date.
@@ -174,6 +184,331 @@ function details(entry, p, now, mark) {
   if (t === "archive") add("entries", p.count + (p.more ? "+" : ""));
   return rows;
 }
+
+// ----- properties -----
+
+// Rows of the permissions grid: who, and the bits for read, write, run.
+const PERMISSIONS = [["owner", [256, 128, 64]], ["group", [32, 16, 8]], ["others", [4, 2, 1]]];
+
+// 0o644 -> "rw-r--r--"
+function modeString(mode) {
+  let out = "";
+  for (const who of PERMISSIONS) who[1].forEach((bit, i) => { out += (mode & bit) ? "rwx"[i] : "-"; });
+  return out;
+}
+
+// 0o644 -> "644"
+function modeOctal(mode) { return (mode & 511).toString(8).padStart(3, "0"); }
+
+// Whether `bit` is set on none (0), all (1) or only some (2) of the items.
+function bitState(items, bit) {
+  const set = items.filter(i => (i.mode & bit) !== 0).length;
+  return set === 0 ? 0 : set === items.length ? 1 : 2;
+}
+
+// What a click on a permission box does to those items: everything that isn't fully set is
+// set, and only a fully set one is cleared.
+function bitChange(items, bit) {
+  return bitState(items, bit) === 1 ? { set: 0, clear: bit } : { set: bit, clear: 0 };
+}
+
+// 4182016 -> "4,182,016"
+function grouped(n) {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+// "4,182,016 bytes (4.2 MB)", or just "512 bytes"
+function exactSize(n) {
+  return grouped(n) + " byte" + (n === 1 ? "" : "s") + (n >= 1000 ? " (" + size(n) + ")" : "");
+}
+
+// 2026-12-01 14:07
+function longDate(seconds) {
+  if (!seconds) return "";
+  const d = new Date(seconds * 1000), two = n => (n < 10 ? "0" : "") + n;
+  return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes());
+}
+
+// "2 files, 1 folder"
+function kindsSummary(items) {
+  const folders = items.filter(i => i.kind === "dir").length, links = items.filter(i => i.kind === "link").length;
+  const files = items.length - folders - links;
+  return [files ? plural(files, "file") : "", folders ? plural(folders, "folder") : "", links ? plural(links, "link") : ""].filter(x => x).join(", ");
+}
+
+// The folder two items share, or "" when they differ.
+function commonFolder(items) {
+  return items.length && items.every(i => i.where === items[0].where) ? items[0].where : "";
+}
+
+// ----- bulk rename -----
+
+// The new names for `names`: `find` is a regular expression (everywhere it matches is replaced), `replace`
+// the text for it ($1 is the first group, {n} counts the items that match, {n:02} pads to two digits).
+// `taken` are the other names in the folder. Returns { rows: [{ old, now, state, why }], changes, problem, ok }
+// where state is "same" | "change" | "bad" | "clash".
+function bulkPlan(names, find, replace, taken) {
+  const rows = names.map(n => ({ old: n, now: n, state: "same", why: "" }));
+  if (find === "") return { rows: rows, changes: 0, problem: "type what to find", ok: false };
+  let re;
+  try { re = new RegExp(find, "g"); } catch (e) { return { rows: rows, changes: 0, problem: "that isn’t a valid pattern", ok: false }; }
+  let counter = 0;
+  for (const r of rows) {
+    if (r.old.search(re) < 0) continue;
+    counter += 1;
+    const text = replace.replace(/\{n(?::0?(\d+))?\}/g, (_, width) => String(counter).padStart(width ? parseInt(width, 10) : 1, "0"));
+    re.lastIndex = 0;
+    r.now = r.old.replace(re, text);
+    if (r.now !== r.old) r.state = "change";
+  }
+  // names that are being given up: the old names of the items that change (not of the ones that stay)
+  const going = new Set(rows.filter(r => r.state === "change").map(r => r.old)), seen = {};
+  for (const r of rows) {
+    if (r.state !== "change") continue;
+    const problem = nameProblem(r.now);
+    if (problem) { r.state = "bad"; r.why = problem; continue; }
+    if (seen[r.now]) { r.state = "clash"; r.why = "same as another new name"; continue; }
+    seen[r.now] = true;
+    if (taken.indexOf(r.now) >= 0 && !going.has(r.now)) { r.state = "clash"; r.why = "already exists"; }
+  }
+  const changes = rows.filter(r => r.state === "change").length;
+  const broken = rows.some(r => r.state === "bad" || r.state === "clash");
+  return { rows: rows, changes: changes, problem: broken ? "some names can’t be used" : changes === 0 ? "nothing matches" : "", ok: changes > 0 && !broken };
+}
+
+// ----- running programs -----
+
+// A file you could run: it has a run bit set (the helper says so in "exec").
+function runnable(entry) { return !!entry && entry.exec === true && !entry.dir; }
+
+// Archives that Extract is offered on, and the folder one would unpack into: "a.tar.gz" -> "a".
+function isArchive(entry) { return !!entry && !entry.dir && kindName(entry) === "arc"; }
+function archiveStem(name) {
+  const dot = name.lastIndexOf(".");
+  let stem = dot > 0 ? name.slice(0, dot) : name;
+  if (/\.tar$/i.test(stem)) stem = stem.slice(0, -4);
+  return stem || name;
+}
+
+function isAppImage(name) { return /\.appimage$/i.test(name || ""); }
+
+// ----- open with -----
+
+// The apps shown for what was typed (any letters of the name, in order).
+function appsFor(apps, filter) {
+  return filter ? apps.filter(a => matches(a.name, filter)) : apps;
+}
+
+// "always use Viewer for image/png": what the checkbox promises.
+function alwaysLabel(app, mime) {
+  return "always use " + (app ? app.name : "this app") + " for " + mime;
+}
+
+// ----- marks -----
+
+// The marks after a ctrl-click on `entryUri`: the item that is selected now is
+// part of the selection too, so it is marked along with the one clicked.
+function ctrlClickMarks(marks, currentUri, entryUri) {
+  const next = Object.assign({}, marks);
+  if (Object.keys(next).length === 0 && currentUri && currentUri !== entryUri) next[currentUri] = true;
+  if (next.hasOwnProperty(entryUri)) delete next[entryUri];
+  else next[entryUri] = true;
+  return next;
+}
+
+// The marks once the highlight is about to move away (ctrl-arrows): what is selected stays selected.
+function keepSelected(marks, currentUri) {
+  const next = Object.assign({}, marks);
+  if (Object.keys(next).length === 0 && currentUri) next[currentUri] = true;
+  return next;
+}
+
+// ----- right-click menus -----
+
+// The items of a menu, as plain data: { icon, label, key, act, sub, off, red, bold } or
+// { sep: true } or { head }. `s` is what decides them: { entry, count, size, clip: { n } | null,
+// hidden, view, sort, isText, local }. Only what works is offered.
+const SEP = { sep: true };
+
+function menuItems(kind, s) {
+  const I = (icon, label, key, act, o) => Object.assign({ icon: icon, label: label, key: key || "", act: act }, o || {});
+  const clip = s.clip ? plural(s.clip.n, "item") : "";
+  // the sidebar: a place, a drive, the Trash
+  if (kind === "place") return [
+    I("folder-open", "Open", "⏎", "go", { bold: true }),
+    ...(s.local ? [I("terminal-window", "Open terminal here", "", "folderterminal")] : []),
+    I("info", "Properties", "", "folderprops")];
+  if (kind === "drive" && s.mounted === false && s.driveKind !== "network") return [I("hard-drive", "Mount and open", "⏎", "mount", { bold: true })];
+  // a network place with nothing mounted: all there is to do is try again
+  if (kind === "drive" && s.driveKind === "network" && s.state === "offline")
+    return [s.connectable ? I("plugs-connected", "Connect now", "", "connect", { bold: true }) : I("plugs-connected", "Connect now", "", "connect", { off: true })];
+  if (kind === "drive") {
+    const what = s.driveKind || "removable";   // internal | removable | network
+    return [
+      I("folder-open", "Open", "⏎", "go", { bold: true }),
+      ...(s.local ? [I("terminal-window", "Open terminal here", "", "folderterminal")] : []),
+      ...(what === "network" && s.state === "stale" && s.connectable ? [I("plugs-connected", "Reconnect", "", "connect")] : []),
+      ...(what === "removable" ? [SEP, I("eject", s.removable ? "Eject" : "Unmount", "", "eject")] : []), SEP,
+      I("info", "Properties", "", "folderprops")];
+  }
+  if (kind === "trash") return [
+    I("folder-open", "Open", "⏎", "go", { bold: true }),
+    s.trashCount ? I("arrow-counter-clockwise", "Restore everything", "", "restoreall") : I("arrow-counter-clockwise", "Restore everything", "", "restoreall", { off: true }), SEP,
+    s.trashCount ? I("trash", "Empty Trash…", "", "emptytrash", { red: true }) : I("trash", "Empty Trash…", "", "emptytrash", { off: true })];
+  // in the Trash folder itself, things are put back or deleted for good, not moved to the Trash again
+  if (s.inTrash && kind === "file") return [
+    I("arrow-counter-clockwise", "Restore", "", "restore", { bold: true }),
+    I("eye", "Quick look", "space", "look"),
+    I("info", "Properties", "alt ⏎", "props"), SEP,
+    I("trash", "Delete permanently…", "Delete", "purge", { red: true })];
+  if (s.inTrash && kind === "folder") return [
+    I("arrow-counter-clockwise", "Restore", "", "restore", { bold: true }),
+    I("folder-open", "Open", "⏎", "open"),
+    I("info", "Properties", "alt ⏎", "props"), SEP,
+    I("trash", "Delete permanently…", "Delete", "purge", { red: true })];
+  if (s.inTrash && kind === "multi") return [
+    { head: plural(s.count, "item") + (s.size ? " · " + size(s.size) : "") },
+    I("arrow-counter-clockwise", "Restore", "", "restore", { bold: true }),
+    I("info", "Properties", "alt ⏎", "props"), SEP,
+    I("trash", "Delete " + s.count + " permanently…", "Delete", "purge", { red: true })];
+  if (s.inTrash && kind === "empty") return [
+    s.trashCount ? I("arrow-counter-clockwise", "Restore everything", "", "restoreall", { bold: true }) : I("arrow-counter-clockwise", "Restore everything", "", "restoreall", { off: true }),
+    s.trashCount ? I("trash", "Empty Trash…", "", "emptytrash", { red: true }) : I("trash", "Empty Trash…", "", "emptytrash", { off: true }), SEP,
+    I("check-square", "Select all", "ctrl A", "selectall"),
+    I("sort-ascending", "Sort by", "", "", { sub: "sort" }),
+    I("rows", "View", "", "", { sub: "view" }), SEP,
+    I("info", "Properties of the Trash", "", "props")];
+  if (kind === "file") return [
+    I("arrow-square-out", "Open", "⏎", "open", { bold: true }),
+    I("app-window", "Open with…", "", "openwith"),
+    ...(s.runnable ? [I("play-circle", "Run", "", "run"),
+      s.appimage ? I("app-window", "Run with appimage-run", "", "runappimage") : I("terminal-window", "Run in terminal", "", "runterm")] : []),
+    I("eye", "Quick look", "space", "look"),
+    ...(s.archive ? [SEP, I("file-zip", "Extract here", "", "extracthere"), I("folder-open", "Extract to “" + s.archive + "/”", "", "extractto")] : []),
+    ...(s.isText ? [I("code", "Edit in micro", "e", "edit")] : []),
+    SEP,
+    I("scissors", "Cut", "ctrl X", "cut"), I("copy", "Copy", "ctrl C", "copy"),
+    ...(s.local ? [I("link-simple", "Copy path", "", "copypath")] : []),
+    I("pencil-simple", "Rename", "F2", "rename"),
+    I("info", "Properties", "alt ⏎", "props"), SEP,
+    I("trash", "Move to Trash", "Delete", "trash", { red: true })];
+  if (kind === "folder") return [
+    I("folder-open", "Open", "⏎", "open", { bold: true }),
+    ...(s.local ? [I("terminal-window", "Open terminal here", "t", "terminal")] : []),
+    SEP,
+    I("scissors", "Cut", "ctrl X", "cut"), I("copy", "Copy", "ctrl C", "copy"),
+    ...(s.clip ? [I("clipboard", "Paste " + clip + " into " + s.entry.name, "", "pasteinto")] : []),
+    ...(s.local ? [I("link-simple", "Copy path", "", "copypath")] : []),
+    I("pencil-simple", "Rename", "F2", "rename"),
+    I("info", "Properties", "alt ⏎", "props"), SEP,
+    I("trash", "Move to Trash", "Delete", "trash", { red: true })];
+  if (kind === "multi") return [
+    { head: plural(s.count, "item") + (s.size ? " · " + size(s.size) : "") },
+    I("scissors", "Cut", "ctrl X", "cut"), I("copy", "Copy", "ctrl C", "copy"),
+    ...(s.local ? [I("link-simple", "Copy paths", "", "copypath")] : []),
+    I("textbox", "Rename " + s.count + "…", "F2", "bulk"),
+    I("info", "Properties", "alt ⏎", "props"), SEP,
+    I("trash", "Move " + s.count + " to Trash", "Delete", "trash", { red: true })];
+  // empty space
+  return [
+    I("folder-plus", "New folder", "", "newfolder"),
+    I("file-plus", "New file", "", "newfile"),
+    s.clip ? I("clipboard", "Paste " + clip, "ctrl V", "paste", { bold: true }) : I("clipboard", "Paste", "ctrl V", "paste", { off: true }),
+    SEP,
+    ...(s.local ? [I("terminal-window", "Open terminal here", "t", "terminal")] : []),
+    I("check-square", "Select all", "ctrl A", "selectall"),
+    I("sort-ascending", "Sort by", "", "", { sub: "sort" }),
+    I("rows", "View", "", "", { sub: "view" }),
+    I(s.hidden ? "eye-slash" : "eye", s.hidden ? "Hide hidden files" : "Show hidden files", ".", "hidden"),
+    SEP,
+    I("info", "Properties of this folder", "", "props")];
+}
+
+function menuSub(name, s) {
+  const I = (on, label, key, act) => ({ icon: on ? "check" : "", label: label, key: key || "", act: act });
+  if (name === "sort") return [["name", "Name"], ["size", "Size"], ["modified", "Modified"], ["kind", "Kind"]].map(x => I(s.sort === x[0], x[1], "", "sort:" + x[0]));
+  if (name === "view") return [["columns", "Columns", "1"], ["list", "List", "2"], ["grid", "Grid", "3"]].map(x => I(s.view === x[0], x[1], x[2], "view:" + x[0]));
+  return [];
+}
+
+// How tall a panel of these items is (the menu is placed from this).
+function menuHeight(items) {
+  return items.reduce((sum, it) => sum + (it.sep ? 9 : it.head !== undefined ? 26 : 28), 10);
+}
+
+// The next item an arrow key lands on, skipping separators, headings and dimmed ones; -1 if none.
+function menuStep(items, from, direction) {
+  const usable = i => !items[i].sep && items[i].head === undefined && !items[i].off;
+  const start = from < 0 && direction < 0 ? items.length : from;   // up from nothing: the last one
+  for (let n = 1; n <= items.length; n++) {
+    const i = ((start + direction * n) % items.length + items.length) % items.length;
+    if (usable(i)) return i;
+  }
+  return -1;
+}
+
+// ----- moving the selection -----
+
+// Where an arrow-type key goes from `current` in a list of `count` items, or -1 when
+// the key isn't one that moves. `row` is how far up/down goes (the grid's row length),
+// `page` how far page up/down goes; left and right only move in the grid.
+function navTarget(key, current, count, row, page, grid) {
+  if (count === 0) return -1;
+  const at = current < 0 ? 0 : current;
+  const to = {
+    Down: current < 0 ? 0 : at + row, Up: current < 0 ? 0 : at - row,
+    PageDown: at + page, PageUp: at - page, Home: 0, End: count - 1,
+    Right: grid ? (current < 0 ? 0 : at + 1) : null, Left: grid ? (current < 0 ? 0 : at - 1) : null
+  }[key];
+  return to === undefined || to === null ? -1 : Math.max(0, Math.min(count - 1, to));
+}
+
+// The uris of the items from `from` to `to`, whichever way round.
+function between(list, from, to) {
+  const out = [];
+  for (let i = Math.max(0, Math.min(from, to)); i <= Math.min(list.length - 1, Math.max(from, to)); i++) out.push(list[i].uri);
+  return out;
+}
+
+// ----- names, and what the operations need -----
+
+function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+
+// "name", or "stem (2).ext", "stem (3).ext"... the first not in `taken` (as the helper does).
+function freeName(taken, name) {
+  const dot = name.lastIndexOf("."), stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
+  let candidate = name, n = 1;
+  while (taken.indexOf(candidate) >= 0) { n += 1; candidate = stem + " (" + n + ")" + ext; }
+  return candidate;
+}
+
+// Why a typed name can't be used, or "" when it can (the helper checks too).
+function nameProblem(name) {
+  if (name === "" || name === "." || name === "..") return "that isn’t a usable name";
+  if (name.indexOf("/") >= 0) return "a name can’t contain /";
+  if (name.indexOf("\u0000") >= 0) return "that isn’t a usable name";
+  let bytes = 0;
+  for (const ch of name) { const c = ch.codePointAt(0); bytes += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
+  return bytes > 255 ? "that name is too long" : "";
+}
+
+// Where the name's extension starts, so renaming selects only the stem.
+function stemEnd(name) {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? dot : name.length;
+}
+
+// The clipboard, shared between windows through a file: { mode, uris, from } or null.
+function readClip(text) {
+  let found;
+  try { found = JSON.parse(text); } catch (e) { return null; }
+  if (found === null || typeof found !== "object") return null;
+  if ((found.mode !== "copy" && found.mode !== "cut") || !Array.isArray(found.uris) || !found.uris.length) return null;
+  if (!found.uris.every(u => typeof u === "string" && u !== "")) return null;
+  return { mode: found.mode, uris: found.uris, from: typeof found.from === "string" ? found.from : "" };
+}
+
+function writeClip(clip) { return JSON.stringify(clip ? { mode: clip.mode, uris: clip.uris, from: clip.from } : {}) + "\n"; }
 
 // ----- what is remembered between windows -----
 

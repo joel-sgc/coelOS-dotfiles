@@ -12,8 +12,8 @@ let
         pkgs.gdk-pixbuf.out
       ]
     }
-    # What the previews and the git marks run: PDF pages, video frames, archive
-    # listings, git.
+    # What the previews, the git marks and dropped web links run: PDF pages, video
+    # frames, archive listings, git, curl.
     export PATH=${
       lib.makeBinPath [
         pkgs.poppler-utils
@@ -21,6 +21,7 @@ let
         pkgs.ffmpeg
         pkgs.libarchive
         pkgs.git
+        pkgs.curl
       ]
     }''${PATH:+:$PATH}
     exec ${pkgs.python3.withPackages (p: [ p.pygobject3 ])}/bin/python3 -I ${../modules/files}/coel_files.py

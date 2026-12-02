@@ -32,8 +32,12 @@ Item {
   Connections {
     target: pane.browser
     function onListed(keepScroll) { pane.sync(keepScroll); }
+    // After the click that caused it has been handled: scrolling now moves the content
+    // under the pointer before the empty-space handler (a parent of the row) looks at it.
     function onCurrentChanged() {
-      if (pane.browser.current >= 0 && pane.browser.current < view.count) view.positionViewAtIndex(pane.browser.current, ListView.Contain);
+      Qt.callLater(() => {
+        if (pane.browser.current >= 0 && pane.browser.current < view.count) view.positionViewAtIndex(pane.browser.current, ListView.Contain);
+      });
     }
   }
 
@@ -101,23 +105,35 @@ Item {
       readonly property bool on: index === pane.browser.current
       readonly property var look: F.kind(modelData)
       readonly property string mark: { pane.browser.repo; return pane.browser.mark(modelData); }
+      readonly property bool marked: pane.browser.marked.hasOwnProperty(modelData.uri)
+      readonly property bool cut: pane.browser.clip !== null && pane.browser.clip.mode === "cut" && pane.browser.clipSet.hasOwnProperty(modelData.uri)
+      readonly property bool renaming: pane.browser.renaming !== "" && F.sameFolder(pane.browser.renaming, modelData.uri)
+      opacity: cut ? 0.45 : 1
       width: view.width
       height: 30
 
       Rectangle {
         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
         radius: 6
-        color: row.on ? Pal.track : handle.hovered ? Pal.edge : "transparent"
+        color: row.on ? Pal.track : row.marked ? "#1f61afef" : handle.hovered ? Pal.edge : "transparent"
         Rectangle { visible: row.on; width: 2; height: parent.height - 8; anchors.verticalCenter: parent.verticalCenter; color: Pal.blue }
       }
       PhIcon {
         x: 18
         anchors.verticalCenter: parent.verticalCenter
-        name: row.look.icon
-        fill: row.modelData.dir
-        color: Pal[row.look.color]
+        name: row.marked ? "check-square" : row.look.icon
+        fill: row.marked || row.modelData.dir
+        color: row.marked ? Pal.blue : Pal[row.look.color]
+      }
+      Loader {
+        active: row.renaming
+        x: 42
+        width: row.width - 42 - (pane.bare ? 30 : pane.columnsWidth + 22)
+        anchors.verticalCenter: parent.verticalCenter
+        sourceComponent: RenameField { browser: pane.browser; original: row.modelData.name }
       }
       Mono {
+        visible: !row.renaming
         x: 46
         width: row.width - 46 - (pane.bare ? 30 : pane.columnsWidth + 22)
         anchors.verticalCenter: parent.verticalCenter
@@ -125,7 +141,7 @@ Item {
         textFormat: Text.PlainText
         text: row.modelData.name.replace(/[\r\n\t]/g, " ") + (row.modelData.link ? "  →" : "")
         font.pixelSize: 13
-        color: row.on ? Pal.fg : "#9da5b4"
+        color: row.on || row.marked ? Pal.fg : "#9da5b4"
       }
       Row {
         anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
@@ -164,6 +180,37 @@ Item {
         entry: row.modelData
         index: row.index
         onTouched: pane.touched()
+      }
+    }
+  }
+
+  // A click on empty space: nothing selected. Clicks on an item belong to the item.
+  TapHandler {
+    parent: view
+    acceptedModifiers: Qt.NoModifier
+    // The point is in the list's scrolled content, so it goes to indexAt as it is.
+    property bool onEmpty: false
+    onPressedChanged: if (pressed) {
+      onEmpty = view.indexAt(point.position.x, point.position.y) < 0;
+    }
+    onTapped: (point) => {
+      if (onEmpty) {
+        pane.touched();
+        pane.browser.deselect();
+      }
+    }
+  }
+
+  // Right-click on empty space: the folder's own menu.
+  TapHandler {
+    parent: view
+    acceptedButtons: Qt.RightButton
+    property bool onEmpty: false
+    onPressedChanged: if (pressed) onEmpty = view.indexAt(point.position.x, point.position.y) < 0
+    onTapped: (point) => {
+      if (onEmpty) {
+        const at = view.contentItem.mapToItem(null, point.position.x, point.position.y);
+        pane.browser.menuAsked(null, -1, at.x, at.y);
       }
     }
   }

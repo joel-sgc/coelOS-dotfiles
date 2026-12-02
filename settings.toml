@@ -68,6 +68,17 @@ volume = 0.5
 # may stand in for every volume-N step. Empty: the synthesized pack.
 pack = ""
 
+# ---------------------------------------------------------------- default apps
+# Which app opens a file type, over what home/mimeapps.nix declares (that file is
+# fixed at build time; this one changes on save, no rebuild). Saving applies it:
+# coel-settings writes ~/.config/hyprland-mimeapps.list, which apps read before
+# mimeapps.list. Files' "Open with > always use this app" writes here too.
+# Key: a type like image/png (quote it). Value: a desktop file name, or a list of
+# them (the first that is installed wins). Find names in /run/current-system/sw/share/applications.
+#     coel-settings set 'mime."application/pdf"' org.pwmt.zathura.desktop
+[mime]
+# "image/svg+xml" = "imv-dir.desktop"
+
 # ---------------------------------------------------------------- modes
 # Automatic modes (home/quickshell/modes/Modes.qml), applied live on save. First
 # match wins: gaming, class, deep_work, printing, music, evening; otherwise

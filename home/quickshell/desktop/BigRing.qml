@@ -51,5 +51,17 @@ Item {
       }
     }
   }
-  Item { id: middle; anchors.centerIn: parent; width: childrenRect.width; height: childrenRect.height }
+  // Sized by the visible children only: childrenRect also counts hidden ones, so a
+  // card that swaps between a glyph and a "%" label sat its glyph off-centre.
+  Item {
+    id: middle
+    anchors.centerIn: parent
+    readonly property var shown: {
+      const out = [];
+      for (let i = 0; i < children.length; i++) if (children[i].visible) out.push(children[i]);
+      return out;
+    }
+    width: Math.max(0, ...shown.map(c => c.x + c.width))
+    height: Math.max(0, ...shown.map(c => c.y + c.height))
+  }
 }

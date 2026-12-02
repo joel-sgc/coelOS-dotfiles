@@ -366,16 +366,56 @@ VPN modal drives `coel-vpn-*`.
 
 A file manager meant to replace Dolphin once trusted; design in `example/Files*.dc.html`. Built: browsing, columns,
 list and grid views, sidebar places, breakpoints, filter, sort, history, open, drag out, preview pane, thumbnails
-(freedesktop cache), draggable sidebar/preview dividers (remembered), quick look, git marks. All disk access goes
-through the GIO helper.
+(freedesktop cache), draggable sidebar/preview dividers (remembered), quick look, git marks, marking, copy / cut /
+paste (clipboard shared between windows via a file), trash with undo, rename, new file / folder (right-click menu
+only, by the user's choice: no hotkeys for them), conflict dialog, right-click menus for files, folders, several items
+and empty space (`ContextMenu.qml`; contents are data in `Files.js` `menuItems`, so they are unit-tested),
+properties (`PropertiesDialog.qml`, alt Enter or the menu): facts, a folder's size counted in the background,
+permissions changed on the spot (undoable, `chmod` job; "apply to everything inside" is not undoable).
+All disk access goes through the GIO helper; changes run as jobs in `modules/files/coel_ops.py`.
 
 - Dolphin stays the `inode/directory` default until file operations have proven themselves (user's staged plan).
 - Show no control for something not built yet. The preview pane never overlaps the files (user dislikes overlays); they
   reflow beside it. The last view chosen is remembered in `$XDG_STATE_HOME/coel-files/state.json`.
-- Previews: 3D models stay an icon and source stays uncoloured (user's choice for now).
+- Previews: 3D models stay an icon and source stays uncoloured (user's choice for now). Text in a preview (the file
+  text, name and facts) is selectable (`Selectable.qml`); ctrl C copies the selection instead of the files. Quick look
+  is modal: the content under it is `enabled: false`, so nothing under it takes the mouse.
 - Use GIO in the helper for file operations, not the `gio` command (needs progress and conflicts).
 - Inside a `Component`, pass the window's state as `win.files`: `browser: browser` resolves to itself there.
-- Open: tabs (user wants them last), the `~/.nixos` flake strip (rebuild/update through coel-job), column slide
-  animation; then file operations, menus, drop into Files, open with,
-  properties; then drives, gvfs (not enabled) and Trash; picker last. Files opens things with the system defaults
-  (`home/mimeapps.nix`: PDFs in Zen on purpose), not the design's apps; editor is micro.
+- Operations: GIO's own file copy reports no progress and can't be cancelled (measured: one callback at the end),
+  so regular local files are copied in 4 MB chunks by `coel_ops.py` into a `.part` file and put in place at the end.
+  Trash is the freedesktop home trash (undoable); on other filesystems GIO's trash is used and can't be undone.
+- File operation keys are the traditional ones only (ctrl C/X/V/Z/A, Delete, F2, ctrl R/F5 refresh); no letter keys
+  for actions (the user asked). Letters stay for navigation and views (j k h l, 1 2 3, p, /, ., g, t, e).
+- Default apps: `home/mimeapps.nix` is a managed read-only file, so "Open with > always use" writes settings.toml's
+  `[mime]` table instead (`coel-settings set mime."type" app.desktop`). `coel-settings apply` (run by the existing
+  settings watcher on every save) renders it to `~/.config/hyprland-mimeapps.list`, which apps read *before*
+  mimeapps.list (checked with `gio mime` and `xdg-mime`). Edit `[mime]` by hand and it applies the same way.
+- The Trash: only the home trash is shown; restore, delete for good and empty are jobs in `coel_ops.py` that can only
+  touch what is directly inside `$XDG_DATA_HOME/Trash/files` (tested). Delete for good asks first; Enter on that
+  question means no. The sidebar's "devices" are the internal disks (always shown: the one behind "/" first, then home's, one entry per
+  disk however many btrfs subvolumes it has), then removable drives (mounts under /run/media, /media, /mnt, plus
+  unmounted ones from lsblk that a click mounts with udisksctl; only these get the eject button, udisksctl too).
+  "network" lists `~/.config/coel/network-places.json` (written by home/server-mount.nix) whether connected or not,
+  plus any other network mount; an unconnected one is dimmed and never touched (a dead sshfs can block stat for
+  minutes, so its capacity is asked for in a thread and a slow one shows "not answering"); right-click > Connect now
+  runs the command from that file (the window only sends the label). Tests fake both through COEL_FILES_MOUNTINFO / COEL_FILES_DRIVE_ROOTS / COEL_FILES_LSBLK_JSON.
+- Run: files with a run bit (listing's `exec`) get Run, and Run in terminal (a terminal that waits for Enter) or, for
+  AppImages, Run with appimage-run. Properties' "allow running as a program" sets the bit.
+- Bulk rename (F2 or the menu with several marked): `Files.js` `bulkPlan` makes the preview (find is a JS regex, {n}
+  numbers only the items that match); the `rename-many` job is all-or-nothing and routes chains and swaps through
+  temporary names. Undo is the same job in reverse.
+- Drops (`FolderDrop.qml`, on folder rows, sidebar rows, Trash and the pane): files, web links (`fetch` job via curl,
+  http/https only) and text (`write-text`) dropped from other apps or windows. Always accepted as a *copy* so the source
+  never deletes; moving is Files' job (`drop` job, mode auto = move on one filesystem, else copy). The other app's
+  proposed action gives link/copy; Move or no hint = auto (Wayland can't tell "no modifier" from ctrl). Spring-loading
+  only for external drags: a list refresh under an in-window drag destroys the source and cancels it.
+  Not tested: a GTK/browser source (only in-window drags under Xvfb).
+- Extract (right-click an archive: "Extract here" / "Extract to “name/”"): the `extract` job runs bsdtar into a hidden
+  scratch folder beside the destination and moves the result in only when it finished, so a bad archive or a stop leaves
+  nothing; bsdtar refuses `../`, absolute and symlink-escaping paths. Local files only, no progress bar (bsdtar gives none).
+- Open, in this order: phones and network places (needs gvfs, not enabled), the
+  `~/.nixos` flake strip (rebuild/update through coel-job), column slide animation, tabs (user wants them last); the
+  file picker comes after all of it.
+- Files opens things with the system defaults (`home/mimeapps.nix`: PDFs in Zen on purpose), not the design's apps;
+  the editor is micro.

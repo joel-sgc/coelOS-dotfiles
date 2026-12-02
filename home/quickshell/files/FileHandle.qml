@@ -1,7 +1,9 @@
 import QtQuick
 
-// What a row or tile does with the mouse: hover, select on press, open on
-// double-click, and be dragged out to another app. Fills its parent.
+// What a row or tile does with the mouse: hover; select on press; ctrl-click marks
+// or unmarks one, shift-click marks everything between it and the last one clicked
+// (ctrl-shift adds that range to what is marked), a plain click clears the marks; open on double-click;
+// be dragged out to another app (all the marked ones, when it is one of them).
 Item {
   id: handle
   required property var browser
@@ -9,17 +11,49 @@ Item {
   required property int index
   readonly property bool hovered: hover.hovered
   signal touched()
+  // Pointing at another item ends a rename.
+  function other() { if (browser.renaming !== "" && !browser.sameAsRenaming(entry)) browser.renaming = ""; }
 
   anchors.fill: parent
   Drag.dragType: Drag.Automatic
   Drag.active: dragger.active
-  Drag.supportedActions: Qt.CopyAction
-  Drag.mimeData: ({ "text/uri-list": handle.entry.uri + "\r\n" })
+  Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
+  Drag.proposedAction: Qt.MoveAction
+  Drag.mimeData: ({ "text/uri-list": handle.browser.dragUris(handle.entry).join("\r\n") + "\r\n" })
 
-  DragHandler { id: dragger; target: null; onActiveChanged: if (active) handle.browser.select(handle.index) }
+  DragHandler {
+    id: dragger
+    target: null
+    dragThreshold: 14   // a click that wobbles is still a click
+    onActiveChanged: { handle.browser.draggingOut = active; if (active) handle.browser.select(handle.index); }
+  }
   HoverHandler { id: hover }
-  TapHandler {
-    onPressedChanged: if (pressed) { handle.touched(); handle.browser.select(handle.index); }
+  // a folder takes what is dropped on it
+  Loader { active: handle.entry.dir && !handle.browser.inTrash; anchors.fill: parent; sourceComponent: FolderDrop { browser: handle.browser; dest: handle.entry.uri } }
+
+  TapHandler {   // a plain click
+    acceptedModifiers: Qt.NoModifier
+    onPressedChanged: if (pressed) { handle.other(); handle.touched(); handle.browser.select(handle.index); }
+    onTapped: handle.browser.clearMarks()
     onDoubleTapped: handle.browser.open(handle.entry)
+  }
+  TapHandler {   // right-click: the menu for this item
+    acceptedButtons: Qt.RightButton
+    onTapped: (point) => {
+      const at = handle.mapToItem(null, point.position.x, point.position.y);
+      handle.browser.menuAsked(handle.entry, handle.index, at.x, at.y);
+    }
+  }
+  TapHandler {   // ctrl: mark or unmark this one
+    acceptedModifiers: Qt.ControlModifier
+    onTapped: { handle.other(); handle.touched(); handle.browser.toggleMark(handle.entry, handle.index); handle.browser.current = handle.index; handle.browser.selected = handle.entry.uri; }
+  }
+  TapHandler {   // ctrl and shift: that range joins what is marked
+    acceptedModifiers: Qt.ControlModifier | Qt.ShiftModifier
+    onTapped: { handle.other(); handle.touched(); handle.browser.addRange(handle.index); }
+  }
+  TapHandler {   // shift: everything from the last marked to here
+    acceptedModifiers: Qt.ShiftModifier
+    onTapped: { handle.other(); handle.touched(); handle.browser.markRange(handle.index); }
   }
 }

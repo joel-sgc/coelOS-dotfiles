@@ -132,6 +132,82 @@ class IdleTests(unittest.TestCase):
         self.assertIn("timeout = 1200\n    on-timeout = SUSP", out)
 
 
+class MimeTests(unittest.TestCase):
+    def test_a_plain_table_becomes_a_list(self):
+        found, warns = cs.mime_resolve({"mime": {"image/png": "imv-dir.desktop", "video/mp4": ["vlc.desktop", "mpv.desktop"]}})
+        self.assertEqual((found, warns), ({"image/png": ["imv-dir.desktop"], "video/mp4": ["vlc.desktop", "mpv.desktop"]}, []))
+
+    def test_nothing_that_could_confuse_the_file_gets_through(self):
+        bad = {"image/png\n[Added Associations]": "a.desktop", "text/plain": "a.desktop;b.desktop", "text/html": "evil\n.desktop",
+               "A/B": "a.desktop", "no-slash": "a.desktop", "text/x-c": 5, "audio/mpeg": [], "video/webm": ["ok.desktop", "../x"]}
+        found, warns = cs.mime_resolve({"mime": bad})
+        self.assertEqual(found, {})
+        self.assertEqual(len(warns), len(bad))
+
+    def test_not_a_table_means_nothing(self):
+        self.assertEqual(cs.mime_resolve({"mime": "image/png"}), ({}, []))
+        self.assertEqual(cs.mime_resolve({}), ({}, []))
+
+    def test_the_file_other_programs_read(self):
+        text = cs.render_mimeapps({"video/mp4": ["vlc.desktop"], "image/png": ["a.desktop", "b.desktop"]})
+        self.assertEqual(text.splitlines()[1:], ["[Default Applications]", "image/png=a.desktop;b.desktop;", "video/mp4=vlc.desktop;"])
+        self.assertTrue(text.startswith(cs.MIME_HEADER))
+
+    def test_the_file_name_follows_the_desktop(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = dict(os.environ)
+            try:
+                os.environ.update(XDG_CONFIG_HOME=d, XDG_CURRENT_DESKTOP="Hyprland")
+                self.assertEqual(cs.mimeapps_path(), os.path.join(d, "hyprland-mimeapps.list"))
+                os.environ["XDG_CURRENT_DESKTOP"] = "sway:wlroots"
+                self.assertEqual(cs.mimeapps_path(), os.path.join(d, "sway-mimeapps.list"))
+                del os.environ["XDG_CURRENT_DESKTOP"]
+                self.assertEqual(cs.mimeapps_path(), os.path.join(d, "hyprland-mimeapps.list"))
+            finally:
+                os.environ.clear()
+                os.environ.update(old)
+
+    def apply_with(self, toml, existing=None):
+        with tempfile.TemporaryDirectory() as d:
+            settings, target = os.path.join(d, "settings.toml"), os.path.join(d, "out", "hyprland-mimeapps.list")
+            open(settings, "w").write(toml)
+            if existing is not None:
+                os.makedirs(os.path.dirname(target))
+                open(target, "w").write(existing)
+            old = dict(os.environ)
+            os.environ["COEL_SETTINGS"] = settings
+            try:
+                cs.apply_mimeapps(target)
+            finally:
+                os.environ.clear()
+                os.environ.update(old)
+            return open(target).read() if os.path.exists(target) else None
+
+    def test_saving_writes_the_file(self):
+        out = self.apply_with('[mime]\n"image/png" = "vlc.desktop"\n')
+        self.assertIn("image/png=vlc.desktop;", out)
+
+    def test_nothing_in_the_table_means_no_file(self):
+        self.assertIsNone(self.apply_with("[mime]\n# nothing\n"))
+
+    def test_taking_the_last_entry_away_removes_our_file(self):
+        self.assertIsNone(self.apply_with("[display]\nscale = 1\n", existing=cs.render_mimeapps({"a/b": ["c.desktop"]})))
+
+    def test_a_file_that_is_not_ours_is_left_alone(self):
+        theirs = "[Default Applications]\ntext/plain=micro.desktop\n"
+        self.assertEqual(self.apply_with('[mime]\n"image/png" = "vlc.desktop"\n', existing=theirs), theirs)
+        self.assertEqual(self.apply_with("[display]\nscale = 1\n", existing=theirs), theirs)
+
+    def test_an_unreadable_settings_file_keeps_the_last_good_result(self):
+        good = cs.render_mimeapps({"image/png": ["vlc.desktop"]})
+        self.assertEqual(self.apply_with("[mime\nbroken", existing=good), good)
+
+    def test_set_from_the_command_line_writes_a_quoted_key(self):
+        out = edit(lambda d: d.set(["mime", "image/svg+xml"], "imv-dir.desktop"), "[display]\nscale = 1\n")
+        self.assertEqual(tomllib.loads(out)["mime"], {"image/svg+xml": "imv-dir.desktop"})
+        self.assertEqual(cs.split_path('mime."image/svg+xml"'), ["mime", "image/svg+xml"])
+
+
 class CliTests(unittest.TestCase):
     def run_cli(self, *args):
         with tempfile.TemporaryDirectory() as d:

@@ -148,6 +148,22 @@ SUITES = [
           "files/test_coel_git.py", ("integration",), pymods=("gi",), cmds=("git",),
           nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf", "git")),
 
+    Suite("files-ops", "File manager helper: copy, move, trash, rename, create, drops, conflicts and undo data", "files", "python",
+          "files/test_coel_ops.py", ("integration",), pymods=("gi",), cmds=("curl", "bsdtar"),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf", "curl", "libarchive")),
+
+    Suite("files-props", "File manager helper: properties, folder sizes and permission changes", "files", "python",
+          "files/test_coel_props.py", ("integration",), pymods=("gi",),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf")),
+
+    Suite("files-apps", "File manager helper: which apps open a file, and what to run", "files", "python",
+          "files/test_coel_apps.py", ("integration",), pymods=("gi",),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf")),
+
+    Suite("files-devices", "File manager helper: drives, the Trash's state, and restoring or deleting for good", "files", "python",
+          "files/test_coel_devices.py", ("integration",), pymods=("gi",),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf")),
+
     Suite("files-view", "Quickshell: the file manager's locations, sorting, filtering and breakpoints (Node)", "files", "node",
           "quickshell/files.test.js", cmds=("node",), nix=("nodejs",)),
 

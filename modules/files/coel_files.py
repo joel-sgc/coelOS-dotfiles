@@ -6,13 +6,26 @@ stdin, one object per line:
   {"op": "preview", "req": 1, "uri": ...}                            see coel_preview.py
   {"op": "thumbs", "uris": [...], "reset": false}                    see coel_thumbs.py
   {"op": "git", "req": 1, "uri": ...}                                see coel_git.py
+  {"op": "props", "req": 1, "uris": [...]}                           see coel_props.py
+  {"op": "props-stop"}
+  {"op": "apps", "req": 1, "mime": "image/png", "all": false}       see coel_apps.py
+  {"op": "launch", "req": 1, "id": "imv.desktop", "uris": [...], "terminal": ["ghostty", "-e"]}
+  {"op": "sidebar"}                                                  drives and the Trash, sent when they change
+  {"op": "eject", "path": mountpoint}                                see coel_devices.py
+  {"op": "mount", "device": "/dev/sdb1"}
+  {"op": "connect", "label": "server"}                               run a network place's own connect command
+  {"op": "drop-plan", "req": 1, "uris": [...], "dest": uri}          what a drop would do (see coel_ops.py)
+  {"op": "refresh"}                                                  read the listed folders again now
+  {"op": "job", "id": 1, "kind": ..., ...}                           change files, see coel_ops.py
+  {"op": "resolve", "id": 1, "how": "replace"|"keep"|"skip", "all": false}   answer a conflict
+  {"op": "stop-job", "id": 1}
   {"op": "cancel"}
 
 "list" takes an optional "slot" ("main", or "parent" for the columns view); each
 slot reads and watches one folder, with its own "req" numbering.
 
 stdout:
-  {"req": 1, "event": "listing", "slot": "main", "uri": ..., "free": bytes | null, "refresh": false,
+  {"req": 1, "event": "listing", "slot": "main",  (entries say "exec": true for files that can be run) "uri": ..., "free": bytes | null, "refresh": false,
    "entries": [...]}                                                  folders first, by name
   {"req": null, "event": "places", "places": [{"path": ..., "uri": ...}]}   those that are
   {"req": 1, "event": "preview", "uri": ..., "type": "text" | "folder" | "image" | "pdf"
@@ -23,7 +36,28 @@ stdout:
 An entry's "uri" identifies it (any filename survives that); "name" is for
 display only. A newer "list" cancels the one in progress, which then says
 nothing; likewise a newer "preview". Thumbnails come one per uri, as made:
-  {"req": null, "event": "thumb", "uri": ..., "thumb": uri of the PNG, or ""} A listed folder is watched: when it changes, its listing is sent
+  {"req": null, "event": "thumb", "uri": ..., "thumb": uri of the PNG, or ""}
+
+Jobs (kinds and their fields; items are URIs):
+  copy / move   items, dest (a folder)            -> results [{"from", "to"}]
+  trash         items                              -> results [{"from", "trash": uri | null}]  (null: can't be undone)
+  restore       items [{"trash", "to"}]            -> results [{"to"}]
+  put           items [{"from", "to"}]             exact places, nothing replaced -> results [{"from", "to"}]
+  rename        items [one], name                  -> results [{"from", "to"}]
+  drop          items, dest, mode "auto" | "copy" | "move"  "auto": move on one filesystem, copy across
+  link          items, dest                         -> results [{"from", "to"}]   symbolic links
+  extract       items (archives), dest, mode "folder"|"here" -> results [{"from", "to"}]   unpacked with bsdtar
+  write-text    dest, name, text                    -> results [{"to"}]           dropped text becomes a file
+  fetch         dest, url (http or https)           -> results [{"from", "to"}]   a dropped web link, saved
+  rename-many   items [{"uri", "name"}]            -> results [{"from", "to"}]   all or nothing; swaps are fine
+  chmod         items [{"uri", "mode" | "set", "clear"}], recursive   -> results [{"uri", "before", "after"}]
+  untrash       items (things in the Trash), or "all": true   -> results [{"to"}]   back where they came from
+  purge         items (things in the Trash)        delete for good, nothing else can be
+  empty-trash   (no items)                         delete everything in the Trash
+  create        dest (a folder), name, what "file" | "folder"   -> results [{"to"}]
+  {"req": null, "event": "job", "id", "done", "total", "count", "of", "name"}      now and then
+  {"req": null, "event": "conflict", "id", "name", "src": {...}, "dst": {...}}     waits for "resolve"
+  {"req": null, "event": "job-done", "id", "kind", "cancelled", "results", "failed": [{"uri", "name", "message"}]} A listed folder is watched: when it changes, its listing is sent
 again with the same "req" and "refresh": true. Closing stdin ends the process.
 """
 
@@ -38,7 +72,11 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I leaves it out
 from coel_preview import Preview, prune_cache  # noqa: E402
+from coel_apps import command, list_apps  # noqa: E402
+from coel_devices import Sidebar  # noqa: E402
 from coel_git import Git  # noqa: E402
+from coel_ops import Job, drop_plan  # noqa: E402
+from coel_props import Props  # noqa: E402
 from coel_thumbs import Thumbnails  # noqa: E402
 
 ATTRIBUTES = ",".join((
@@ -50,6 +88,7 @@ ATTRIBUTES = ",".join((
     "standard::is-symlink",
     "standard::fast-content-type",
     "time::modified",
+    "unix::mode",
 ))
 BATCH = 500
 SETTLE_MS = 600  # a folder that keeps changing is re-read this often at most
@@ -67,10 +106,13 @@ def location(path):
 
 def entry(folder, info):
     # A link to a folder reports as a folder: links are followed.
+    is_dir = info.get_file_type() == Gio.FileType.DIRECTORY
+    mode = info.get_attribute_uint32("unix::mode") & 0o7777
     return {
         "name": info.get_display_name(),
         "uri": folder.get_child(info.get_name()).get_uri(),
-        "dir": info.get_file_type() == Gio.FileType.DIRECTORY,
+        "dir": is_dir,
+        "exec": not is_dir and bool(mode & 0o111) and info.get_file_type() == Gio.FileType.REGULAR,
         "hidden": info.get_attribute_boolean("standard::is-hidden"),
         "link": info.get_attribute_boolean("standard::is-symlink"),
         "size": info.get_size(),
@@ -178,6 +220,16 @@ class Listing:
         elif not self.timer:
             self.timer = GLib.timeout_add(SETTLE_MS, self.again)
 
+    def now(self):
+        """Read again at once (after our own changes), unless a read is already under way."""
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+        if self.reading:
+            self.stale = True
+        else:
+            self.start(refresh=True)
+
     def again(self):
         self.timer = 0
         self.start(refresh=True)
@@ -191,6 +243,9 @@ class Server:
         self.preview = None
         self.thumbnails = Thumbnails(emit)
         self.git = None
+        self.jobs = {}
+        self.sidebar = None
+        self.props = None
 
     def show(self, req, uri):
         if self.preview:
@@ -210,6 +265,85 @@ class Server:
                 found.append({"path": path, "uri": folder.get_uri()})
         self.emit(req=None, event="places", places=found)
 
+    JOBS = {"copy", "move", "drop", "link", "extract", "write-text", "fetch", "trash", "restore", "put", "rename", "rename-many", "create", "chmod",
+            "untrash", "purge", "empty-trash"}
+
+    def start_job(self, m):
+        kind, ident = m["kind"], m["id"]
+        if kind not in self.JOBS or not isinstance(ident, int) or ident in self.jobs:
+            raise ValueError("bad job")
+
+        def uri(value):
+            if not isinstance(value, str) or not value or "\0" in value:
+                raise ValueError("bad uri")
+            return value
+
+        if kind not in ("create", "empty-trash", "write-text", "fetch") and not (kind == "untrash" and m.get("all") is True) \
+                and not isinstance(m["items"], list):
+            raise ValueError("items must be a list")
+        spec = {"id": ident, "kind": kind}
+        if kind in ("copy", "move", "drop", "link", "extract", "trash", "rename", "untrash", "purge"):
+            if kind == "untrash" and m.get("all") is True:
+                spec["all"] = True
+            else:
+                spec["items"] = [uri(u) for u in m["items"]]
+        elif kind == "chmod":
+            items = []
+            for i in m["items"]:
+                entry = {"uri": uri(i["uri"])}
+                for key in ("mode", "set", "clear"):
+                    if key in i:
+                        if not isinstance(i[key], int) or isinstance(i[key], bool):
+                            raise ValueError("bad permission bits")
+                        entry[key] = i[key]
+                if "mode" not in entry and "set" not in entry and "clear" not in entry:
+                    raise ValueError("nothing to change")
+                items.append(entry)
+            spec["items"] = items
+            spec["recursive"] = bool(m.get("recursive", False))
+        elif kind == "rename-many":
+            spec["items"] = [{"uri": uri(i["uri"]), "name": i["name"]} for i in m["items"]]
+            if not all(isinstance(i["name"], str) for i in spec["items"]) or not spec["items"]:
+                raise ValueError("bad names")
+        elif kind in ("restore", "put"):
+            keys = ("trash", "to") if kind == "restore" else ("from", "to")
+            spec["items"] = [{k: uri(i[k]) for k in keys} for i in m["items"]]
+        if kind in ("copy", "move", "drop", "link", "extract", "create", "write-text", "fetch"):
+            spec["dest"] = uri(m["dest"])
+        if kind == "drop":
+            spec["mode"] = m.get("mode", "auto")
+            if spec["mode"] not in ("auto", "copy", "move"):
+                raise ValueError("bad mode")
+        if kind == "extract":
+            spec["mode"] = m.get("mode", "folder")
+            if spec["mode"] not in ("folder", "here"):
+                raise ValueError("bad mode")
+        if kind == "write-text":
+            if not isinstance(m["name"], str) or not isinstance(m["text"], str):
+                raise ValueError("bad text")
+            spec["name"], spec["text"] = m["name"], m["text"]
+        if kind == "fetch":
+            spec["url"] = uri(m["url"])
+        if kind in ("rename", "create"):
+            if not isinstance(m["name"], str):
+                raise ValueError("bad name")
+            spec["name"] = m["name"]
+        if kind == "create":
+            if m["what"] not in ("file", "folder"):
+                raise ValueError("bad kind")
+            spec["what"] = m["what"]
+        if kind == "rename" and len(spec["items"]) != 1:
+            raise ValueError("rename takes one item")
+
+        def emit(**message):
+            if message.get("event") == "job-done":
+                self.jobs.pop(ident, None)
+            self.emit(**message)
+
+        spec.setdefault("items", [])
+        job = self.jobs[ident] = Job(emit, spec)
+        job.start()
+
     def handle(self, line):
         def path_ok(path):
             return isinstance(path, str) and path and "\0" not in path
@@ -227,6 +361,72 @@ class Server:
                 if m["uri"] != "" and not path_ok(m["uri"]):
                     raise ValueError("bad uri")
                 return self.show(m["req"], m["uri"])
+            if op == "sidebar":
+                if self.sidebar:
+                    self.sidebar.poll(force=True)
+                else:
+                    self.sidebar = Sidebar(self.emit)
+                return
+            if op == "eject":
+                if not self.sidebar or not path_ok(m["path"]):
+                    raise ValueError("bad path")
+                return self.sidebar.eject(m["path"])
+            if op == "drop-plan":
+                if not isinstance(m["uris"], list) or not all(path_ok(u) for u in m["uris"]) or not path_ok(m["dest"]):
+                    raise ValueError("bad uris")
+                return self.emit(req=m["req"], event="drop-plan", **drop_plan(m["uris"], m["dest"]))
+            if op == "connect":
+                if not self.sidebar or not isinstance(m["label"], str):
+                    raise ValueError("bad label")
+                return self.sidebar.connect(m["label"])
+            if op == "mount":
+                if not self.sidebar or not isinstance(m["device"], str) or not m["device"].startswith("/dev/"):
+                    raise ValueError("bad device")
+                return self.sidebar.mount(m["device"])
+            if op == "apps":
+                if not isinstance(m["mime"], str) or "\0" in m["mime"]:
+                    raise ValueError("bad type")
+                return self.emit(req=m["req"], event="apps", mime=m["mime"], apps=list_apps(m["mime"], bool(m.get("all", False))))
+            if op == "launch":
+                uris, terminal = m["uris"], m.get("terminal", ["xterm", "-e"])
+                if not isinstance(m["id"], str) or not m["id"].endswith(".desktop") or "/" in m["id"]:
+                    raise ValueError("bad app")
+                if not isinstance(uris, list) or not all(path_ok(u) for u in uris):
+                    raise ValueError("bad uris")
+                if not isinstance(terminal, list) or not all(isinstance(t, str) for t in terminal):
+                    raise ValueError("bad terminal")
+                try:
+                    return self.emit(req=m["req"], event="launch", argv=command(m["id"], uris, terminal))
+                except ValueError as e:
+                    return self.emit(req=m["req"], event="error", code="no-app", message=str(e))
+            if op == "props":
+                if not isinstance(m["uris"], list) or not all(path_ok(u) for u in m["uris"]):
+                    raise ValueError("bad uris")
+                if self.props:
+                    self.props.stop()
+                self.props = Props(m["req"], m["uris"], self.emit)
+                return
+            if op == "props-stop":
+                if self.props:
+                    self.props.stop()
+                    self.props = None
+                return
+            if op == "refresh":
+                for listing in self.listings.values():
+                    listing.now()
+                return
+            if op == "job":
+                return self.start_job(m)
+            if op == "resolve":
+                job = self.jobs.get(m["id"])
+                if job:
+                    job.resolve(str(m["how"]), bool(m.get("all", False)))
+                return
+            if op == "stop-job":
+                job = self.jobs.get(m["id"])
+                if job:
+                    job.stop()
+                return
             if op == "git":
                 if not path_ok(m["uri"]):
                     raise ValueError("bad uri")

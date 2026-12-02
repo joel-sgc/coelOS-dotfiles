@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "files", "Files.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT };")();
+const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -142,6 +142,280 @@ test("a marked item says so in the preview", () => {
   const rows = F.details({ name: "a.txt", size: 5, mtime: 0 }, null, new Date(), "M");
   eq(rows.find(r => r[0] === "git"), ["git", "modified", "yellow"]);
   eq(F.details({ name: "a.txt", size: 5, mtime: 0 }, null, new Date(), "").some(r => r[0] === "git"), false);
+});
+
+test("numbered names, as the helper makes them", () => {
+  eq(F.freeName(["a.txt"], "b.txt"), "b.txt");
+  eq(F.freeName(["a.txt"], "a.txt"), "a (2).txt");
+  eq(F.freeName(["a.tar.gz", "a.tar (2).gz"], "a.tar.gz"), "a.tar (3).gz");
+  eq(F.freeName(["untitled folder"], "untitled folder"), "untitled folder (2)");
+  eq(F.freeName([".bashrc"], ".bashrc"), ".bashrc (2)");
+});
+
+test("names that can't be used", () => {
+  for (const bad of ["", ".", "..", "a/b", "é".repeat(200)]) eq(F.nameProblem(bad) !== "", true, JSON.stringify(bad));
+  for (const good of ["a", "a b.txt", ".hidden", "é".repeat(127), "…"]) eq(F.nameProblem(good), "", good);
+});
+
+test("renaming selects the stem, not the extension", () => {
+  eq([F.stemEnd("a.txt"), F.stemEnd("a.tar.gz"), F.stemEnd(".bashrc"), F.stemEnd("README")], [1, 5, 7, 6]);
+});
+
+test("the shared clipboard: only well-formed ones count", () => {
+  const good = { mode: "cut", uris: ["file:///a"], from: "file:///" };
+  eq(F.readClip(F.writeClip(good)), good);
+  for (const bad of ["", "{}", "null", "[]", '{"mode":"move","uris":["x"]}', '{"mode":"copy","uris":[]}', '{"mode":"copy","uris":[5]}', '{"mode":"copy","uris":[""]}', "nope"]) eq(F.readClip(bad), null, bad);
+  eq(F.readClip(F.writeClip(null)), null);
+  eq(F.plural(1, "item"), "1 item");
+  eq(F.plural(3, "item"), "3 items");
+});
+
+test("where the arrow keys go", () => {
+  eq(["Down", "Up", "PageDown", "PageUp", "Home", "End"].map(k => F.navTarget(k, 5, 20, 1, 8, false)), [6, 4, 13, 0, 0, 19]);
+  eq(["Down", "Up"].map(k => F.navTarget(k, 5, 20, 4, 8, true)), [9, 1]);
+  eq(["Down", "Up", "PageDown", "End"].map(k => F.navTarget(k, 2, 4, 1, 8, false)), [3, 1, 3, 3]);
+});
+
+test("left and right only move through the grid", () => {
+  eq([F.navTarget("Left", 5, 20, 4, 8, false), F.navTarget("Right", 5, 20, 4, 8, false)], [-1, -1]);
+  eq([F.navTarget("Left", 5, 20, 4, 8, true), F.navTarget("Right", 5, 20, 4, 8, true)], [4, 6]);
+  eq([F.navTarget("Left", 0, 20, 4, 8, true), F.navTarget("Right", 19, 20, 4, 8, true)], [0, 19]);
+});
+
+test("with nothing selected the first key lands on the first item", () => {
+  eq(["Down", "Up", "Right", "PageDown"].map(k => F.navTarget(k, -1, 5, 1, 3, true)), [0, 0, 0, 3]);
+  eq(F.navTarget("Down", -1, 0, 1, 3, true), -1);
+  eq(F.navTarget("Tab", 2, 5, 1, 3, true), -1);
+});
+
+test("a range is the same whichever way it is dragged", () => {
+  const items = ["a", "b", "c", "d", "e"].map(n => ({ uri: "file:///" + n }));
+  eq(F.between(items, 1, 3), ["file:///b", "file:///c", "file:///d"]);
+  eq(F.between(items, 3, 1), ["file:///b", "file:///c", "file:///d"]);
+  eq(F.between(items, 2, 2), ["file:///c"]);
+  eq(F.between(items, -3, 1), ["file:///a", "file:///b"]);
+  eq(F.between(items, 3, 99), ["file:///d", "file:///e"]);
+});
+
+test("ctrl-click keeps what is selected as part of the selection", () => {
+  eq(F.ctrlClickMarks({}, "b", "d"), { b: true, d: true });
+  eq(F.ctrlClickMarks({}, "d", "d"), { d: true });
+  eq(F.ctrlClickMarks({ b: true, d: true }, "d", "b"), { d: true });
+  eq(F.ctrlClickMarks({ b: true }, "b", "f"), { b: true, f: true });
+  eq(F.ctrlClickMarks({}, "", "f"), { f: true });
+  eq(F.ctrlClickMarks({ b: true }, "x", "b"), {});
+});
+
+test("moving the highlight with ctrl keeps the selected item selected", () => {
+  eq(F.keepSelected({}, "c"), { c: true });
+  eq(F.keepSelected({ a: true }, "c"), { a: true });
+  eq(F.keepSelected({}, ""), {});
+});
+
+const menu = (kind, s) => F.menuItems(kind, { entry: { name: "x" }, count: 3, size: 2000, clip: null, hidden: false, view: "list", sort: "name", isText: false, local: true, ...s });
+const acts = items => items.filter(i => i.act).map(i => i.act);
+
+test("empty space offers new folder and new file first", () => {
+  eq(acts(menu("empty", {})).slice(0, 2), ["newfolder", "newfile"]);
+  eq(menu("empty", {}).filter(i => i.act).pop(), { icon: "info", label: "Properties of this folder", key: "", act: "props" });
+  eq(menu("empty", {}).find(i => i.act === "paste").off, true);
+  eq(menu("empty", { clip: { n: 2 } }).find(i => i.act === "paste").label, "Paste 2 items");
+  eq(menu("empty", { clip: { n: 2 } }).find(i => i.act === "paste").off, undefined);
+  eq(menu("empty", { hidden: true }).find(i => i.act === "hidden").label, "Hide hidden files");
+  eq(menu("empty", {}).filter(i => i.sub).map(i => i.sub), ["sort", "view"]);
+});
+
+test("a file, a folder and several items", () => {
+  eq(acts(menu("file", {})), ["open", "openwith", "look", "cut", "copy", "copypath", "rename", "props", "trash"]);
+  eq(acts(menu("file", { isText: true })).includes("edit"), true);
+  eq(menu("folder", { clip: { n: 1 }, entry: { name: "docs" } }).find(i => i.act === "pasteinto").label, "Paste 1 item into docs");
+  eq(acts(menu("folder", {})).includes("pasteinto"), false);
+  eq(menu("multi", {})[0], { head: "3 items · 2.0 KB" });
+  eq(menu("multi", {}).find(i => i.act === "trash").label, "Move 3 to Trash");
+  eq(acts(menu("multi", {})).includes("rename"), false);
+  eq(menu("multi", {}).find(i => i.act === "bulk").label, "Rename 3…");
+  eq(acts(menu("multi", { inTrash: true })).includes("bulk"), false);
+});
+
+test("nothing that needs a local path is offered elsewhere", () => {
+  eq(acts(menu("file", { local: false })).includes("copypath"), false);
+  eq(acts(menu("folder", { local: false })).includes("terminal"), false);
+  eq(acts(menu("empty", { local: false })).includes("terminal"), false);
+});
+
+test("trash is the only red item, and last", () => {
+  for (const kind of ["file", "folder", "multi"]) {
+    const items = menu(kind, {});
+    eq(items.filter(i => i.red).map(i => i.act), ["trash"], kind);
+    eq(items[items.length - 1].act, "trash", kind);
+  }
+});
+
+test("sort and view submenus mark the current choice", () => {
+  const sort = F.menuSub("sort", { sort: "size", view: "list" });
+  eq(sort.map(i => [i.label, i.icon]), [["Name", ""], ["Size", "check"], ["Modified", ""], ["Kind", ""]]);
+  eq(F.menuSub("view", { sort: "name", view: "grid" }).find(i => i.icon === "check").act, "view:grid");
+  eq(F.menuSub("nope", {}), []);
+});
+
+test("arrow keys in a menu skip what can't be chosen and wrap round", () => {
+  const items = [{ head: "h" }, { act: "a" }, { sep: true }, { act: "b", off: true }, { act: "c" }];
+  eq([F.menuStep(items, -1, 1), F.menuStep(items, 1, 1), F.menuStep(items, 4, 1), F.menuStep(items, 1, -1), F.menuStep(items, -1, -1)], [1, 4, 1, 4, 4]);
+  eq(F.menuStep([{ sep: true }], -1, 1), -1);
+  eq(F.menuHeight([{ act: "a" }, { sep: true }, { head: "x" }]), 10 + 28 + 9 + 26);
+});
+
+test("permission bits as text", () => {
+  eq([0o644, 0o755, 0o000, 0o777, 0o4755].map(F.modeString), ["rw-r--r--", "rwxr-xr-x", "---------", "rwxrwxrwx", "rwxr-xr-x"]);
+  eq([0o644, 0o7, 0o4755, 0o0].map(F.modeOctal), ["644", "007", "755", "000"]);
+});
+
+test("a permission box is on, off or mixed across several items", () => {
+  const items = [{ mode: 0o644 }, { mode: 0o755 }];
+  eq([F.bitState(items, 0o400), F.bitState(items, 0o100), F.bitState(items, 0o002)], [1, 2, 0]);
+  eq(F.bitState([], 0o100), 0);
+});
+
+test("clicking a box sets it everywhere, unless it already is everywhere", () => {
+  const items = [{ mode: 0o644 }, { mode: 0o755 }];
+  eq(F.bitChange(items, 0o400), { set: 0, clear: 0o400 });
+  eq(F.bitChange(items, 0o100), { set: 0o100, clear: 0 });   // mixed: everyone gets it
+  eq(F.bitChange(items, 0o002), { set: 0o002, clear: 0 });
+});
+
+test("sizes and dates for the properties", () => {
+  eq([0, 999, 1000, 4182016, 1234567890].map(F.grouped), ["0", "999", "1,000", "4,182,016", "1,234,567,890"]);
+  eq([1, 512, 4182016].map(F.exactSize), ["1 byte", "512 bytes", "4,182,016 bytes (4.2 MB)"]);
+  eq(F.longDate(new Date(2026, 11, 1, 9, 5).getTime() / 1000), "2026-12-01 09:05");
+  eq(F.longDate(0), "");
+});
+
+test("what a group of items is", () => {
+  eq(F.kindsSummary([{ kind: "file" }, { kind: "file" }, { kind: "dir" }]), "2 files, 1 folder");
+  eq(F.kindsSummary([{ kind: "dir" }, { kind: "link" }]), "1 folder, 1 link");
+  eq(F.commonFolder([{ where: "file:///a" }, { where: "file:///a" }]), "file:///a");
+  eq(F.commonFolder([{ where: "file:///a" }, { where: "file:///b" }]), "");
+  eq(F.commonFolder([]), "");
+});
+
+test("which files get a Run item", () => {
+  eq([{ exec: true }, { exec: true, dir: true }, { exec: false }, {}, null].map(F.runnable), [true, false, false, false, false]);
+  eq([F.archiveStem("a.tar.gz"), F.archiveStem("pics.ZIP"), F.archiveStem("x.TAR.xz"), F.archiveStem(".zip"), F.archiveStem("noext")], ["a", "pics", "x", ".zip", "noext"]);
+  eq([F.isArchive({ name: "a.zip" }), F.isArchive({ name: "a.zip", dir: true }), F.isArchive({ name: "a.txt" }), F.isArchive(null)], [true, false, false, false]);
+  const labels = (s) => F.menuItems("file", s).map(i => i.label);
+  eq(labels({ archive: "pics" }).filter(l => /^Extract/.test(l)), ["Extract here", "Extract to “pics/”"]);
+  eq(labels({ archive: "" }).filter(l => /^Extract/.test(l)), []);
+  eq([F.isAppImage("Cool.AppImage"), F.isAppImage("a.appimage"), F.isAppImage("a.sh"), F.isAppImage("appimage"), F.isAppImage("")], [true, true, false, false, false]);
+  eq(acts(menu("file", { runnable: true })), ["open", "openwith", "run", "runterm", "look", "cut", "copy", "copypath", "rename", "props", "trash"]);
+  eq(acts(menu("file", { runnable: true, appimage: true })).slice(2, 4), ["run", "runappimage"]);
+  eq(acts(menu("file", { runnable: false })).includes("run"), false);
+  eq(acts(menu("folder", { runnable: true })).includes("run"), false);
+});
+
+test("a network place that is down only offers to connect, and says so when it can't", () => {
+  eq(acts(menu("drive", { driveKind: "network", state: "offline", connectable: true })), ["connect"]);
+  const off = menu("drive", { driveKind: "network", state: "offline", connectable: false });
+  eq([off.length, off[0].act, off[0].off], [1, "connect", true]);
+  eq(acts(menu("drive", { driveKind: "network", state: "stale", connectable: true })), ["go", "folderterminal", "connect", "folderprops"]);
+  eq(acts(menu("drive", { driveKind: "network", state: "stale", connectable: false })).includes("connect"), false);
+});
+
+test("a drive that isn't mounted offers to mount it", () => {
+  eq(acts(menu("drive", { mounted: false })), ["mount"]);
+  eq(acts(menu("drive", { mounted: true })).includes("eject"), true);
+  eq(acts(menu("drive", {})).includes("eject"), true);
+});
+
+test("free and total on one short line", () => {
+  eq([[66e9, 107e9], [13e9, 63e9], [0.9e12, 1e12], [5.2e9, 8e9], [500e6, 999e6], [0, 120e9], [5, 0]].map(a => F.sizePair(a[0], a[1])),
+    ["66/107 GB", "13/63 GB", "0.9/1.0 TB", "5.2/8.0 GB", "500/999 MB", "0/120 GB", ""]);
+});
+
+const plan = (names, find, replace, taken) => F.bulkPlan(names, find, replace, taken || names);
+const nows = p => p.rows.map(r => r.now);
+
+test("bulk rename: the design's example", () => {
+  const p = plan(["PXL_20261129_1402.jpg", "PXL_20261129_1403.jpg", "IMG_2041.png", "render-enclosure.png"], "^(PXL|IMG)_[0-9_]+", "enclosure-{n:02}");
+  eq(nows(p), ["enclosure-01.jpg", "enclosure-02.jpg", "enclosure-03.png", "render-enclosure.png"]);
+  eq([p.changes, p.ok, p.problem], [3, true, ""]);
+  eq(p.rows.map(r => r.state), ["change", "change", "change", "same"]);
+});
+
+test("bulk rename: numbering counts only what matches, and pads as asked", () => {
+  eq(nows(plan(["a.txt", "skip.md", "b.txt", "c.txt"], "\\.txt$", "-{n}.txt")), ["a-1.txt", "skip.md", "b-2.txt", "c-3.txt"]);
+  eq(nows(plan(["a", "b"], "^", "{n:3}_")), ["001_a", "002_b"]);
+  eq(nows(plan(["a", "b"], "^", "{n:03}_")), ["001_a", "002_b"]);
+  eq(nows(plan(["a"], "a", "{n}{n}")), ["11"]);
+});
+
+test("bulk rename: groups and every occurrence", () => {
+  eq(nows(plan(["photo 1.jpg", "photo 2.jpg"], "photo (\\d)", "pic-$1")), ["pic-1.jpg", "pic-2.jpg"]);
+  eq(nows(plan(["a b c"], " ", "_")), ["a_b_c"]);
+  eq(nows(plan(["IMG.JPG"], "img", "x")), ["IMG.JPG"]);   // case matters
+});
+
+test("bulk rename: nothing to do says why", () => {
+  eq([plan(["a"], "", "x").problem, plan(["a"], "(", "x").problem, plan(["a"], "zzz", "x").problem], ["type what to find", "that isn’t a valid pattern", "nothing matches"]);
+  eq([plan(["a"], "", "x").ok, plan(["a"], "a", "a").ok], [false, false]);   // matching but unchanged is nothing
+});
+
+test("bulk rename: names that can't be used stop it", () => {
+  const bad = plan(["a", "b"], "a", "x/y");
+  eq([bad.rows[0].state, bad.rows[0].why, bad.ok], ["bad", "a name can’t contain /", false]);
+  const same = plan(["a", "b"], "[ab]", "same");
+  eq([same.rows.map(r => r.state), same.ok], [["change", "clash"], false]);
+  const taken = F.bulkPlan(["a"], "a", "b", ["a", "b"]);
+  eq([taken.rows[0].state, taken.rows[0].why, taken.ok], ["clash", "already exists", false]);
+});
+
+test("bulk rename: a name another item is giving up is free (swaps and chains)", () => {
+  eq(plan(["a", "b"], "^a$|^b$", "z").ok, false);
+  const chain = F.bulkPlan(["a", "b"], "^(a|b)$", "$1$1", ["a", "b", "aa"]);
+  eq([nows(chain), chain.ok], [["aa", "bb"], false]);   // aa exists and isn't going anywhere
+  const swap = F.bulkPlan(["x", "y"], "^x$|^y$", "-", ["x", "y"]);
+  eq(swap.ok, false);
+  const shift = F.bulkPlan(["f1", "f2"], "f(\\d)", "f$1$1", ["f1", "f2", "f11"]);
+  eq(shift.rows.map(r => r.state), ["clash", "change"]);
+  const move = F.bulkPlan(["a", "b"], "^a$", "b", ["a", "b"]);   // a -> b while b stays: a clash
+  eq([move.rows[0].state, move.ok], ["clash", false]);
+  const free = F.bulkPlan(["a", "b"], "^(a|b)$", "{n}", ["a", "b"]);   // 1, 2: nobody in the way
+  eq([nows(free), free.ok], [["1", "2"], true]);
+});
+
+test("the sidebar's menus", () => {
+  eq(acts(menu("place", {})), ["go", "folderterminal", "folderprops"]);
+  eq(acts(menu("place", { local: false })), ["go", "folderprops"]);
+  eq(menu("drive", { removable: true }).find(i => i.act === "eject").label, "Eject");
+  eq(menu("drive", { removable: false }).find(i => i.act === "eject").label, "Unmount");
+  eq(acts(menu("drive", { driveKind: "internal" })), ["go", "folderterminal", "folderprops"]);   // an internal disk is not ejected
+  eq(acts(menu("drive", { driveKind: "network", state: "mounted" })), ["go", "folderterminal", "folderprops"]);
+  eq(acts(menu("trash", { trashCount: 3 })), ["go", "restoreall", "emptytrash"]);
+  eq(menu("trash", { trashCount: 3 }).find(i => i.act === "emptytrash").red, true);
+  const empty = menu("trash", { trashCount: 0 });
+  eq([empty.find(i => i.act === "restoreall").off, empty.find(i => i.act === "emptytrash").off], [true, true]);
+});
+
+test("in the Trash, things are restored or deleted for good, never trashed again", () => {
+  for (const kind of ["file", "folder", "multi"]) {
+    const items = menu(kind, { inTrash: true });
+    eq(acts(items).includes("trash"), false, kind);
+    eq(acts(items).includes("restore"), true, kind);
+    eq(items[items.length - 1].act, "purge", kind);
+    eq(items.filter(i => i.red).map(i => i.act), ["purge"], kind);
+  }
+  eq(menu("multi", { inTrash: true }).find(i => i.act === "purge").label, "Delete 3 permanently…");
+  eq(acts(menu("empty", { inTrash: true, trashCount: 2 })).slice(0, 2), ["restoreall", "emptytrash"]);
+  eq(acts(menu("empty", { inTrash: true })).includes("newfolder"), false);
+  eq(acts(menu("empty", { inTrash: true })).includes("paste"), false);
+});
+
+test("typing narrows the apps; the checkbox says what it will do", () => {
+  const apps = [{ name: "Viewer" }, { name: "Editor" }, { name: "Zebra" }];
+  eq(F.appsFor(apps, "").length, 3);
+  eq(F.appsFor(apps, "vwr").map(a => a.name), ["Viewer"]);
+  eq(F.appsFor(apps, "zzz"), []);
+  eq(F.alwaysLabel({ name: "imv" }, "image/png"), "always use imv for image/png");
+  eq(F.alwaysLabel(null, "image/png"), "always use this app for image/png");
 });
 
 const entry = (name, o = {}) => ({ name, uri: H + "/" + name, dir: false, hidden: name[0] === ".", size: 0, mtime: 0, ...o });

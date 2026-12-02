@@ -18,6 +18,24 @@
 const codepoints = {
   // files/
   "git-branch": 0xe278, // ph-git-branch
+  "check-square": 0xe186, // ph-check-square
+  "scissors": 0xeae0, // ph-scissors
+  "copy": 0xe1ca, // ph-copy
+  "trash": 0xe4a6, // ph-trash
+  "folder-plus": 0xe258, // ph-folder-plus
+  "file-plus": 0xe236, // ph-file-plus
+  "check": 0xe182, // ph-check
+  "sort-ascending": 0xe444, // ph-sort-ascending
+  "clipboard": 0xe196, // ph-clipboard
+  "eye": 0xe220, // ph-eye
+  "info": 0xe2ce, // ph-info
+  "eject": 0xe212, // ph-eject
+  "usb": 0xe956, // ph-usb
+  "hard-drive": 0xe29e, // ph-hard-drive
+  "hard-drives": 0xe2a0, // ph-hard-drives
+  "cloud-slash": 0xe1b6, // ph-cloud-slash
+  "plugs-connected": 0xeb5a, // ph-plugs-connected
+  "textbox": 0xeb0a, // ph-textbox
   "columns": 0xe546, // ph-columns
   "rows": 0xe5a2, // ph-rows
   "squares-four": 0xe464, // ph-squares-four

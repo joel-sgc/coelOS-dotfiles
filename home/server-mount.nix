@@ -51,6 +51,17 @@ in
     fi
   '';
 
+  # Files (home/quickshell/files) lists the server in its sidebar whether or not it is mounted,
+  # and can ask for a reconnect: this is what it reads (modules/files/coel_devices.py).
+  xdg.configFile."coel/network-places.json".text = builtins.toJSON [
+    {
+      label = "server";
+      path = "~/server";
+      remote = host.serverMount.remote;
+      connect = [ "systemctl" "--user" "restart" "server-mount.service" ];
+    }
+  ];
+
   # Personal server sshfs mount, as a background user service instead of an
   # fstab x-systemd.automount entry (that version left an empty "server" autofs
   # directory in $HOME even when the server was down, and anything that stat()ed it

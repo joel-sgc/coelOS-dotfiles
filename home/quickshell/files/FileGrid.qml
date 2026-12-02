@@ -25,8 +25,12 @@ Item {
   Connections {
     target: pane.browser
     function onListed(keepScroll) { pane.sync(keepScroll); }
+    // After the click that caused it has been handled: scrolling now moves the content
+    // under the pointer before the empty-space handler (a parent of the tile) looks at it.
     function onCurrentChanged() {
-      if (pane.browser.current >= 0 && pane.browser.current < view.count) view.positionViewAtIndex(pane.browser.current, GridView.Contain);
+      Qt.callLater(() => {
+        if (pane.browser.current >= 0 && pane.browser.current < view.count) view.positionViewAtIndex(pane.browser.current, GridView.Contain);
+      });
     }
   }
 
@@ -51,6 +55,10 @@ Item {
       readonly property var look: F.kind(modelData)
       readonly property string kind: F.kindName(modelData)
       readonly property string mark: { pane.browser.repo; return pane.browser.mark(modelData); }
+      readonly property bool marked: pane.browser.marked.hasOwnProperty(modelData.uri)
+      readonly property bool cut: pane.browser.clip !== null && pane.browser.clip.mode === "cut" && pane.browser.clipSet.hasOwnProperty(modelData.uri)
+      readonly property bool renaming: pane.browser.renaming !== "" && F.sameFolder(pane.browser.renaming, modelData.uri)
+      opacity: cut ? 0.45 : 1
       readonly property string thumb: { pane.browser.thumbRevision; return pane.browser.thumbs[modelData.uri] || ""; }
       width: view.cellWidth
       height: view.cellHeight
@@ -62,7 +70,7 @@ Item {
         width: pane.tile
         height: parent.height - 12
         radius: 9
-        color: cell.on ? Pal.track : handle.hovered ? Pal.edge : "transparent"
+        color: cell.on ? Pal.track : cell.marked ? "#1f61afef" : handle.hovered ? Pal.edge : "transparent"
         border { width: cell.on ? 1 : 0; color: "#8861afef" }
 
         Image {
@@ -93,7 +101,23 @@ Item {
           color: Pal[cell.look.color]
           font.pixelSize: 50
         }
+        PhIcon {
+          visible: cell.marked
+          anchors { left: parent.left; top: parent.top; leftMargin: 10; topMargin: 8 }
+          name: "check-square"
+          fill: true
+          font.pixelSize: 16
+          color: Pal.blue
+        }
+        Loader {
+          active: cell.renaming
+          x: 4
+          y: pane.picture + 12
+          width: pane.tile - 8
+          sourceComponent: RenameField { browser: pane.browser; original: cell.modelData.name; size: 12 }
+        }
         Mono {
+          visible: !cell.renaming
           x: 8
           y: pane.picture + 14
           width: pane.tile - 16
@@ -119,6 +143,37 @@ Item {
           index: cell.index
           onTouched: pane.touched()
         }
+      }
+    }
+  }
+
+  // A click on empty space: nothing selected. Clicks on an item belong to the item.
+  TapHandler {
+    parent: view
+    acceptedModifiers: Qt.NoModifier
+    // The point is in the list's scrolled content, so it goes to indexAt as it is.
+    property bool onEmpty: false
+    onPressedChanged: if (pressed) {
+      onEmpty = view.indexAt(point.position.x, point.position.y) < 0;
+    }
+    onTapped: (point) => {
+      if (onEmpty) {
+        pane.touched();
+        pane.browser.deselect();
+      }
+    }
+  }
+
+  // Right-click on empty space: the folder's own menu.
+  TapHandler {
+    parent: view
+    acceptedButtons: Qt.RightButton
+    property bool onEmpty: false
+    onPressedChanged: if (pressed) onEmpty = view.indexAt(point.position.x, point.position.y) < 0
+    onTapped: (point) => {
+      if (onEmpty) {
+        const at = view.contentItem.mapToItem(null, point.position.x, point.position.y);
+        pane.browser.menuAsked(null, -1, at.x, at.y);
       }
     }
   }

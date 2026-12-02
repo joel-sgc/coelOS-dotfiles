@@ -151,6 +151,10 @@
           files-view = suite "files-view" [ checkPkgs.nodejs ];
           # The file helper needs an interpreter with PyGObject, ahead of the plain one.
           files-list = filesSuite "files-list" [ ];
+          files-ops = filesSuite "files-ops" [ checkPkgs.curl checkPkgs.libarchive ];
+          files-devices = filesSuite "files-devices" [ ];
+          files-apps = filesSuite "files-apps" [ ];
+          files-props = filesSuite "files-props" [ ];
           files-git = filesSuite "files-git" [ checkPkgs.git ];
           files-thumbs = filesSuite "files-thumbs" (
             with checkPkgs;

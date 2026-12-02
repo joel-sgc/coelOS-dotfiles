@@ -9,6 +9,7 @@ Rectangle {
   id: pane
   required property var browser
   property bool edge: true      // the line on its left, where it borders the files
+  property var keyTarget: null  // where keys that selected text doesn't use go (the window's)
   signal touched()
 
   readonly property var item: browser.item
@@ -43,10 +44,10 @@ Rectangle {
         color: pane.look ? Pal[pane.look.color] : Pal.dim
         font.pixelSize: 18
       }
-      Mono {
+      Selectable {
         Layout.fillWidth: true
-        elide: Text.ElideMiddle
-        textFormat: Text.PlainText
+        browser: pane.browser
+        keyTarget: pane.keyTarget
         text: pane.item ? pane.item.name.replace(/[\r\n\t]/g, " ") : ""
         font { pixelSize: 14; weight: Font.Medium }
       }
@@ -104,13 +105,14 @@ Rectangle {
         color: framed ? pane.sunk : "transparent"
         clip: true
 
-        Text {
+        Selectable {
           id: lines
           visible: block.text
           x: 12; y: 10
-          textFormat: Text.PlainText
-          font { family: Pal.mono; pixelSize: 12 }
-          lineHeight: 1.35
+          width: parent.width - 24   // the whole line is grabbable, not just its words
+          browser: pane.browser
+          keyTarget: pane.keyTarget
+          wrapMode: TextEdit.NoWrap
           color: pane.info && pane.info.lines && !pane.info.lines.length ? Pal.muted : Pal.fg
           text: !block.text ? "" : pane.info.lines.length ? pane.info.lines.join("\n") : "empty file"
         }
@@ -182,12 +184,12 @@ Rectangle {
           width: facts.width
           height: value.height
           Mono { text: fact.modelData[0]; color: Pal.muted }
-          Mono {
+          Selectable {
             id: value
             x: 96
             width: parent.width - 96
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
+            browser: pane.browser
+            keyTarget: pane.keyTarget
             text: fact.modelData[1].replace(/[\r\n\t]/g, " ")
             color: fact.modelData[2] ? Pal[fact.modelData[2]] : Pal.fg
           }
