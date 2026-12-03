@@ -31,6 +31,8 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
+from coel_remote import Remote  # noqa: E402
+
 # Where mounts you'd want to see live. The tests point these somewhere safe.
 ROOTS = tuple(os.environ.get("COEL_FILES_DRIVE_ROOTS", "/run/media/:/media/:/mnt/").split(":"))
 SKIP_SOURCES = ("/dev/loop", "/dev/zram", "/dev/ram", "/dev/sr", "/dev/fd")
@@ -298,6 +300,7 @@ class Sidebar:
         self.emit = emit
         self.probe = Probe()
         self.last = None
+        self.remote = Remote(emit, self.poked)
         self.timer = GLib.timeout_add_seconds(POLL_SECONDS, self.poll)
         self.poll(force=True)
 
@@ -305,6 +308,10 @@ class Sidebar:
         if self.timer:
             GLib.source_remove(self.timer)
             self.timer = 0
+
+    def poked(self):
+        """Something remote changed (a server mounted, a phone plugged in): look again, once, soon."""
+        GLib.idle_add(lambda: (self.poll(), GLib.SOURCE_REMOVE)[1])
 
     def poll(self, force=False):
         try:
@@ -315,7 +322,7 @@ class Sidebar:
         home = os.path.expanduser("~")
         everything = parse_mounts(text)
         devices = (internal_devices(everything, home) + network_places(read_network_config(), everything, home, self.probe)
-                   + [describe(*m) for m in mounts(text)] + read_unmounted())
+                   + self.remote.devices() + [describe(*m) for m in mounts(text)] + read_unmounted())
         state = {"devices": devices, "trash": trash_state()}
         if force or state != self.last:
             self.last = state

@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "files", "Files.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult };")();
+const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -111,12 +111,12 @@ test("preview details: only what is known", () => {
   eq(F.details({ name: "d", dir: true, mtime: 0 }, { type: "folder", count: 2000, more: true }, now)[1], ["items", "2000+", ""]);
 });
 
-const defaults = { view: "list", sidebar: 236, preview: 400 };
+const defaults = { view: "list", sidebar: 236, preview: 400, servers: [] };
 
 test("the remembered view and widths: anything odd gives the defaults", () => {
   eq(F.readState('{"view":"grid"}'), { ...defaults, view: "grid" });
   for (const bad of ["", "not json", "null", "[]", '{"view":"table"}', '{"view":5}', "{}"]) eq(F.readState(bad), defaults, bad);
-  eq(F.readState(F.writeState({ view: "columns", sidebar: 300, preview: 520 })), { view: "columns", sidebar: 300, preview: 520 });
+  eq(F.readState(F.writeState({ view: "columns", sidebar: 300, preview: 520 })), { view: "columns", sidebar: 300, preview: 520, servers: [] });
 });
 
 test("a remembered width is kept sensible", () => {
@@ -489,6 +489,39 @@ test("what a picker hands back", () => {
   eq(F.pickResult({ mode: "save" }, [], here, "a/b"), null);
   eq(F.pickResult({ mode: "savefiles", names: ["x.txt", "y z.txt"] }, [], here, ""), ["file:///h/x.txt", "file:///h/y%20z.txt"]);
   eq(F.pickResult({ mode: "savefiles", names: ["x.txt"] }, [d], here, ""), ["file:///h/sub/x.txt"]);
+});
+
+test("what is typed in Connect to server", () => {
+  const u = t => F.serverUri(t);
+  eq(u("sftp://me@host/home/me").uri, "sftp://me@host/home/me");
+  eq(u("  smb://nas/photos ").uri, "smb://nas/photos");
+  eq([u("ssh://host/x").uri, u("cifs://nas/s").uri, u("webdavs://h/p").uri, u("SFTP://Host/").uri], ["sftp://host/x", "smb://nas/s", "davs://h/p", "sftp://Host/"]);
+  eq(u("\\\\nas\\photos\\2026").uri, "smb://nas/photos/2026");
+  eq([u("me@host:/srv").uri, u("host:/srv").uri, u("host:").uri, u("me@host:").uri], ["sftp://me@host/srv", "sftp://host/srv", "sftp://host/", "sftp://me@host/"]);
+  eq(u("smb://nas/my photos").uri, "smb://nas/my%20photos");
+  for (const bad of ["", "   ", "host", "http://x", "javascript:alert(1)", "sftp://", "sftp:///path", "smb://@/x", "file:///etc", "a\nb", "sftp://h/\u0000"])
+    eq([bad, u(bad).uri, u(bad).problem !== ""], [bad, "", true]);
+  eq(u("nfs://:/x").uri, "");
+});
+
+test("servers are named and remembered", () => {
+  eq([F.serverLabel("smb://me@nas/photos/"), F.serverLabel("sftp://host/"), F.serverLabel("sftp://host/my%20dir")], ["nas/photos", "host", "host/my dir"]);
+  eq(F.cleanServers(["smb://a/b", "smb://a/b", "javascript:x", 5, null, "sftp://h/"]), ["smb://a/b", "sftp://h/"]);
+  eq(F.cleanServers("nope"), []);
+  eq(F.cleanServers(Array.from({ length: 20 }, (_, i) => "sftp://h" + i + "/")).length, 8);
+  const state = F.readState(F.writeState({ view: "grid", sidebar: 200, preview: 300, servers: ["sftp://h/", "junk"] }));
+  eq([state.view, state.servers], ["grid", ["sftp://h/"]]);
+  eq(F.readState("{}").servers, []);
+});
+
+test("the sidebar menu of a server found by gvfs, and of a phone", () => {
+  const labels = (s) => F.menuItems("drive", s).filter(i => i.label).map(i => i.label);
+  eq(labels({ driveKind: "network", gvfs: true, mounted: true, state: "mounted", removable: true }), ["Open", "Disconnect", "Properties"]);
+  eq(labels({ driveKind: "phone", gvfs: true, mounted: true, removable: true }), ["Open", "Eject", "Properties"]);
+  eq(labels({ driveKind: "phone", gvfs: true, mounted: false }), ["Mount and open"]);
+  eq(labels({ driveKind: "removable", mounted: true, removable: true }).includes("Eject"), true);
+  eq(F.menuItems("drive", { driveKind: "network", gvfs: true, mounted: true, state: "mounted", removable: true }).find(i => i.label === "Disconnect").act, "eject");
+  eq(labels({ driveKind: "network", state: "mounted" }).includes("Disconnect"), false);   // the sshfs one is not gvfs's to disconnect
 });
 
 module.exports = { passed, failed, results };

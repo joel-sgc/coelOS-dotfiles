@@ -12,6 +12,9 @@ let
         pkgs.gdk-pixbuf.out
       ]
     }
+    # gvfs's GIO modules: without them GIO has no sftp://, smb:// or phones, and nothing here knows
+    # about the daemons. (The session has them too, but a window the portal starts may not.)
+    export GIO_EXTRA_MODULES=${pkgs.gvfs}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}
     # What the previews, the git marks and dropped web links run: PDF pages, video
     # frames, archive listings, git, curl.
     export PATH=${

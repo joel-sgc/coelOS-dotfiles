@@ -129,6 +129,7 @@ Rectangle {
       TapHandler {
         acceptedButtons: Qt.RightButton
         onTapped: (point) => {
+          if (row.kind === "action") return;
           const at = row.mapToItem(null, point.position.x, point.position.y);
           side.browser.sidebarMenuAsked(row.kind, row.payload, at.x, at.y);
         }
@@ -169,13 +170,13 @@ Rectangle {
         required property var modelData
         readonly property bool inside: modelData.kind === "internal"
         kind: "drive"
-        icon: inside ? "hard-drive" : (modelData.removable ? "usb" : "hard-drive")
+        icon: modelData.kind === "phone" ? "device-mobile" : inside ? "hard-drive" : (modelData.removable ? "usb" : "hard-drive")
         label: modelData.role || modelData.label
-        meta: modelData.mounted === false ? "not mounted" : modelData.total && modelData.free !== null ? F.size(modelData.free) + " free" : ""
-        sub: modelData.mounted === false ? modelData.fstype + " · " + F.size(modelData.total) : ""
+        meta: modelData.mounted === false ? (modelData.gvfs ? "tap to open" : "not mounted") : modelData.total && modelData.free !== null ? F.size(modelData.free) + " free" : ""
+        sub: modelData.mounted === false && !modelData.gvfs ? modelData.fstype + " · " + F.size(modelData.total) : ""
         usage: modelData.total && modelData.free !== null ? 1 - modelData.free / modelData.total : -1
         here: modelData.mounted !== false && F.sameFolder(modelData.uri, side.browser.uri)
-        ejectable: modelData.kind === "removable" && modelData.mounted !== false
+        ejectable: (modelData.kind === "removable" || modelData.gvfs === true) && modelData.mounted !== false
         dropUri: modelData.mounted === false ? "" : modelData.uri
         payload: modelData
         onActivated: modelData.mounted === false ? side.browser.mountDrive(modelData) : side.browser.go(modelData.uri)
@@ -184,8 +185,8 @@ Rectangle {
     }
 
     // servers and shares: listed whether or not they are connected
-    Mono { visible: !side.rail && side.shownNetwork.length > 0; text: "network"; color: Pal.muted; font.pixelSize: 11; leftPadding: 18; topPadding: 14; bottomPadding: 6 }
-    Rectangle { visible: side.rail && side.shownNetwork.length > 0; width: 24; height: 1; color: Pal.edge; anchors.horizontalCenter: parent.horizontalCenter }
+    Mono { visible: !side.rail; text: "network"; color: Pal.muted; font.pixelSize: 11; leftPadding: 18; topPadding: 14; bottomPadding: 6 }
+    Rectangle { visible: side.rail; width: 24; height: 1; color: Pal.edge; anchors.horizontalCenter: parent.horizontalCenter }
 
     Repeater {
       model: side.shownNetwork
@@ -196,15 +197,28 @@ Rectangle {
         icon: modelData.state === "offline" ? "cloud-slash" : "hard-drives"
         label: modelData.label
         // one line: the name, and how much is free, small, beside it
-        meta: modelData.state === "offline" ? "not connected" : modelData.state === "stale" ? "not answering"
+        // (a server found by gvfs has a longer name: its size goes on a second line)
+        meta: modelData.gvfs ? "" : modelData.state === "offline" ? "not connected" : modelData.state === "stale" ? "not answering"
+          : modelData.total && modelData.free !== null ? F.sizePair(modelData.free, modelData.total) + " free" : "connected"
+        sub: !modelData.gvfs ? "" : modelData.state === "stale" ? "not answering"
           : modelData.total && modelData.free !== null ? F.sizePair(modelData.free, modelData.total) + " free" : "connected"
         usage: modelData.state === "mounted" && modelData.total && modelData.free !== null ? 1 - modelData.free / modelData.total : -1
         dim: modelData.state === "offline"
+        ejectable: modelData.gvfs === true && modelData.mounted !== false
         dropUri: modelData.state === "offline" ? "" : modelData.uri
         here: modelData.state !== "offline" && F.sameFolder(modelData.uri, side.browser.uri)
         payload: modelData
         onActivated: modelData.state === "offline" ? side.browser.networkOffline(modelData) : side.browser.go(modelData.uri)
+        onEjected: side.browser.eject(modelData)
       }
+    }
+
+    SideRow {
+      kind: "action"
+      icon: "plugs-connected"
+      label: "Connect to server…"
+      dim: true
+      onActivated: side.browser.connectOpen()
     }
 
     Rectangle { visible: side.rail; width: 24; height: 1; color: Pal.edge; anchors.horizontalCenter: parent.horizontalCenter }

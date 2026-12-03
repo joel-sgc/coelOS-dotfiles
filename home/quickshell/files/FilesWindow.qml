@@ -58,7 +58,7 @@ FloatingWindow {
       clip: browser.clip ? { n: browser.clip.uris.length } : null, hidden: browser.hidden, view: browser.view,
       sort: browser.sortKey, inTrash: browser.inTrash, trashCount: browser.trash.count,
       removable: !!entry && entry.removable === true, mounted: entry ? entry.mounted : undefined,
-      driveKind: entry && entry.kind ? entry.kind : undefined, state: entry ? entry.state : undefined, connectable: !!entry && entry.connectable === true,
+      driveKind: entry && entry.kind ? entry.kind : undefined, gvfs: !!entry && entry.gvfs === true, state: entry ? entry.state : undefined, connectable: !!entry && entry.connectable === true,
       runnable: F.runnable(entry) && browser.uri.indexOf("file://") === 0, appimage: !!entry && F.isAppImage(entry.name),
       isText: !!entry && typeof entry.name === "string" && ["code", "nix", "md", "txt"].includes(F.kindName(entry)),
       archive: entry && F.isArchive(entry) && browser.uri.indexOf("file://") === 0 ? F.archiveStem(entry.name) : "",
@@ -144,7 +144,7 @@ FloatingWindow {
   // own width (the files reflow beside it) and never covers anything.
   property bool looking: false     // quick look is open
   readonly property bool propsOpen: browser.props !== null
-  readonly property bool modal: looking || propsOpen || browser.openWith !== null || browser.confirm !== null || browser.bulk !== null   // nothing under a modal takes input
+  readonly property bool modal: looking || propsOpen || browser.openWith !== null || browser.confirm !== null || browser.bulk !== null || browser.connectDialog !== null || browser.asking !== null   // nothing under a modal takes input
   onLookingChanged: keys.forceActiveFocus()
   property var previewChoice: null
   readonly property bool previewOn: !bp.tiny && (columns || (previewChoice === null ? bp.wide : previewChoice))
@@ -191,6 +191,13 @@ FloatingWindow {
       e.accepted = true;
       const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier;
       if (e.modifiers & Qt.MetaModifier) { e.accepted = false; return; }
+      // Connecting to a server: the dialogs take their own keys; if focus is elsewhere, Escape still backs out.
+      if (browser.asking || browser.connectDialog) {
+        if (e.key === Qt.Key_Escape) { if (browser.asking) browser.stopConnect(); else browser.connectClose(); }
+        else e.accepted = false;
+        return;
+      }
+
       // A question that can't be taken back: Escape or Enter says no, Delete says yes.
       if (browser.confirm) {
         if (e.key === Qt.Key_Escape || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) browser.answer(false);
@@ -613,6 +620,20 @@ FloatingWindow {
       anchors.fill: parent
       z: 31
       browser: browser
+    }
+
+    ConnectDialog {
+      anchors.fill: parent
+      z: 32
+      browser: browser
+      onClosed: keys.forceActiveFocus()
+    }
+
+    AskDialog {
+      anchors.fill: parent
+      z: 33
+      browser: browser
+      onClosed: keys.forceActiveFocus()
     }
 
     ConflictDialog {

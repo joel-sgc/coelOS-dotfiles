@@ -37,7 +37,7 @@ Item {
   function saveState() {
     if (!stateRead) return;   // not while restoring
     Quickshell.execDetached(["mkdir", "-p", stateDir]);
-    stateFile.setText(F.writeState({ view: view, sidebar: sidebarWidth, preview: previewWidth }));
+    stateFile.setText(F.writeState({ view: view, sidebar: sidebarWidth, preview: previewWidth, servers: servers }));
   }
   FileView {
     id: stateFile
@@ -49,6 +49,7 @@ Item {
       browser.view = s.view;
       browser.sidebarWidth = s.sidebar;
       browser.previewWidth = s.preview;
+      browser.servers = s.servers;
       browser.stateRead = true;
     }
     onLoadFailed: browser.stateRead = true      // nothing remembered yet
@@ -178,6 +179,8 @@ Item {
     if (m.event === "props" || m.event === "props-size") { propsAnswer(m); return; }
     if (m.event === "sidebar") { devices = m.devices; trash = m.trash; return; }
     if (m.event === "eject") { ejected(m); return; }
+    if (m.event === "ask") { askedFor(m); return; }
+    if (m.event === "mounted") { mountedAnswer(m); return; }
     if (m.event === "connect") {
       if (!m.ok) say("warning", "can’t connect to " + m.label + (m.message ? " — " + m.message : ""), 6000);
       return;
@@ -199,6 +202,7 @@ Item {
     if (m.event === "error") {
       const parent = F.parent(uri);
       if (m.code === "not-folder" && fileAsked && parent) { fileAsked = false; go(parent, { history: false, select: uri }); }
+      else if (m.code === "not-mounted" && !connecting && F.serverUri(uri).uri === uri) { loading = false; connectUri(uri, { quiet: true }); }   // a server address that isn't connected yet
       else fail(m.code, m.message);
       return;
     }
@@ -708,6 +712,73 @@ Item {
   // Looking at the Trash itself: things here are restored or deleted for good, not changed.
   readonly property bool inTrash: trash.path !== "" && uri.indexOf("file://") === 0 && F.pathOf(uri).replace(/\/+$/, "") === trash.path
 
+  // ----- servers and phones through gvfs (coel_remote.py) -----
+
+  property var servers: []          // the addresses connected to before, newest first (kept in state.json)
+  property var connectDialog: null  // the "Connect to server" window: { text, problem }
+  property var connecting: null     // a mount in progress: { id, uri, label, quiet }
+  property var asking: null         // what the server wants to know: the helper's "ask" event
+  property int connectSeq: 1000
+
+  function connectOpen(text) { connectDialog = { text: text || "", problem: "" }; }
+  function connectClose() { stopConnect(); connectDialog = null; }
+
+  function connectUri(typed, options) {
+    const r = F.serverUri(typed);
+    const opts = options || {};
+    if (r.problem) {
+      if (connectDialog) connectDialog = { text: typed, problem: r.problem }; else say("warning", r.problem, 4000);
+      return;
+    }
+    if (connecting) { say("warning", "already connecting to " + connecting.label, 3000); return; }
+    connectSeq += 1;
+    connecting = { id: connectSeq, uri: r.uri, label: opts.label || F.serverLabel(r.uri), quiet: opts.quiet === true };
+    if (connectDialog) connectDialog = { text: typed, problem: "" };
+    send({ op: "connect-uri", id: connectSeq, uri: r.uri });
+  }
+
+  function stopConnect() {
+    if (!connecting) return;
+    send({ op: "stop-connect", id: connecting.id });
+    if (asking) abortAsk();
+  }
+
+  function askedFor(m) {
+    if (!connecting || m.id !== connecting.id) return;
+    asking = m;
+  }
+
+  // The person's answer to a login or a question.
+  function answerAsk(reply) {
+    if (!connecting || !asking) return;
+    send(Object.assign({ op: "answer", id: connecting.id }, reply));
+    asking = null;
+  }
+  function abortAsk() {
+    if (connecting && asking) send({ op: "answer", id: connecting.id, abort: true });
+    asking = null;
+  }
+
+  function mountedAnswer(m) {
+    if (!connecting || m.id !== connecting.id) return;
+    const c = connecting;
+    connecting = null;
+    asking = null;
+    if (m.ok) {
+      connectDialog = null;
+      servers = [c.uri].concat(servers.filter(s => s !== c.uri)).slice(0, 8);
+      saveState();
+      go(c.uri);
+      say("plugs-connected", "connected to " + c.label, 3000);
+    } else if (m.message === "cancelled") {
+      if (c.quiet) fail("not-mounted", "not connected");
+    } else {
+      if (c.quiet) fail("failed", m.message);
+      if (connectDialog) connectDialog = { text: connectDialog.text, problem: m.message || "couldn’t connect" };
+      else say("warning", "couldn’t connect to " + c.label + (m.message ? " — " + m.message : ""), 7000);
+    }
+  }
+
   function networkOffline(device) {
     say("cloud-slash", device.label + " isn’t connected" + (device.connectable ? " · right-click it to connect now" : ""), 5000);
   }
@@ -718,18 +789,21 @@ Item {
   }
 
   function mountDrive(device) {
+    if (device.gvfs) { connectUri(device.uri, { label: device.label }); return; }
     send({ op: "mount", device: device.device });
     say("hard-drive", "mounting " + device.label + "…", 4000);
   }
 
   function eject(device) {
-    send({ op: "eject", path: device.path });
+    if (device.gvfs) send({ op: "unmount", uri: device.uri });
+    else send({ op: "eject", path: device.path });
     say("eject", (device.removable ? "ejecting " : "unmounting ") + device.label + "…");
   }
 
   function ejected(m) {
-    const name = m.path.replace(/\/+$/, "").split("/").pop();
-    if (m.ok) say("check-circle", name + " can be unplugged", 4000);
+    const name = F.serverLabel(m.path).split("/").pop() || m.path.replace(/\/+$/, "").split("/").pop();
+    if (m.ok && m.uri) { say("check-circle", name + " disconnected", 3000); if (F.sameFolder(uri, m.uri) || uri.indexOf(m.uri.replace(/\/+$/, "") + "/") === 0) go(home); }
+    else if (m.ok) say("check-circle", name + " can be unplugged", 4000);
     else say("warning", "can’t eject " + name + (m.message ? " — " + m.message : ""), 6000);
   }
 

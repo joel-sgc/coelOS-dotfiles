@@ -149,7 +149,25 @@ def make_request(kind, title, options, result_path):
     return request
 
 
-def read_answer(path, request):
+def local_uri(uri, resolve=None):
+    """A file:// URI for what was chosen, or "" when it has none. Apps asking a portal for a file can only
+    open local paths; a place gvfs mounted (sftp://, smb://, an MTP phone) has one under
+    /run/user/<uid>/gvfs, which GIO knows as the file's path."""
+    parsed = urlparse(uri)
+    if "\0" in uri:
+        return ""
+    if parsed.scheme == "file":
+        return uri if unquote(parsed.path).startswith("/") else ""
+    if resolve is None:
+        resolve = lambda u: Gio.File.new_for_uri(u).get_path()
+    try:
+        path = resolve(uri)
+    except Exception:
+        return ""
+    return Gio.File.new_for_path(path).get_uri() if path and path.startswith("/") else ""
+
+
+def read_answer(path, request, resolve=None):
     """(response code, results dict) from what the window wrote; None for a bad answer."""
     try:
         with open(path, encoding="utf-8") as handle:
@@ -161,10 +179,9 @@ def read_answer(path, request):
     uris = answer.get("uris") if isinstance(answer, dict) else None
     if not isinstance(uris, list) or not uris or not all(isinstance(u, str) for u in uris):
         return None
-    for uri in uris:
-        parsed = urlparse(uri)
-        if parsed.scheme != "file" or not unquote(parsed.path).startswith("/") or "\0" in uri:
-            return None
+    uris = [local_uri(u, resolve) for u in uris]
+    if not all(uris):
+        return None
     results = {"uris": GLib.Variant("as", uris)}
     index = answer.get("filter")
     if isinstance(index, int) and 0 <= index < len(request["filters"]):

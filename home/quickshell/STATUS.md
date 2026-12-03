@@ -439,6 +439,17 @@ All disk access goes through the GIO helper; changes run as jobs in `modules/fil
   Other ops that follow links (preview, properties) are not protected the same way.
 - Hyprland window-rule regexes must match the whole string (`^Choose .*$`, not `^Choose `). The config is not
   reloaded when Home Manager swaps the symlink: `hyprctl reload` after a rebuild that changes a rule.
-- Open, in this order: network places via gvfs (not enabled), phones (MTP, same gvfs), tabs (not a priority).
+- Servers and phones (gvfs; `services.gvfs.enable` in configuration.nix, `modules/files/coel_remote.py`): "Connect to
+  server…" (sidebar, or type an address in the path bar: a `not-mounted` error auto-connects) takes sftp://, smb://,
+  davs://, ftp://, nfs://, `\\host\share`, `user@host:/path` (`F.serverUri`). The helper mounts with a `Gio.MountOperation`;
+  logins and questions ("trust this host?") come back as `ask` events and are answered by `AskDialog`. Mounts are
+  listed from `Gio.VolumeMonitor` as devices with `gvfs: true` (kind `network` or `phone`, URI never a path: never stat the
+  `/run/user/<uid>/gvfs` FUSE paths), unmounted phones show "tap to open". Capacity comes from async GIO (`Capacity`),
+  never blocking the main thread. Addresses that connected are remembered in state.json (`servers`, shown in the dialog).
+  The helper wrapper sets `GIO_EXTRA_MODULES` itself (a portal-started window may not inherit it). Tested for real in
+  `tests/files/test_coel_remote.py`: a throwaway sshd + ssh-agent + private D-Bus + gvfs (not a flake check: gvfs's ssh
+  keeps host keys in the real `~/.ssh/known_hosts`, which the test puts back). The password prompt can't be made by
+  that server (needs root); it is covered with a fake operation. **Not tried with a real phone or SMB share.**
+- Open, in this order: phones tried for real (same machinery as servers), tabs (not a priority).
 - Files opens things with the system defaults (`home/mimeapps.nix`: PDFs in Zen on purpose), not the design's apps;
   the editor is micro.

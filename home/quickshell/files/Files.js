@@ -348,7 +348,7 @@ function menuItems(kind, s) {
       I("folder-open", "Open", "⏎", "go", { bold: true }),
       ...(s.local ? [I("terminal-window", "Open terminal here", "", "folderterminal")] : []),
       ...(what === "network" && s.state === "stale" && s.connectable ? [I("plugs-connected", "Reconnect", "", "connect")] : []),
-      ...(what === "removable" ? [SEP, I("eject", s.removable ? "Eject" : "Unmount", "", "eject")] : []), SEP,
+      ...(what === "removable" || (s.gvfs && s.mounted !== false) ? [SEP, I("eject", s.gvfs && what === "network" ? "Disconnect" : s.removable ? "Eject" : "Unmount", "", "eject")] : []), SEP,
       I("info", "Properties", "", "folderprops")];
   }
   if (kind === "trash") return [
@@ -575,7 +575,51 @@ function limit(value, range) {
   return typeof value === "number" && isFinite(value) ? Math.max(range.min, Math.min(range.max, Math.round(value))) : range.fallback;
 }
 
-// state.json -> { view, sidebar, preview }; anything unreadable or unknown gives the defaults.
+// ----- servers (gvfs: sftp://, smb://...) -----
+
+// What can be connected to, and the name gvfs knows each of its aliases by.
+const SERVER_SCHEMES = { sftp: "sftp", ssh: "sftp", smb: "smb", cifs: "smb", dav: "dav", webdav: "dav", davs: "davs", webdavs: "davs", ftp: "ftp", ftps: "ftps", nfs: "nfs", afp: "afp" };
+
+// What was typed in "Connect to server" -> { uri, problem }. Takes a URI (ssh:// and cifs:// are
+// sftp:// and smb://), a Windows share (\\host\share), or user@host:/path (sftp).
+function serverUri(typed) {
+  let t = String(typed === undefined || typed === null ? "" : typed).trim();
+  if (t === "") return { uri: "", problem: "type where to connect" };
+  if (/[\u0000-\u001f\u007f]/.test(t)) return { uri: "", problem: "that isn’t an address" };
+  if (t.indexOf("\\\\") === 0) t = "smb://" + t.slice(2).replace(/\\/g, "/");
+  t = t.replace(/ /g, "%20");
+  let m = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/(.*)$/.exec(t);
+  if (!m) {
+    const scp = /^(?:([^@\s:\/]+)@)?([^:\/\s]+):(\/.*)?$/.exec(t);
+    if (!scp) return { uri: "", problem: "start with sftp://, smb://, davs://, ftp:// or nfs://" };
+    t = "sftp://" + (scp[1] ? scp[1] + "@" : "") + scp[2] + (scp[3] || "/");
+    m = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/(.*)$/.exec(t);
+  }
+  const scheme = SERVER_SCHEMES[m[1].toLowerCase()];
+  if (!scheme) return { uri: "", problem: "Files can’t connect to " + m[1].toLowerCase() + ":// (try sftp://, smb://, davs://, ftp:// or nfs://)" };
+  const host = m[2].split("/")[0].replace(/^[^@]*@/, "");
+  if (host === "" || host === ":" || /^:/.test(host)) return { uri: "", problem: "there is no server name in that" };
+  return { uri: scheme + "://" + m[2], problem: "" };
+}
+
+// A short name for an address: "nas/photos" for smb://me@nas/photos/.
+function serverLabel(uri) {
+  const rest = String(uri).replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/\/+$/, "");
+  return decodeURIComponent(rest.replace(/^[^@\/]*@/, ""));
+}
+
+// The remembered addresses: valid, no repeats, the newest first, a handful.
+function cleanServers(list) {
+  const out = [];
+  for (const s of Array.isArray(list) ? list : []) {
+    if (typeof s !== "string") continue;
+    const r = serverUri(s);
+    if (r.uri === s && out.indexOf(s) < 0) out.push(s);
+  }
+  return out.slice(0, 8);
+}
+
+// state.json -> { view, sidebar, preview, servers }; anything unreadable or unknown gives the defaults.
 function readState(text) {
   let found = {};
   try { found = JSON.parse(text); } catch (e) { found = {}; }
@@ -583,12 +627,13 @@ function readState(text) {
   return {
     view: VIEWS.indexOf(found.view) >= 0 ? found.view : "list",
     sidebar: limit(found.sidebar, SIDEBAR),
-    preview: limit(found.preview, PREVIEW)
+    preview: limit(found.preview, PREVIEW),
+    servers: cleanServers(found.servers)
   };
 }
 
 function writeState(state) {
-  return JSON.stringify({ view: state.view, sidebar: limit(state.sidebar, SIDEBAR), preview: limit(state.preview, PREVIEW) }) + "\n";
+  return JSON.stringify({ view: state.view, sidebar: limit(state.sidebar, SIDEBAR), preview: limit(state.preview, PREVIEW), servers: cleanServers(state.servers) }) + "\n";
 }
 
 // A width kept inside its range and leaving `rest` pixels for what is beside it.

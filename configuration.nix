@@ -272,6 +272,11 @@
   # never shows up there even though `mtp-detect` can read it.
   services.udev.packages = [ pkgs.swayosd pkgs.libmtp.out ];
 
+  # gvfs: what lets coel Files (and any GIO app: the GTK file dialogs, VS Code...) open servers
+  # (sftp://, smb://, dav://, ftp://, nfs://) and phones (mtp://, afc://) as folders. The mounts live
+  # in the user's session and are driven by the helper in modules/files/coel_remote.py.
+  services.gvfs.enable = true;
+
   # Per-desktop portal backend selection (matched against
   # $XDG_CURRENT_DESKTOP) instead of a flat default, so screen sharing/file
   # pickers resolve to the actual running session's portal rather than

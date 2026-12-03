@@ -24,9 +24,10 @@ Column {
     wrapMode: Text.Wrap
     textFormat: Text.PlainText
     font.pixelSize: 15
-    text: !blank.failure ? (blank.browser.filter ? "nothing matches “" + blank.browser.filter + "”" : blank.browser.chooser && blank.browser.entries.length ? "nothing to choose here" : "empty folder")
+    text: !blank.failure && blank.browser.connecting ? "connecting to " + blank.browser.connecting.label + "…" : !blank.failure ? (blank.browser.filter ? "nothing matches “" + blank.browser.filter + "”" : blank.browser.chooser && blank.browser.entries.length ? "nothing to choose here" : "empty folder")
       : blank.failure.code === "denied" ? F.pretty(blank.browser.uri, blank.browser.home) + " can’t be read"
       : blank.failure.code === "not-found" ? F.pretty(blank.browser.uri, blank.browser.home) + " isn’t there"
+      : blank.failure.code === "not-mounted" ? "not connected"
       : "can’t open this folder"
   }
   Mono {

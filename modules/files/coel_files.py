@@ -14,6 +14,8 @@ stdin, one object per line:
   {"op": "eject", "path": mountpoint}                                see coel_devices.py
   {"op": "mount", "device": "/dev/sdb1"}
   {"op": "connect", "label": "server"}                               run a network place's own connect command
+  {"op": "connect-uri", "id": 1, "uri": "sftp://host/"}              mount a server or phone through gvfs (see coel_remote.py)
+  {"op": "answer", "id": 1, ...}  {"op": "stop-connect", "id": 1}  {"op": "unmount", "uri": root}
   {"op": "drop-plan", "req": 1, "uris": [...], "dest": uri}          what a drop would do (see coel_ops.py)
   {"op": "refresh"}                                                  read the listed folders again now
   {"op": "job", "id": 1, "kind": ..., ...}                           change files, see coel_ops.py
@@ -100,6 +102,7 @@ ERRORS = {
     Gio.IOErrorEnum.NOT_FOUND: "not-found",
     Gio.IOErrorEnum.PERMISSION_DENIED: "denied",
     Gio.IOErrorEnum.NOT_DIRECTORY: "not-folder",
+    Gio.IOErrorEnum.NOT_MOUNTED: "not-mounted",
 }
 
 
@@ -487,6 +490,23 @@ class Server:
                 if not self.sidebar or not isinstance(m["label"], str):
                     raise ValueError("bad label")
                 return self.sidebar.connect(m["label"])
+            if op in ("connect-uri", "answer", "stop-connect", "unmount"):
+                if not self.sidebar:
+                    raise ValueError("no sidebar yet")
+                remote = self.sidebar.remote
+                if op == "unmount":
+                    if not path_ok(m["uri"]):
+                        raise ValueError("bad uri")
+                    return remote.unmount(m["uri"])
+                if not isinstance(m["id"], int) or isinstance(m["id"], bool):
+                    raise ValueError("bad id")
+                if op == "connect-uri":
+                    if not path_ok(m["uri"]) or "://" not in m["uri"]:
+                        raise ValueError("bad uri")
+                    return remote.connect(m["id"], m["uri"])
+                if op == "stop-connect":
+                    return remote.stop(m["id"])
+                return remote.answer(m["id"], m)
             if op == "mount":
                 if not self.sidebar or not isinstance(m["device"], str) or not m["device"].startswith("/dev/"):
                     raise ValueError("bad device")

@@ -164,6 +164,10 @@ SUITES = [
           "files/test_coel_portal.py", ("integration",), pymods=("gi",), cmds=("dbus-daemon",),
           nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "dbus")),
 
+    Suite("files-remote", "File manager helper: servers and phones through gvfs (the real thing against a local sshd when gvfs is installed)", "files", "python",
+          "files/test_coel_remote.py", ("integration",), pymods=("gi",),
+          nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf", "gvfs", "openssh", "dbus")),
+
     Suite("files-devices", "File manager helper: drives, the Trash's state, and restoring or deleting for good", "files", "python",
           "files/test_coel_devices.py", ("integration",), pymods=("gi",),
           nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf")),

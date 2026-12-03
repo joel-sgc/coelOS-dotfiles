@@ -243,6 +243,14 @@ class Options(unittest.TestCase):
         self.assertEqual(chosen, 0)
         self.assertEqual(self.p.read_filters({}), ([], -1))
 
+    def test_a_place_gvfs_mounted_is_handed_over_as_its_local_path(self):
+        resolve = {"sftp://h/x/a%20b.txt": "/run/user/1000/gvfs/sftp:host=h/x/a b.txt"}.get
+        self.assertEqual(self.p.local_uri("sftp://h/x/a%20b.txt", resolve), "file:///run/user/1000/gvfs/sftp:host=h/x/a%20b.txt")
+        self.assertEqual(self.p.local_uri("file:///home/me/x", resolve), "file:///home/me/x")
+        for bad in ("smb://unmounted/x", "file://relative", "http://evil/x", "sftp://h/\0", ""):
+            self.assertEqual(self.p.local_uri(bad, resolve), "", bad)
+        self.assertEqual(self.p.local_uri("sftp://h/x", lambda u: (_ for _ in ()).throw(RuntimeError("daemon gone"))), "")
+
     def test_junk_filters_are_dropped(self):
         filters, _ = self.p.read_filters({"filters": [("ok", [(0, "*.x"), (7, "bad")]), "junk", ("n", [("z", "q")])]})
         self.assertEqual(filters, [("ok", [(0, "*.x")])])
