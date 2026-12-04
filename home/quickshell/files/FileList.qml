@@ -93,6 +93,7 @@ Item {
 
   ListView {
     id: view
+    acceptedButtons: Qt.NoButton   // a mouse drag selects; the wheel and touchpad still scroll
     anchors { left: parent.left; right: parent.right; top: headings.bottom; bottom: parent.bottom; topMargin: 4 }
     clip: true
     reuseItems: true
@@ -133,6 +134,7 @@ Item {
         sourceComponent: RenameField { browser: pane.browser; original: row.modelData.name }
       }
       Mono {
+        id: nameText
         visible: !row.renaming
         x: 46
         width: row.width - 46 - (pane.bare ? 30 : pane.columnsWidth + 22)
@@ -179,10 +181,15 @@ Item {
         browser: pane.browser
         entry: row.modelData
         index: row.index
+        // only the icon and the name drag the file out, selected or not: a drag anywhere else
+        // draws a box, so reaching for one can never move files by accident
+        grip: Qt.rect(0, 0, 46 + Math.min(nameText.width, nameText.implicitWidth) + 8, row.height)
         onTouched: pane.touched()
       }
     }
   }
+
+  RubberBand { browser: pane.browser; view: view; layout: ({ row: 30 }) }
 
   // A click on empty space: nothing selected. Clicks on an item belong to the item.
   TapHandler {

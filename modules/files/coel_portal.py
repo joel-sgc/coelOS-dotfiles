@@ -9,7 +9,7 @@ as JSON in COEL_FILES_PICK; it writes its answer to the file named in the reques
 
   request  {"mode": "open" | "folder" | "save" | "savefiles", "title", "accept", "multiple",
             "folder": uri | "", "name": str, "names": [str],
-            "filters": [{"name", "rules": [["glob", "*.png"] | ["mime", "image/*"]]}],
+            "filters": [{"name", "rules": [["glob", "*.[pP][nN][gG]"] | ["mime", "image/*"]], "also": [subtypes]}],
             "filter": index | -1, "result": path}
   answer   {"uris": [...], "filter": index | -1}        (nothing written: cancelled)
 
@@ -115,6 +115,25 @@ def read_filters(options):
     return filters, chosen
 
 
+def subtypes(rules):
+    """The registered types that are also what the MIME rules ask for, as GTK's chooser counts them:
+    text/plain takes .md and .py, application/zip takes .docx. (Wildcards and "any file" are the
+    window's own business.)"""
+    wanted = [p for k, p in rules if k == 1 and "*" not in p and p != "application/octet-stream"]
+    if not wanted:
+        return []
+    return sorted(t for t in Gio.content_types_get_registered()
+                  if any(t != w and Gio.content_type_is_a(t, w) for w in wanted))[:1000]
+
+
+def filter_for_window(name, rules):
+    out = {"name": name, "rules": [["glob" if k == 0 else "mime", p] for k, p in rules]}
+    also = subtypes(rules)
+    if also:
+        out["also"] = also
+    return out
+
+
 def make_request(kind, title, options, result_path):
     """The picker's request for a call to OpenFile / SaveFile / SaveFiles."""
     filters, chosen = read_filters(options)
@@ -123,7 +142,7 @@ def make_request(kind, title, options, result_path):
         "accept": options.get("accept_label") if isinstance(options.get("accept_label"), str) else "",
         "multiple": options.get("multiple") is True,
         "folder": "", "name": "", "names": [],
-        "filters": [{"name": n, "rules": [["glob" if k == 0 else "mime", p] for k, p in rules]} for n, rules in filters],
+        "filters": [filter_for_window(n, rules) for n, rules in filters],
         "filter": chosen,
         "result": result_path,
     }

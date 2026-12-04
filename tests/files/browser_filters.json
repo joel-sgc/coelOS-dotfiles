@@ -1,0 +1,64 @@
+{
+  "comment": "What browsers send the file chooser portal for an upload field, and what must be offered. Firefox (and Zen) and Chromium make extension globs case-insensitive as [aA] pairs. 'options' is the portal call, 'request' what the window must receive (checked by test_coel_portal.py; 'also' there is a part of the subtypes), 'shown' what the window must list out of 'files' (files.test.js).",
+  "files": [
+    {"name": "report.pdf", "type": "application/pdf"},
+    {"name": "SCAN.PDF", "type": "application/pdf"},
+    {"name": "essay.docx", "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
+    {"name": "marks.xlsx", "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
+    {"name": "data.csv", "type": "text/csv"},
+    {"name": "notes.txt", "type": "text/plain"},
+    {"name": "readme.md", "type": "text/markdown"},
+    {"name": "main.py", "type": "text/x-python"},
+    {"name": "photo.JPG", "type": "image/jpeg"},
+    {"name": "shot.png", "type": "image/png"},
+    {"name": "clip.mp4", "type": "video/mp4"},
+    {"name": "bundle.zip", "type": "application/zip"},
+    {"name": "noext", "type": "application/octet-stream"},
+    {"name": "pdf", "type": "application/octet-stream"},
+    {"name": "folder.d", "dir": true}
+  ],
+  "cases": [
+    {
+      "what": "accept=.pdf, with the browser's All Files choice",
+      "options": {"filters": [["PDF Files", [[0, "*.[pP][dD][fF]"]]], ["All Files", [[0, "*"]]]]},
+      "request": [{"name": "PDF Files", "rules": [["glob", "*.[pP][dD][fF]"]]}, {"name": "All Files", "rules": [["glob", "*"]]}],
+      "shown": ["report.pdf", "SCAN.PDF", "folder.d"]
+    },
+    {
+      "what": "accept=.csv,.xlsx: several extensions in one filter",
+      "options": {"filters": [["*.csv; *.xlsx", [[0, "*.[cC][sS][vV]"], [0, "*.[xX][lL][sS][xX]"]]]]},
+      "request": [{"name": "*.csv; *.xlsx", "rules": [["glob", "*.[cC][sS][vV]"], ["glob", "*.[xX][lL][sS][xX]"]]}],
+      "shown": ["marks.xlsx", "data.csv", "folder.d"]
+    },
+    {
+      "what": "accept=image/*: Firefox's Image Files globs",
+      "options": {"filters": [["Image Files", [[0, "*.[jJ][pP][eE]"], [0, "*.[jJ][pP][gG]"], [0, "*.[jJ][pP][eE][gG]"], [0, "*.[pP][nN][gG]"]]]]},
+      "request": [{"name": "Image Files", "rules": [["glob", "*.[jJ][pP][eE]"], ["glob", "*.[jJ][pP][gG]"], ["glob", "*.[jJ][pP][eE][gG]"], ["glob", "*.[pP][nN][gG]"]]}],
+      "shown": ["photo.JPG", "shot.png", "folder.d"]
+    },
+    {
+      "what": "a MIME wildcard, as other apps send it",
+      "options": {"filters": [["Media", [[1, "image/*"], [1, "video/*"]]]]},
+      "request": [{"name": "Media", "rules": [["mime", "image/*"], ["mime", "video/*"]]}],
+      "shown": ["photo.JPG", "shot.png", "clip.mp4", "folder.d"]
+    },
+    {
+      "what": "text/plain takes its subtypes, as GTK does",
+      "options": {"filters": [["Text", [[1, "text/plain"]]]]},
+      "request": [{"name": "Text", "rules": [["mime", "text/plain"]], "also": ["text/csv", "text/markdown", "text/x-python"]}],
+      "shown": ["data.csv", "notes.txt", "readme.md", "main.py", "folder.d"]
+    },
+    {
+      "what": "application/zip takes the office documents that are zips",
+      "options": {"filters": [["Archives", [[1, "application/zip"]]]]},
+      "request": [{"name": "Archives", "rules": [["mime", "application/zip"]], "also": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]}],
+      "shown": ["essay.docx", "marks.xlsx", "bundle.zip", "folder.d"]
+    },
+    {
+      "what": "application/octet-stream means any file",
+      "options": {"filters": [["Any", [[1, "application/octet-stream"]]]]},
+      "request": [{"name": "Any", "rules": [["mime", "application/octet-stream"]]}],
+      "shown": ["report.pdf", "SCAN.PDF", "essay.docx", "marks.xlsx", "data.csv", "notes.txt", "readme.md", "main.py", "photo.JPG", "shot.png", "clip.mp4", "bundle.zip", "noext", "pdf", "folder.d"]
+    }
+  ]
+}

@@ -115,7 +115,7 @@ Rectangle {
         id: filterRow
         anchors.centerIn: parent
         spacing: 8
-        Mono { anchors.verticalCenter: parent.verticalCenter; text: bar.spec && bar.spec.filter >= 0 && bar.filters[bar.spec.filter] ? bar.filters[bar.spec.filter].name : "all files"; textFormat: Text.PlainText }
+        Mono { anchors.verticalCenter: parent.verticalCenter; text: bar.spec && bar.spec.filter >= 0 && bar.filters[bar.spec.filter] ? F.filterLabel(bar.filters[bar.spec.filter].name) : "all files"; textFormat: Text.PlainText }
         PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "caret-right"; rotation: -90; font.pixelSize: 11; color: Pal.muted }
       }
       MouseArea { id: filterArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: list.visible = !list.visible }
@@ -134,7 +134,7 @@ Rectangle {
           id: col
           anchors { fill: parent; margins: 6 }
           Repeater {
-            model: [{ name: "all files", index: -1 }].concat(bar.filters.map((f, i) => ({ name: f.name, index: i })))
+            model: [{ name: "all files", index: -1 }].concat(bar.filters.map((f, i) => ({ name: F.filterLabel(f.name), index: i })))
             Rectangle {
               required property var modelData
               width: col.width

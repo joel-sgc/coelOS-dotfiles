@@ -119,7 +119,7 @@ class Portal(unittest.TestCase):
         self.assertEqual((req["mode"], req["title"], req["accept"], req["multiple"], req["filter"], req["folder"]),
                          ("open", "Attach a picture", "Attach", False, 1, "/tmp"))
         self.assertEqual(req["filters"], [{"name": "Text", "rules": [["glob", "*.txt"]]},
-                                          {"name": "Images", "rules": [["mime", "image/png"], ["glob", "*.jpg"]]}])
+                                          {"name": "Images", "rules": [["mime", "image/png"], ["glob", "*.jpg"]], "also": ["image/apng"]}])
         self.assertEqual(seen["argv"], ["/tmp"])
 
     def test_several_files_and_folders(self):
@@ -250,6 +250,26 @@ class Options(unittest.TestCase):
         for bad in ("smb://unmounted/x", "file://relative", "http://evil/x", "sftp://h/\0", ""):
             self.assertEqual(self.p.local_uri(bad, resolve), "", bad)
         self.assertEqual(self.p.local_uri("sftp://h/x", lambda u: (_ for _ in ()).throw(RuntimeError("daemon gone"))), "")
+
+    def test_what_browsers_send_reaches_the_window_as_they_sent_it(self):
+        """The fixture's cases (also read by files.test.js, which checks what the window then lists)."""
+        cases = json.loads(Path(HERE, "browser_filters.json").read_text())["cases"]
+        for case in cases:
+            filters = [(name, [tuple(r) for r in rules]) for name, rules in case["options"]["filters"]]
+            got = self.p.make_request("OpenFile", "Upload", {"filters": filters}, "/tmp/x")["filters"]
+            want = case["request"]
+            self.assertEqual([(f["name"], f["rules"]) for f in got], [(f["name"], f["rules"]) for f in want], case["what"])
+            for mine, theirs in zip(got, want):
+                missing = set(theirs.get("also", [])) - set(mine.get("also", []))
+                self.assertEqual(missing, set(), case["what"])
+
+    def test_the_filter_handed_back_is_the_one_sent_without_the_subtypes(self):
+        request = self.p.make_request("OpenFile", "", {"filters": [("Text", [(1, "text/plain")])]}, "/x")
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as answer:
+            json.dump({"uris": ["file:///a.md"], "filter": 0}, answer)
+        self.addCleanup(os.unlink, answer.name)
+        code, results = self.p.read_answer(answer.name, request)
+        self.assertEqual((code, results["current_filter"].unpack()), (0, ("Text", [(1, "text/plain")])))
 
     def test_junk_filters_are_dropped(self):
         filters, _ = self.p.read_filters({"filters": [("ok", [(0, "*.x"), (7, "bad")]), "junk", ("n", [("z", "q")])]})

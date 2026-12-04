@@ -10,6 +10,9 @@ Item {
   required property var entry
   required property int index
   readonly property bool hovered: hover.hovered
+  // Where the item can be picked up to be dragged out (the rest of a row is empty space,
+  // where a drag draws a selection box: RubberBand.qml).
+  property rect grip: Qt.rect(0, 0, width, height)
   signal touched()
   // Pointing at another item ends a rename.
   function other() { if (browser.renaming !== "" && !browser.sameAsRenaming(entry)) browser.renaming = ""; }
@@ -21,11 +24,17 @@ Item {
   Drag.proposedAction: Qt.MoveAction
   Drag.mimeData: ({ "text/uri-list": handle.browser.dragUris(handle.entry).join("\r\n") + "\r\n" })
 
-  DragHandler {
-    id: dragger
-    target: null
-    dragThreshold: 14   // a click that wobbles is still a click
-    onActiveChanged: { handle.browser.draggingOut = active; if (active) handle.browser.select(handle.index); }
+  Item {
+    x: handle.grip.x
+    y: handle.grip.y
+    width: handle.grip.width
+    height: handle.grip.height
+    DragHandler {
+      id: dragger
+      target: null
+      dragThreshold: 14   // a click that wobbles is still a click
+      onActiveChanged: { handle.browser.draggingOut = active; if (active) handle.browser.select(handle.index); }
+    }
   }
   HoverHandler { id: hover }
   // a folder takes what is dropped on it

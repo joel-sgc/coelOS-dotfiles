@@ -36,6 +36,7 @@ Item {
 
   GridView {
     id: view
+    acceptedButtons: Qt.NoButton   // a mouse drag selects; the wheel and touchpad still scroll
     anchors { fill: parent; leftMargin: 12; topMargin: 14 }
     clip: true
     reuseItems: true
@@ -147,6 +148,31 @@ Item {
     }
   }
 
+  // Empty space is anything that isn't a tile: past the last one, and the gaps between them
+  // (a cell is the tile plus the gap to its right and below). The point is in the view's content.
+  function emptyAt(x, y) {
+    const i = view.indexAt(x, y);
+    if (i < 0) return true;
+    const cell = view.itemAtIndex(i);
+    return !!cell && (x - cell.x >= pane.tile || y - cell.y >= cell.height - 12);
+  }
+
+  // the strips between the view and the pane's edges are empty space too
+  component Margin: Item {
+    TapHandler {
+      acceptedModifiers: Qt.NoModifier
+      onTapped: { pane.touched(); pane.browser.deselect(); }
+    }
+  }
+  Margin { anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: view.anchors.leftMargin }
+  Margin { anchors { left: parent.left; right: parent.right; top: parent.top } height: view.anchors.topMargin }
+
+  RubberBand {
+    browser: pane.browser
+    view: view
+    layout: ({ perRow: view.perRow, cellWidth: view.cellWidth, cellHeight: view.cellHeight, width: pane.tile, height: view.cellHeight - 12 })
+  }
+
   // A click on empty space: nothing selected. Clicks on an item belong to the item.
   TapHandler {
     parent: view
@@ -154,7 +180,7 @@ Item {
     // The point is in the list's scrolled content, so it goes to indexAt as it is.
     property bool onEmpty: false
     onPressedChanged: if (pressed) {
-      onEmpty = view.indexAt(point.position.x, point.position.y) < 0;
+      onEmpty = pane.emptyAt(point.position.x, point.position.y);
     }
     onTapped: (point) => {
       if (onEmpty) {
@@ -169,7 +195,7 @@ Item {
     parent: view
     acceptedButtons: Qt.RightButton
     property bool onEmpty: false
-    onPressedChanged: if (pressed) onEmpty = view.indexAt(point.position.x, point.position.y) < 0
+    onPressedChanged: if (pressed) onEmpty = pane.emptyAt(point.position.x, point.position.y)
     onTapped: (point) => {
       if (onEmpty) {
         const at = view.contentItem.mapToItem(null, point.position.x, point.position.y);

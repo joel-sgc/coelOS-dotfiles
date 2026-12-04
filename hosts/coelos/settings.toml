@@ -3,7 +3,7 @@
 
 [monitors."desc:BOE 0x0BCA"]
 mode = "2256x1504@59.999"
-position = "0x0"
+position = "0x688"
 scale = 1.0
 
 [monitors."desc:Dell Inc. DELL P2219H 74GVXS2"]
@@ -16,3 +16,8 @@ mode = "3840x2160@30.000"
 position = "auto"
 scale = 1.0
 mirror = "0"
+
+[monitors."desc:LG Electronics LG SDQHD 302NTNHC1391"]
+mode = "2560x2880@59.967"
+position = "2256x0"
+scale = 1.0

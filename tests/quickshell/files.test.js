@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "files", "Files.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES };")();
+const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES, bandHits, filterLabel };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -522,6 +522,54 @@ test("the sidebar menu of a server found by gvfs, and of a phone", () => {
   eq(labels({ driveKind: "removable", mounted: true, removable: true }).includes("Eject"), true);
   eq(F.menuItems("drive", { driveKind: "network", gvfs: true, mounted: true, state: "mounted", removable: true }).find(i => i.label === "Disconnect").act, "eject");
   eq(labels({ driveKind: "network", state: "mounted" }).includes("Disconnect"), false);   // the sshfs one is not gvfs's to disconnect
+});
+
+test("a dragged box over the list takes the rows it crosses", () => {
+  const hits = (y0, y1, count) => F.bandHits({ row: 30 }, count === undefined ? 10 : count, { x0: 5, y0: y0, x1: 400, y1: y1 });
+  eq(hits(35, 95), [1, 2, 3]);
+  eq(hits(95, 35), [1, 2, 3]);                  // dragged upwards
+  eq(hits(30, 60), [1]);                        // touching an edge is not crossing it
+  eq(hits(-50, 10), [0]);
+  eq(hits(250, 900), [8, 9]);                   // past the end
+  eq(hits(400, 900), []);                       // all empty space
+  eq(hits(0, 100, 0), []);
+});
+
+test("a dragged box over the grid takes the tiles it crosses, not the gaps", () => {
+  const layout = { perRow: 3, cellWidth: 100, cellHeight: 120, width: 90, height: 108 };
+  const hits = (x0, y0, x1, y1, count) => F.bandHits(layout, count === undefined ? 8 : count, { x0, y0, x1, y1 });
+  eq(hits(10, 10, 150, 50), [0, 1]);
+  eq(hits(150, 150, 10, 10), [0, 1, 3, 4]);     // any corner first
+  eq(hits(92, 0, 98, 500), []);                 // only the gap between two columns
+  eq(hits(0, 109, 500, 118), []);               // only the gap between two rows
+  eq(hits(250, 250, 400, 400, 8), []);          // the cell after the last item is empty
+  eq(hits(0, 0, 1000, 1000), [0, 1, 2, 3, 4, 5, 6, 7]);
+  eq(hits(-20, -20, 5, 5), [0]);
+});
+
+test("glob patterns: bracket pairs, ranges, negation and plain punctuation", () => {
+  const m = (g, n) => F.globRegex(g).test(n);
+  eq([m("*.[pP][dD][fF]", "a.pdf"), m("*.[pP][dD][fF]", "A.PDF"), m("*.[pP][dD][fF]", "a.pdfx"), m("*.[pP][dD][fF]", "apdf")], [true, true, false, false]);
+  eq([m("part[0-9].bin", "part7.bin"), m("part[0-9].bin", "partx.bin"), m("[!a-c]*", "dog"), m("[!a-c]*", "cat"), m("[^a-c]*", "cat")], [true, false, true, false, false]);
+  eq([m("a[.]b", "a.b"), m("a[.]b", "axb"), m("[]]x", "]x"), m("odd[name", "odd[name"), m("a\\*b", "a*b"), m("a\\*b", "axxb")], [true, false, true, true, true, false]);
+  eq([m("we(ir)d+*", "we(ir)d+name"), m("?.c", "a.c"), m("*", ".hidden")], [true, true, true]);
+});
+
+test("what a browser upload offers for each kind of filter (browser_filters.json)", () => {
+  const fixture = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "files", "browser_filters.json"), "utf8"));
+  for (const c of fixture.cases) {
+    const spec = { mode: "open", filter: 0, filters: c.request };
+    eq([c.what, fixture.files.filter(f => F.pickShows(spec, f)).map(f => f.name)], [c.what, c.shown]);
+  }
+});
+
+test("a filter's name is readable on its button", () => {
+  eq(F.filterLabel("*.[pP][dD][fF]"), "*.pdf");
+  eq(F.filterLabel("*.[cC][sS][vV]; *.[xX][lL][sS][xX]"), "*.csv; *.xlsx");
+  eq(F.filterLabel("Image Files"), "Image Files");
+  eq(F.filterLabel("[draft] notes"), "[draft] notes");
+  const long = F.filterLabel("*.jpe; *.jpg; *.jpeg; *.gif; *.png; *.bmp; *.ico; *.svg; *.webp; *.tif; *.tiff; *.avif; *.jxl");
+  eq([long.length <= 40, long.endsWith("…")], [true, true]);
 });
 
 module.exports = { passed, failed, results };

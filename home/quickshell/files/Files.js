@@ -498,18 +498,47 @@ function nameProblem(name) {
 //         filters: [{ name, rules: [["glob", "*.png"] | ["mime", "image/*"]] }], filter (index or -1),
 //         name (save), names (savefiles) }
 
-// "*.png" as a regular expression: the whole name, any case; only * and ? mean anything.
+// A shell pattern as a regular expression: the whole name, any case. *, ?, [abc], [a-z], [!abc] and
+// backslash escapes. The brackets matter: Firefox and Chromium filter uploads with "*.[pP][dD][fF]".
 function globRegex(glob) {
-  return new RegExp("^" + glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", "i");
+  const literal = c => /[.*+?^${}()|[\]\\\/]/.test(c) ? "\\" + c : c;
+  let out = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === "*") out += ".*";
+    else if (c === "?") out += ".";
+    else if (c === "\\" && i + 1 < glob.length) out += literal(glob[++i]);
+    else if (c === "[") {
+      let start = i + 1;
+      const negated = glob[start] === "!" || glob[start] === "^";
+      if (negated) start++;
+      const end = glob.indexOf("]", start + 1);   // a "]" right at the start is one of the letters
+      if (end < 0) { out += "\\["; continue; }
+      out += "[" + (negated ? "^" : "") + glob.slice(start, end).replace(/[\\\]\[^]/g, "\\$&") + "]";
+      i = end;
+    } else out += literal(c);
+  }
+  try { return new RegExp("^" + out + "$", "i"); }
+  catch (e) { return /$^/; }   // a range written backwards and the like: matches nothing
+}
+
+// A filter's name for its button. Browsers name some after their own patterns, so "[pP][dD][fF]"
+// is read back as "pdf", and a long list is cut short.
+function filterLabel(name) {
+  const plain = String(name).replace(/\[([a-zA-Z])([a-zA-Z])\]/g, (all, a, b) => a.toLowerCase() === b.toLowerCase() ? a.toLowerCase() : all);
+  return plain.length > 40 ? plain.slice(0, 39) + "…" : plain;
 }
 
 // Does the entry pass this filter (a name and rules)? No filter passes everything.
 function pickMatches(filter, entry) {
   if (!filter || !filter.rules || !filter.rules.length) return true;
   const type = (entry.type || "").toLowerCase();
+  // `also`: the subtypes of the MIME rules (a .md is text/plain too), worked out by the portal service
+  if ((filter.also || []).indexOf(type) >= 0) return true;
   return filter.rules.some(r => {
     if (r[0] === "glob") return globRegex(r[1]).test(entry.name);
     const want = String(r[1]).toLowerCase();
+    if (want === "application/octet-stream" || want === "*/*") return true;   // every file is one
     return want.endsWith("/*") ? type.indexOf(want.slice(0, -1)) === 0 : type === want;
   });
 }
@@ -617,6 +646,31 @@ function cleanServers(list) {
     if (r.uri === s && out.indexOf(s) < 0) out.push(s);
   }
   return out.slice(0, 8);
+}
+
+// ----- selecting with a dragged box -----
+
+// Which items a box covers. `layout` is { row } (the list: rows that tall, as wide as the view)
+// or { perRow, cellWidth, cellHeight, width, height } (the grid: the tile inside each cell).
+// `box` is two corners in any order, { x0, y0, x1, y1 }, measured from the first item.
+function bandHits(layout, count, box) {
+  const left = Math.min(box.x0, box.x1), right = Math.max(box.x0, box.x1);
+  const top = Math.min(box.y0, box.y1), bottom = Math.max(box.y0, box.y1);
+  const out = [];
+  if (layout.row) {
+    const first = Math.max(0, Math.floor(top / layout.row)), last = Math.min(count - 1, Math.ceil(bottom / layout.row) - 1);
+    for (let i = first; i <= last; i++) out.push(i);
+    return out;
+  }
+  const per = Math.max(1, layout.perRow);
+  const firstRow = Math.max(0, Math.floor(top / layout.cellHeight)), lastRow = Math.floor(bottom / layout.cellHeight);
+  for (let row = firstRow; row <= lastRow; row++) {
+    for (let col = 0; col < per; col++) {
+      const i = row * per + col, x = col * layout.cellWidth, y = row * layout.cellHeight;
+      if (i < count && right > x && left < x + layout.width && bottom > y && top < y + layout.height) out.push(i);
+    }
+  }
+  return out;
 }
 
 // state.json -> { view, sidebar, preview, servers }; anything unreadable or unknown gives the defaults.

@@ -425,6 +425,9 @@ All disk access goes through the GIO helper; changes run as jobs in `modules/fil
   rebuild that adds or changes a portal, `systemctl --user restart xdg-desktop-portal` (it reads its config once). Each request starts `coel-files` with the
   request as JSON in `COEL_FILES_PICK`; `FilesWindow` shows `PickBar` and writes `{uris, filter}` to the file named in it
   (no file = cancelled). Pure logic (filters, what is shown, what is handed back) is `Files.js` `pick*`, node-tested.
+  Upload filters: browsers send case-insensitive globs as pairs (`*.[pP][dD][fF]`), so `globRegex` must handle `[...]`;
+  the portal service adds each MIME rule's subtypes as `also` (GTK counts a .md as text/plain, a .docx as a zip).
+  `tests/files/browser_filters.json` holds the request shapes and is checked from both sides.
   Hyprland floats it by title (`^Choose `, rule `float-coel-picker`). The portal's `choices` (extra drop-downs) are not
   shown, their defaults are returned; `parent_window` is ignored; non-file:// answers are refused. gtk stays installed as
   the fallback. `coel-pick-file` (scripts/) is a ready-made client for testing the whole chain once rebuilt.
@@ -439,6 +442,10 @@ All disk access goes through the GIO helper; changes run as jobs in `modules/fil
   Other ops that follow links (preview, properties) are not protected the same way.
 - Hyprland window-rule regexes must match the whole string (`^Choose .*$`, not `^Choose `). The config is not
   reloaded when Home Manager swaps the symlink: `hyprctl reload` after a rebuild that changes a rule.
+- Box selection (`RubberBand.qml`, hit-testing `F.bandHits`): a drag from empty space, including a list row's blank part;
+  ctrl/shift add. Only the icon and name (`FileHandle.grip`) drag a file out, even on a selected row, on purpose: reaching
+  for a box must never move files. List and grid set `acceptedButtons: Qt.NoButton` (no mouse flick; wheel and touchpad
+  still scroll). Single-pick pickers have no box. Item positions are computed, not read from delegates (virtualised).
 - Servers and phones (gvfs; `services.gvfs.enable` in configuration.nix, `modules/files/coel_remote.py`): "Connect to
   server…" (sidebar, or type an address in the path bar: a `not-mounted` error auto-connects) takes sftp://, smb://,
   davs://, ftp://, nfs://, `\\host\share`, `user@host:/path` (`F.serverUri`). The helper mounts with a `Gio.MountOperation`;

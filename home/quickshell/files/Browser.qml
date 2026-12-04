@@ -415,6 +415,32 @@ Item {
     markedCount = shown.length;
   }
 
+  // ----- the dragged box (RubberBand.qml) -----
+
+  function bandBase() {
+    const out = {};
+    for (const e of targets()) out[e.uri] = true;
+    return out;
+  }
+
+  function bandSelect(indices, base) {
+    const next = Object.assign({}, base);
+    for (const i of indices) if (shown[i]) next[shown[i].uri] = true;
+    renaming = "";
+    nothing = true;       // no single selected item while the box is drawn
+    current = -1;
+    selected = "";
+    marked = next;
+    markedCount = Object.keys(next).length;
+  }
+
+  // Let go: a box around one thing is that thing selected, as a click would.
+  function bandDone() {
+    if (markedCount !== 1) return;
+    const i = shown.findIndex(e => marked.hasOwnProperty(e.uri));
+    if (i >= 0) moveTo(i);
+  }
+
   function clearMarks() {
     if (markedCount === 0) return;
     marked = ({});
