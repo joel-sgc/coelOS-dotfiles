@@ -12,7 +12,21 @@ const C = {
   bg: "#282c34", sf: "#404754", fg: "#abb2bf", mu: "#5c6370",
   red: "#ef596f", err: "#f44747", or: "#d19a66", ye: "#e5c07b",
   gr: "#89ca78", cy: "#2bbac5", bl: "#61afef", pu: "#d55fde",
+  // Region picker defaults: 62 % shade over the screen, 6 % purple inside the box.
+  dimColor: "#9e282c34", fillColor: "#0fd55fde",
 };
+
+// `coel-ask-screen color=<name>`: the region box and the answer tooltip.
+const accents = { low_contrast: "#00000000", blue: C.bl, green: C.gr, red: C.red, yellow: C.ye, orange: C.or, cyan: C.cy, purple: C.pu };
+
+function accent(name) { return accents[name] || C.pu; }
+// The shade over the screen while picking a region: per colour, all at the
+// same opacity (9e) so a selection in progress always shows. Purple (the
+// default) and unknown names keep the mockup's neutral dim.
+const dims = { low_contrast: "#00000000" };
+const fills = { low_contrast: "#00000000" };
+function dimColor(name) { return dims[name] || C.dimColor; }
+function fillColor(name) { return fills[name] || C.fillColor; }
 
 // Motion tokens, verbatim from the board (easing.bezierCurve wants the
 // trailing 1, 1). morph: shape size/position. exit: content out. enter: in.

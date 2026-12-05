@@ -15,7 +15,7 @@ Scope {
   id: src
   property var engine
 
-  // idle | working | ready
+  // idle | region | working | ready
   property string phase: "idle"
   property string answer: ""
   property real t0: 0
@@ -36,6 +36,10 @@ Scope {
   }
 
   readonly property var chips: {
+    if (phase === "region")
+      return [{ id: "assistant", source: src, prio: 40, card: null,
+                parts: [[P.icon("selection", P.C.pu, 13), P.text("drag a region", P.C.fg, 12), P.muted("esc", 12)]],
+                label: "Assistant", value: "drag a region", valueColor: P.C.pu }];
     if (phase === "working")
       return [{ id: "assistant", source: src, prio: 40, sweep: true, card: null,
                 parts: [[P.icon("sparkle", P.C.pu, 13, true), P.text("reading screen", P.C.fg, 12),
@@ -57,6 +61,10 @@ Scope {
     });
   }
 
+  function region() {
+    engine.withdraw("ai-result");
+    phase = "region";
+  }
   function working() {
     engine.withdraw("ai-result");
     t0 = Date.now();

@@ -1,5 +1,27 @@
 {
   "nodes": {
+    "eacnix": {
+      "inputs": {
+        "lanzaboote": [],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795112413,
+        "narHash": "sha256-Iad9thJ9RM9z6KajIDRjHrHd0lEMm4GWqPjDS2oTL5U=",
+        "owner": "samos667",
+        "repo": "eacnix",
+        "rev": "f9b97b448fa2e8cb806f3ba542bdb75addc94dcb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "samos667",
+        "repo": "eacnix",
+        "rev": "f9b97b448fa2e8cb806f3ba542bdb75addc94dcb",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -149,6 +171,7 @@
     },
     "root": {
       "inputs": {
+        "eacnix": "eacnix",
         "home-manager": "home-manager",
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",

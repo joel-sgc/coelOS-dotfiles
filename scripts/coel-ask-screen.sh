@@ -1,77 +1,77 @@
-# Keybind-driven "solve what's on my screen" workflow:
-#   1. silent full-screen grim capture (all monitors, no preview/flash)
-#   2. hand it to headless `claude -p`
-#   3. copy the answer to the clipboard
-#   4. tell the Quickshell bar (IpcHandler "assistant", sysPanel/Panel.qml)
-#      to show "thinking" -> "done + short preview" (or "failed")
-#
-# Pressing the keybind again while a run is in flight cancels it.
-
+# coel-ask-screen [region] [tooltip] [color=NAME] (default: purple)
 STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/coel-ask-screen"
 QS_PATH="$HOME/.nixos/home/quickshell"
 MODEL="${COEL_ASK_MODEL:-}"
-# Forward proxy on jsgc-server (tinyproxy, Tailscale-only, Anthropic hosts
-# only -- see server-dotfiles/home/claude-proxy.nix). Applied to the claude
-# process alone. COEL_ASK_PROXY="" forces a direct connection.
 PROXY="${COEL_ASK_PROXY-@askProxy@}"
-mkdir -p "$STATE_DIR"
-# Screenshots may contain secrets: keep them private and short-lived.
-chmod 700 "$STATE_DIR"
+REGION="" TOOLTIP="" COLOR=purple
+for arg in "$@"; do
+  case "$arg" in
+    region) REGION=1 ;;
+    tooltip) TOOLTIP=1 ;;
+    color=*) COLOR="${arg#color=}" ;;
+  esac
+done
+mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR"
 
-bar() { quickshell ipc -p "$QS_PATH" call assistant "$@" >/dev/null 2>&1 || true; }
+bar() {
+  [[ "$COLOR" == "low_contrast" && "$1" != "tooltip" ]] && return 0
+  quickshell ipc -p "$QS_PATH" call assistant "$@" >/dev/null 2>&1 || true
+}
 
-# Re-press = cancel. The pidfile holds the previous run's process group.
 PIDFILE="$STATE_DIR/pid"
 if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-  # Children first (claude), then the script itself.
-  pkill -P "$(cat "$PIDFILE")" 2>/dev/null || true
-  kill "$(cat "$PIDFILE")" 2>/dev/null || true
+  old=$(cat "$PIDFILE")
+  kids=$(pgrep -P "$old" || true)
+  kill "$old" 2>/dev/null || true
+  for kid in $kids; do kill "$kid" 2>/dev/null || true; done
   rm -f "$PIDFILE"
   bar clear
   exit 0
 fi
 echo $$ >"$PIDFILE"
 
-IMG="$STATE_DIR/screen.png"
-OUT="$STATE_DIR/answer.txt"
-cleanup() { rm -f "$IMG" "$PIDFILE"; }
-trap cleanup EXIT
+IMG="$STATE_DIR/screen.png" OUT="$STATE_DIR/answer.txt"
+trap 'rm -f "$IMG" "$PIDFILE"' EXIT
 
-bar working
-
-# No -g: every output, stitched into one image.
-if ! grim "$IMG"; then
-  bar fail "screenshot failed"
-  exit 1
+grab=() subject="my entire screen"
+if [[ -n "$REGION" ]]; then
+  SEL="$STATE_DIR/selection"
+  rm -f "$SEL"
+  quickshell ipc -p "$QS_PATH" call assistant regionLC -- "$SEL" "$COLOR" >/dev/null 2>&1 || exit 1
+  for ((i = 0; i < 1200; i++)); do [[ -f "$SEL" ]] && break; sleep 0.05; done
+  selection=$(cat "$SEL" 2>/dev/null || true)
+  rm -f "$SEL"
+  [[ -z "$selection" ]] && { bar clear; exit 0; }
+  grab=(-g "$selection") subject="a part of my screen"
 fi
 
-PROMPT="The file $IMG is a screenshot of my entire screen. Read it with the Read tool, find the question(s) or problem(s) on screen, and solve them.
+bar working
+sleep 0.1
+grim "${grab[@]}" "$IMG" || { bar fail "screenshot failed"; exit 1; }
+
+PROMPT="The file $IMG is a screenshot of $subject. Read it with the Read tool, find the question(s) or problem(s) on screen, and solve them.
 Reply with the SHORTEST possible answer, nothing else: no preamble, no explanation, no restating the question, no markdown.
 - Multiple choice: only the chosen letters/numbers, in on-screen order, comma separated (e.g. A, C, B). One per question.
 - Numeric/short answer: just the value (with unit only if needed).
 - Code or a command: just the minimal fix or command, no commentary.
-- If there is no problem on screen, reply: nothing found
-"
+- If there is no problem on screen, reply: nothing found"
 
 args=(-p "$PROMPT" --tools Read --allowedTools Read --add-dir "$STATE_DIR" --no-session-persistence)
 [[ -n "$MODEL" ]] && args+=(--model "$MODEL")
 
-# Use the proxy only if it answers within 2s; otherwise go direct so the
-# keybind never fails just because the server is down or Tailscale is off.
 envs=()
 if [[ -n "$PROXY" ]]; then
   hostport="${PROXY#*://}"
-  if timeout 2 bash -c "exec 3<>/dev/tcp/${hostport%%:*}/${hostport##*:}" 2>/dev/null; then
-    envs=("HTTPS_PROXY=$PROXY" "https_proxy=$PROXY")
-  fi
+  timeout 2 bash -c "exec 3<>/dev/tcp/${hostport%%:*}/${hostport##*:}" 2>/dev/null && envs=("HTTPS_PROXY=$PROXY" "https_proxy=$PROXY")
 fi
 
-# Run from the state dir so no project CLAUDE.md gets pulled in.
-if (cd "$STATE_DIR" && env "${envs[@]}" claude "${args[@]}" >"$OUT" 2>"$STATE_DIR/err.txt") && [[ -s "$OUT" ]]; then
+if (cd "$STATE_DIR" && exec env "${envs[@]}" claude "${args[@]}" >"$OUT" 2>"$STATE_DIR/err.txt") && [[ -s "$OUT" ]]; then
   wl-copy <"$OUT"
-  # First non-empty line, whitespace-collapsed; the bar truncates further.
-  PREVIEW=$(grep -m1 -v '^[[:space:]]*$' "$OUT" | tr -s '[:space:]' ' ' | cut -c1-60)
-  bar "done" "$PREVIEW"
+  bar "done" -- "$(grep -m1 -v '^[[:space:]]*$' "$OUT" | tr -s '[:space:]' ' ' | cut -c1-60)"
+  # An `if`, not `&&`: as the last command that made a run without it exit 1.
+  if [[ -n "$TOOLTIP" ]] && pos=$(hyprctl cursorpos); then
+    bar tooltip -- "$(<"$OUT")" "${pos%,*}" "${pos##* }" "$COLOR"
+  fi
 else
   bar fail "claude failed (see $STATE_DIR/err.txt)"
   exit 1

@@ -123,6 +123,8 @@ Scope {
   }
   PrinterSource { id: printerSource; engine: island }
   AssistantSource { id: assistantSource; engine: island }
+  AnswerTooltip { id: answerTooltip }
+  RegionPicker { id: regionPicker; barHeight: panelScope.barHeight; onCancelled: assistantSource.clear() }
   CalendarSource { id: calendarSource; engine: island }
   MusicSource { id: musicSource; engine: island }
   DemoSource { id: demoSource; engine: island }
@@ -132,10 +134,14 @@ Scope {
   // coel-ask-screen (scripts/coel-ask-screen.sh) calls these; keep the names.
   IpcHandler {
     target: "assistant"
-    function working(): void { assistantSource.working(); }
+    function working(): void { regionPicker.stop(); answerTooltip.close(); assistantSource.working(); }
     function done(preview: string): void { assistantSource.done(preview); }
     function fail(message: string): void { assistantSource.fail(message); }
-    function clear(): void { assistantSource.clear(); }
+    function clear(): void { regionPicker.stop(); answerTooltip.close(); assistantSource.clear(); }
+    function region(replyPath: string, color: string): void { answerTooltip.close(); assistantSource.region(); regionPicker.start(replyPath, color); }
+    function regionLC(replyPath: string, color: string): void { answerTooltip.close(); regionPicker.start(replyPath, color); }
+    function hideTooltip(): void { answerTooltip.close(); }
+    function tooltip(answer: string, x: int, y: int, color: string): void { answerTooltip.show(answer, x, y, color); }
   }
 
   // Mock states for the hardcoded-UI pass:

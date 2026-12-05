@@ -32,6 +32,15 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
+    # Fortnite boot path (hosts/coelos/fortnite.nix). Pinned by commit: it puts
+    # code in the boot chain, so review the diff before bumping. Its lanzaboote
+    # input is only for its own tests.
+    eacnix = {
+      url = "github:samos667/eacnix/f9b97b448fa2e8cb806f3ba542bdb75addc94dcb";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.lanzaboote.follows = "";
+    };
+
     # AirDrop (modules/airdrop). Pinned to a release: bump the tag by hand.
     owly = {
       url = "github:t4t5/owly/v0.4.3";
@@ -148,6 +157,8 @@
           share-hub = suite "share-hub" [ ];
           localsend = suite "localsend" [ checkPkgs.openssl ];
           netwatch = suite "netwatch" [ ];
+          region-colors = suite "region-colors" [ checkPkgs.nodejs ];
+          ask-screen = suite "ask-screen" [ checkPkgs.procps ];
           files-view = suite "files-view" [ checkPkgs.nodejs ];
           # The file helper needs an interpreter with PyGObject, ahead of the plain one.
           files-list = filesSuite "files-list" [ ];

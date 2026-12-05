@@ -145,7 +145,8 @@ purpose (the island docks against its left edge).
   flashed a tall frame.
 - `DemoSource` (music/cal/rec chips) is mock-only; delete when real sources exist.
 - `AssistantSource` keeps the `assistant` IPC that `coel-ask-screen.sh` calls. The board's
-  card / follow-up / history / discreet mode are not built.
+  card / follow-up / history are not built. The region picker is `RegionPicker.qml`; match the prototype's values. The pointer tooltip (`AnswerTooltip.qml`) is an
+  eyesight aid shown in addition to the pill. `color=` only changes colours: every mode keeps the pill's status (don't re-add silent modes). Discreet mode is not built.
 - Not built yet: interrupt sounds (step 6 sound pack), glances filing into the bell.
 
 - System jobs (design: `example/System Jobs.dc(1).html`): `services/SystemJob` +

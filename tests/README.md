@@ -23,6 +23,7 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 
 | directory | tests | needs |
 |---|---|---|
+| `ask_screen/` | `scripts/coel-ask-screen.sh` (super+A) against stand-in screenshot, Claude and shell tools | bash, procps |
 | `bluetooth_agent/` | the BlueZ pairing agent (`home/bluetooth-agent`) against a fake bluetoothd on a private bus | dbus-daemon, dbus-fast |
 | `files/` | the file manager's helper (`modules/files`) on throwaway folders and files, the file chooser portal backend on a private D-Bus with a fake picker window (`files-portal`), and servers/phones through gvfs against a throwaway local sshd (`files-remote`, skipped without gvfs/sshd; not a flake check). The picker window itself (`PickBar.qml`, `FilesWindow.qml`) can't run in the sandbox: it was driven under Xvfb + xdotool by hand | PyGObject; poppler, ffmpeg, ffmpegthumbnailer, libarchive for previews; dbus-daemon |
 | `gcast/` | Google Cast protocol client, discovery, HLS server (+ `mock_cast.py`, the end-to-end `integration.py`) | openssl; gstreamer for the integration |
@@ -74,5 +75,5 @@ How each kind of test returns data (this is what "not a CLI" means here):
 3. `python3 tests/run.py --check` (and the `meta` suite) fail until every test-looking file is registered.
 4. For a flake check, add a line to `checks` in `flake.nix` (`name = suite "<id>" [ tools ];`).
 
-`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, localsend, netwatch, settings, gcast-castv2/
+`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, localsend, netwatch, region-colors, ask-screen, settings, gcast-castv2/
 discover/hls, miracast-wfd/profiles/linkd, test-runner, system-job, system-job-view); the ones that need a private D-Bus, gstreamer or a VM run through the runner.

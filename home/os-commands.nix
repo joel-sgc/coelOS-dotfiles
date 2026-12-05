@@ -194,6 +194,7 @@ let
     name = "coel-ask-screen";
     runtimeInputs = with pkgs; [
       grim
+      hyprland
       wl-clipboard
       quickshell
       procps

@@ -175,6 +175,12 @@ SUITES = [
     Suite("files-view", "Quickshell: the file manager's locations, sorting, filtering and breakpoints (Node)", "files", "node",
           "quickshell/files.test.js", cmds=("node",), nix=("nodejs",)),
 
+    Suite("ask-screen", "super+A script: region, tooltip, cancel (stand-in tools)", "ask-screen", "python",
+          "ask_screen/test_ask_screen.py", cmds=("bash", "pgrep"), nix=("procps",)),
+
+    Suite("region-colors", "Quickshell: the region picker's default colours (Node)", "quickshell", "node",
+          "quickshell/region-colors.test.js", cmds=("node",), nix=("nodejs",)),
+
     Suite("netwatch", "Panel restart when NetworkManager restarts (fake gdbus output)", "netwatch", "python",
           "netwatch/test_netwatch.py", cmds=("bash",)),
 

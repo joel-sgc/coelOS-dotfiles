@@ -455,8 +455,15 @@ hl.bind("XF86MonBrightnessDown",   hl.dsp.exec_cmd(qs .. " osd brightnessDown"))
 
 hl.bind("Print",           hl.dsp.exec_cmd(sound .. "launcher & coel-screenshot"))
 hl.bind("XF86PowerOff",    hl.dsp.exec_cmd("coel-power-menu"))
--- Screenshot the whole screen silently, have claude solve it, copy the answer.
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("coel-ask-screen"))
+-- Screenshot, have claude solve it, copy the answer. Ctrl: drag a region.
+-- Shift: also show the answer large beside the pointer. color=NAME tints the
+-- region box and that tooltip.
+hl.bind(mainMod .. " + A",                hl.dsp.exec_cmd("coel-ask-screen"))
+hl.bind(mainMod .. " + CTRL + A",         hl.dsp.exec_cmd("coel-ask-screen region"))
+hl.bind(mainMod .. " + SHIFT + A",        hl.dsp.exec_cmd("coel-ask-screen tooltip color=low_contrast"))
+hl.bind(mainMod .. " + CTRL + SHIFT + A", hl.dsp.exec_cmd("coel-ask-screen region tooltip color=low_contrast"))
+-- Esc closes that tooltip; the key still reaches the focused window.
+hl.bind("Escape", hl.dsp.exec_cmd(qs .. " assistant hideTooltip"), { non_consuming = true })
 -- Share what was just copied (quickshell/share/ShareModal.qml).
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. " share clipboard"))
 -- The laptop's F9 display key sends Super+P, not an XF86 keysym.
