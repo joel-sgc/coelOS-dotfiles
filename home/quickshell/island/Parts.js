@@ -17,14 +17,14 @@ const C = {
 };
 
 // `coel-ask-screen color=<name>`: the region box and the answer tooltip.
-const accents = { low_contrast: "#39d55fde", blue: C.bl, green: C.gr, red: C.red, yellow: C.ye, orange: C.or, cyan: C.cy, purple: C.pu };
+const accents = { low_contrast: "#00000000", blue: C.bl, green: C.gr, red: C.red, yellow: C.ye, orange: C.or, cyan: C.cy, purple: C.pu };
 
 function accent(name) { return accents[name] || C.pu; }
 // The shade over the screen while picking a region: per colour, all at the
 // same opacity (9e) so a selection in progress always shows. Purple (the
 // default) and unknown names keep the mockup's neutral dim.
-const dims = { low_contrast: "#9e282c34" };
-const fills = { low_contrast: "#0fd55fde" };
+const dims = { low_contrast: "#00000000" };
+const fills = { low_contrast: "#00000000" };
 function dimColor(name) { return dims[name] || C.dimColor; }
 function fillColor(name) { return fills[name] || C.fillColor; }
 

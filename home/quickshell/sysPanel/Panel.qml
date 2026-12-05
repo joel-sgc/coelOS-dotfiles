@@ -139,7 +139,7 @@ Scope {
     function fail(message: string): void { assistantSource.fail(message); }
     function clear(): void { regionPicker.stop(); answerTooltip.close(); assistantSource.clear(); }
     function region(replyPath: string, color: string): void { answerTooltip.close(); assistantSource.region(); regionPicker.start(replyPath, color); }
-    function hideTooltip(): void { answerTooltip.close(); }
+    function regionLC(replyPath: string, color: string): void { answerTooltip.close(); regionPicker.start(replyPath, color); }
     function tooltip(answer: string, x: int, y: int, color: string): void { answerTooltip.show(answer, x, y, color); }
   }
 

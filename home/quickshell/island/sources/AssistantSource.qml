@@ -3,7 +3,7 @@ import Quickshell
 import "../Parts.js" as P
 
 // super+A (scripts/coel-ask-screen.sh), driven by Panel.qml's "assistant"
-// IpcHandler: working() -> done(preview) | fail(message) | clear() (re-press = cancel).
+// IpcHandler: [region() ->] working() -> done(preview) | fail(message) | clear() (re-press = cancel).
 //
 //   working   ambient: sparkle, "reading screen", live elapsed; sweep under the island
 //   done      glance 6 s: the answer (the script already copied it), then
@@ -29,11 +29,13 @@ Scope {
     onTriggered: src.now = Date.now()
   }
   // "answer ready" lasts 5 min; the same cap covers a script that died mid-run.
+  // Counted from the last phase change.
   Timer {
+    id: expiry
     interval: 300000
-    running: src.phase !== "idle"
     onTriggered: src.phase = "idle"
   }
+  onPhaseChanged: phase === "idle" ? expiry.stop() : expiry.restart()
 
   readonly property var chips: {
     if (phase === "region")

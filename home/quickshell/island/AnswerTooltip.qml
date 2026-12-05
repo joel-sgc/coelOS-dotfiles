@@ -5,10 +5,10 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "Parts.js" as P
 
-// The assistant's full answer, large, following the pointer (super+shift+A), for
+// The assistant's full answer, following the pointer (super+shift+A), for
 // reading without looking up at the bar. The pill still shows its own states.
 // Clicks pass through and it never takes focus; esc closes it (a non-consuming
-// bind in hyprland.lua), otherwise it goes after 30 s.
+// bind in hyprland.lua on the global shortcut below), otherwise it goes after 30 s.
 Scope {
   id: tip
 
@@ -36,6 +36,13 @@ Scope {
   function close() {
     timer.stop();
     answer = "";
+  }
+
+  // A global shortcut, so that Esc does not start a process on every press.
+  GlobalShortcut {
+    name: "hideAnswer"
+    description: "Close the assistant's answer tooltip"
+    onPressed: tip.close()
   }
 
   Timer { id: timer; interval: 30000; onTriggered: tip.close() }
