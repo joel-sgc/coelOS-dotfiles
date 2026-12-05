@@ -13,10 +13,7 @@ for arg in "$@"; do
 done
 mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR"
 
-bar() {
-  [[ "$COLOR" == "low_contrast" && "$1" != "tooltip" ]] && return 0
-  quickshell ipc -p "$QS_PATH" call assistant "$@" >/dev/null 2>&1 || true
-}
+bar() { quickshell ipc -p "$QS_PATH" call assistant "$@" >/dev/null 2>&1 || true; }
 
 PIDFILE="$STATE_DIR/pid"
 if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
@@ -37,7 +34,7 @@ grab=() subject="my entire screen"
 if [[ -n "$REGION" ]]; then
   SEL="$STATE_DIR/selection"
   rm -f "$SEL"
-  quickshell ipc -p "$QS_PATH" call assistant regionLC -- "$SEL" "$COLOR" >/dev/null 2>&1 || exit 1
+  quickshell ipc -p "$QS_PATH" call assistant region -- "$SEL" "$COLOR" >/dev/null 2>&1 || exit 1
   for ((i = 0; i < 1200; i++)); do [[ -f "$SEL" ]] && break; sleep 0.05; done
   selection=$(cat "$SEL" 2>/dev/null || true)
   rm -f "$SEL"
