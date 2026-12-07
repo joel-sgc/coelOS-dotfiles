@@ -24,6 +24,7 @@
     ./modules/quickshare
     ./modules/localsend
     ./modules/system-job
+    ./modules/disk-usage
   ]
   ++ lib.optionals host.features.vpn [
     ./modules/globalprotect-routes.nix

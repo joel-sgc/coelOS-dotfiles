@@ -178,6 +178,11 @@ SUITES = [
     Suite("files-view", "Quickshell: the file manager's locations, sorting, filtering and breakpoints (Node)", "files", "node",
           "quickshell/files.test.js", cmds=("node",), nix=("nodejs",)),
 
+    Suite("disk-usage", "Disk usage: coel-du on ncdu exports, delete guards, a whole scan and remove", "disk-usage", "python",
+          "disk_usage/test_coel_du.py", cmds=("ncdu",), nix=("ncdu",)),
+    Suite("disk-usage-view", "Quickshell: disk usage sizes, treemap layout and removal rules (Node)", "disk-usage", "node",
+          "quickshell/disk-usage.test.js", cmds=("node",), nix=("nodejs",)),
+
     Suite("ask-screen", "super+A script: region, tooltip, cancel (stand-in tools)", "ask-screen", "python",
           "ask_screen/test_ask_screen.py", cmds=("bash", "pgrep"), nix=("procps",)),
 

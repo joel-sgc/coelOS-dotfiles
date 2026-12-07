@@ -394,7 +394,7 @@ function menuItems(kind, s) {
     I("trash", "Move to Trash", "Delete", "trash", { red: true })];
   if (kind === "folder") return [
     I("folder-open", "Open", "⏎", "open", { bold: true }),
-    ...(s.local ? [I("terminal-window", "Open terminal here", "t", "terminal")] : []),
+    ...(s.local ? [I("terminal-window", "Open terminal here", "t", "terminal"), I("chart-pie-slice", "Analyze disk usage", "", "analyze")] : []),
     SEP,
     I("scissors", "Cut", "ctrl X", "cut"), I("copy", "Copy", "ctrl C", "copy"),
     ...(s.clip ? [I("clipboard", "Paste " + clip + " into " + s.entry.name, "", "pasteinto")] : []),
@@ -415,7 +415,7 @@ function menuItems(kind, s) {
     I("file-plus", "New file", "", "newfile"),
     s.clip ? I("clipboard", "Paste " + clip, "ctrl V", "paste", { bold: true }) : I("clipboard", "Paste", "ctrl V", "paste", { off: true }),
     SEP,
-    ...(s.local ? [I("terminal-window", "Open terminal here", "t", "terminal")] : []),
+    ...(s.local ? [I("terminal-window", "Open terminal here", "t", "terminal"), I("chart-pie-slice", "Analyze disk usage", "", "analyze")] : []),
     I("check-square", "Select all", "ctrl A", "selectall"),
     I("sort-ascending", "Sort by", "", "", { sub: "sort" }),
     I("rows", "View", "", "", { sub: "view" }),

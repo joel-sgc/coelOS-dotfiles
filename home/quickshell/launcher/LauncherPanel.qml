@@ -259,6 +259,7 @@ Item {
       { id: "generations", label: "generations", icon: "clock-counter-clockwise", items: generationItems() },
       { id: "system", label: "system", icon: "gear-six", items: [
         { label: "About this system", sub: "fastfetch", icon: "info", right: "", command: ["ghostty", "--class=com.coelos.info", "-e", "bash", "-c", "fastfetch; read -n1 -r"] },
+        { id: "diskUsage", label: "Disk usage", sub: "what is using the space", icon: "chart-pie-slice", right: "super+d" },
         { id: "jobRebuild", label: "Rebuild", sub: "nixos-rebuild switch", icon: "arrow-counter-clockwise", right: "" },
         { id: "jobUpdate", label: "Update", sub: "+ upgrade flake inputs", icon: "arrows-clockwise", right: "" },
         { id: "jobPurge", label: "Purge", sub: "preview first", icon: "broom",
@@ -726,6 +727,7 @@ Item {
       return;
     }
     if (it.id === "jobPurge") { SystemJob.showCard("purge"); closeRequested(); return; }
+    if (it.id === "diskUsage") { closeRequested(); DiskUsage.openModal(); return; }
     if (it.id === "jobGenerations") {
       query = "";
       pickCat(categories.findIndex(c => c.id === "generations"));

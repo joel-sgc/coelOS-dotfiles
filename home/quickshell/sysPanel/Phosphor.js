@@ -298,6 +298,11 @@ const codepoints = {
   funnel: 0xe266,
   "arrow-down": 0xe03e,
   "git-commit": 0xe27a,
+
+  // du/ -- disk usage modal
+  "chart-pie-slice": 0xe15a,
+  "arrow-elbow-left-up": 0xe04c,
+  scroll: 0xeb7a,
 };
 
 function icon(name) {

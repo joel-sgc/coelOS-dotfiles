@@ -196,6 +196,8 @@
           };
           # `cargo test`, as part of the package build.
           airdrop-bridge = checkPkgs.callPackage ./modules/airdrop/bridge.nix { inherit (inputs) owly; };
+          disk-usage = suite "disk-usage" [ checkPkgs.ncdu ];
+          disk-usage-view = suite "disk-usage-view" [ checkPkgs.nodejs ];
           system-job = suite "system-job" [ ];
           system-job-view = suite "system-job-view" [ checkPkgs.nodejs ];
           gcast-castv2 = suite "gcast-castv2" [ checkPkgs.openssl ];

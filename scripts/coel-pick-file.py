@@ -1,6 +1,6 @@
-"""coel-pick-file [TITLE]: open the desktop portal's file chooser, print the chosen
-paths one per line (nothing, exit 1, if cancelled). Used by the desktop's phone
-card to send files over KDE Connect.
+"""coel-pick-file [--folder] [TITLE]: open the desktop portal's file chooser, print
+the chosen paths one per line (nothing, exit 1, if cancelled). Used by the
+desktop's phone card to send files over KDE Connect, and by disk usage.
 
 A real D-Bus client is needed because the portal answers with a Response signal
 on a request object, and cancels requests whose caller has gone away, so a
@@ -33,8 +33,11 @@ async def main():
         destination="org.freedesktop.DBus", path="/org/freedesktop/DBus",
         interface="org.freedesktop.DBus", member="AddMatch", signature="s",
         body=[f"type='signal',interface='org.freedesktop.portal.Request',member='Response',path='{path}'"]))
-    title = sys.argv[1] if len(sys.argv) > 1 else "Pick a file"
-    options = {"handle_token": Variant("s", token), "multiple": Variant("b", True)}
+    args = sys.argv[1:]
+    folder = args[:1] == ["--folder"]
+    args = args[folder:]
+    title = args[0] if args else "Pick a file"
+    options = {"handle_token": Variant("s", token), "multiple": Variant("b", not folder), "directory": Variant("b", folder)}
     reply = await bus.call(Message(
         destination="org.freedesktop.portal.Desktop", path="/org/freedesktop/portal/desktop",
         interface="org.freedesktop.portal.FileChooser", member="OpenFile",

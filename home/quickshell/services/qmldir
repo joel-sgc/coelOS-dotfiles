@@ -7,3 +7,4 @@ singleton ShareHub 1.0 ShareHub.qml
 ShareDemo 1.0 ShareDemo.qml
 ShareDaemon 1.0 ShareDaemon.qml
 singleton HostConfig 1.0 HostConfig.qml
+singleton DiskUsage 1.0 DiskUsage.qml

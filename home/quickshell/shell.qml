@@ -9,6 +9,7 @@ import "./sysPanel"
 import "./desktop"
 import "./services"
 import "./share"
+import "./du"
 
 ShellRoot {
   id: root
@@ -142,6 +143,9 @@ ShellRoot {
 
   // Share modal (AirDrop, Quick Share, LocalSend) -- see share/ShareModal.qml
   ShareModal {}
+
+  // Disk usage (super+D, or `ipc call diskusage toggle`) -- see du/DiskModal.qml
+  DiskModal {}
 
   // Workspace overview (four-finger swipe up) -- see Overview.qml
   Overview {}

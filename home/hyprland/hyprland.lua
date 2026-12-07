@@ -466,6 +466,8 @@ hl.bind(mainMod .. " + CTRL + SHIFT + A", hl.dsp.exec_cmd("coel-ask-screen regio
 hl.bind("Escape", hl.dsp.global("quickshell:hideAnswer"), { non_consuming = true })
 -- Share what was just copied (quickshell/share/ShareModal.qml).
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. " share clipboard"))
+-- Disk usage (quickshell/du/DiskModal.qml).
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(qs .. " diskusage toggle"))
 -- The laptop's F9 display key sends Super+P, not an XF86 keysym.
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd(sound .. "launcher & coel-displays"))
 -- F10, airplane mode: the kernel flips the radios itself (rfkill input

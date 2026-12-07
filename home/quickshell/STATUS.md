@@ -352,6 +352,19 @@ org.freedesktop.systemd1.manage-units --process $$ --allow-user-interaction` in 
   requesting-app line are dropped (portal can't carry them). Test by calling the ScreenCast
   portal over D-Bus yourself (`dbus-next`; don't introspect the portal object).
 
+## Disk usage (`du/`, `services/DiskUsage`, `modules/disk-usage`)
+
+Design: `example/Disk Usage.dc.html`. `coel-du` runs ncdu and holds the tree; the shell only draws and asks.
+Tests: `disk-usage`, `disk-usage-view`. New icons or ops need no rebuild; `coel_du.py` changes do.
+
+- All removal goes through `refusal()` + `remove_path()` (no symlink following), root's half included. Don't add a
+  delete path around them.
+- `/` is btrfs subvolumes and `/home` a separate filesystem, so "whole system" is not `ncdu -x`: it excludes mounts
+  that are not on the root disk, and bind duplicates (`excludes()`).
+- Differences from the board, on purpose: root-owned files can only be deleted (D), not trashed; trash with "empty
+  afterwards" ticked (the default) deletes directly; cleanup lists podman, not docker.
+- Not built: the treemap tile-grow and list crossfade motion.
+
 ## GlobalProtect VPN
 
 Moved to openconnect; see `modules/globalprotect/globalprotect-vpn-automation.md`. The panel's

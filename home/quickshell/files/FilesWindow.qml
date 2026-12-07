@@ -75,6 +75,12 @@ FloatingWindow {
     browser.openProps(entries.length ? entries : [{ uri: browser.uri, name: F.label(browser.uri, browser.home), dir: true }]);
   }
 
+  // The disk usage modal lives in the main shell (du/DiskModal.qml).
+  function analyze(uri) {
+    const path = browser.localPath(uri);
+    if (path) Quickshell.execDetached(["quickshell", "ipc", "-p", Quickshell.env("HOME") + "/.nixos/home/quickshell", "call", "diskusage", "scan", path]);
+  }
+
   function closeMenu() {
     menu = null;
     keys.forceActiveFocus();
@@ -105,6 +111,7 @@ FloatingWindow {
     else if (act === "look") { if (browser.item) win.looking = true; }
     else if (act === "edit") browser.edit(e);
     else if (act === "terminal") browser.terminal(e && e.dir ? e : null);
+    else if (act === "analyze") win.analyze(e && e.dir ? e.uri : browser.uri);
     else if (act === "cut") browser.copy("cut");
     else if (act === "copy") browser.copy("copy");
     else if (act === "copypath") { const p = paths(); if (p) { Quickshell.execDetached(["wl-copy", "--", p]); browser.say("link-simple", "path copied"); } }
