@@ -89,6 +89,9 @@ SUITES = [
 
     Suite("settings", "coel-settings: settings.toml read/write/sync", "settings", "python", "settings/test_coel_settings.py"),
 
+    Suite("session-hub-lock", "Session hub: when `coel-hub lock` starts a lock screen", "session-hub", "python",
+          "session-hub/test_coel_hub_lock.py"),
+
     Suite("hyprland-grid", "Hyprland: workspace grid logic (Lua 5.5, fake host)", "hyprland", "lua", "hyprland/grid_test.lua",
           cmds=("lua",), nix=("lua5_5",)),
     Suite("hyprland-settings", "Hyprland: settings.lua TOML parser (+ real settings.toml vs tomllib)", "hyprland", "lua",

@@ -5,7 +5,6 @@
   user = {
     name = "joelsgc";
     description = "JoelSGC";
-    nixTrusted = true;
   };
 
   git = {
@@ -41,7 +40,10 @@
     portal = "secureaccess.luc.edu";
     # The login is read from ~/.config/coel/vpn-username, not kept here.
     # 147.126.0.0/16 is LUC's public block (IP-gated library resources etc.).
-    routes = [ "10.0.0.0/8" "147.126.0.0/16" ];
+    routes = [
+      "10.0.0.0/8"
+      "147.126.0.0/16"
+    ];
   };
 
   serverMount = {

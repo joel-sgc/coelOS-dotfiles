@@ -495,6 +495,13 @@
   ##############################################################################
 
   services.openssh.enable = host.features.sshServer;
+  # Key-only. No authorized_keys exist on purpose (nothing needs to ssh in), so
+  # nobody can log in; add a key to ~/.ssh/authorized_keys if that changes.
+  services.openssh.settings = {
+    PasswordAuthentication = false;
+    KbdInteractiveAuthentication = false;
+    PermitRootLogin = "no";
+  };
 
   programs.firefox.enable = false;
 

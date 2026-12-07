@@ -430,12 +430,15 @@ def idle_resolve(data):
     return out, warns
 
 
-def render_hypridle(secs, lock_cmd, suspend_cmd, dpms_on, dpms_off):
+def render_hypridle(secs, lock_cmd, suspend_cmd, dpms_on, dpms_off, on_unlock):
     lines = [
         "general {",
         f"    lock_cmd = {lock_cmd}",
         f"    before_sleep_cmd = {lock_cmd}",
         f"    after_sleep_cmd = {dpms_on}",
+        # Runs when the compositor reports the session unlocked (not logind's
+        # Unlock request, which is unlock_cmd). The lock screen waits for it.
+        f"    on_unlock_cmd = {on_unlock}",
         "}",
     ]
     steps = [
@@ -459,7 +462,7 @@ def cmd_render_hypridle(rest):
             return usage()
         opts[rest[i][2:]] = rest[i + 1]
         i += 2
-    need = ("lock-cmd", "suspend-cmd", "dpms-on-cmd", "dpms-off-cmd")
+    need = ("lock-cmd", "suspend-cmd", "dpms-on-cmd", "dpms-off-cmd", "on-unlock-cmd")
     if any(k not in opts for k in need):
         print("render-hypridle needs " + " ".join("--" + k for k in need) + " [--out FILE]", file=sys.stderr)
         return 2
@@ -471,7 +474,8 @@ def cmd_render_hypridle(rest):
     secs, warns = idle_resolve(data)
     for w in warns:
         print("coel-settings: " + w, file=sys.stderr)
-    text = render_hypridle(secs, opts["lock-cmd"], opts["suspend-cmd"], opts["dpms-on-cmd"], opts["dpms-off-cmd"])
+    text = render_hypridle(secs, opts["lock-cmd"], opts["suspend-cmd"], opts["dpms-on-cmd"], opts["dpms-off-cmd"],
+                           opts["on-unlock-cmd"])
     if "out" in opts:
         with open(opts["out"], "w") as f:
             f.write(text)

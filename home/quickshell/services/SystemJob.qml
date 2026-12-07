@@ -119,7 +119,8 @@ Singleton {
   // super+A with the card in view; the delay lets it finish opening first.
   function explain() { explainDelay.restart(); }
   Timer { id: explainDelay; interval: 600; onTriggered: Quickshell.execDetached(["coel-ask-screen"]) }
-  function openLog() { Quickshell.execDetached(["ghostty", "--class=com.coelos.floating", "-e", "tail", "-n", "+1", "-F", logPath]); }
+  // Ghostty swallows a bare "+..." argument even after -e, so no `-n +1`.
+  function openLog() { Quickshell.execDetached(["ghostty", "--class=com.coelos.floating", "-e", "tail", "--lines=+1", "-F", logPath]); }
 
   // ---- generations ----
   property var generations: []

@@ -666,7 +666,7 @@ class Executor:
 
         self.run_nix(job, ["nixos-rebuild", "build", "--flake", "%s#%s" % (self.flake, self.host),
                            "--no-reexec", "--no-link", "--no-write-lock-file",
-                           "--log-format", "internal-json", "-v"], nixlog, progress, stdout_to=built)
+                           "--log-format", "internal-json"], nixlog, progress, stdout_to=built)
         system = "".join(built).strip().split("\n")[-1]
         if not system.startswith("/nix/store/"):
             raise Failed({"type": "other", "title": "Job failed", "message": "nixos-rebuild printed no system path"})

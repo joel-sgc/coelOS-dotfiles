@@ -153,6 +153,7 @@
           fingerprint = suite "fingerprint" [ checkPkgs.nodejs ];
           launcher-actions = suite "launcher-actions" [ checkPkgs.nodejs ];
           settings = suite "settings" [ ];
+          session-hub-lock = suite "session-hub-lock" [ ];
           share = suite "share" [ checkPkgs.nodejs ];
           share-hub = suite "share-hub" [ ];
           localsend = suite "localsend" [ checkPkgs.openssl ];

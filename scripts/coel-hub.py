@@ -439,6 +439,11 @@ def lock_ready_marker(sid):
     return os.path.join(runtime_dir(), f"coel-lock-ready-{sid}")
 
 
+def lock_released_marker(sid):
+    """Written by a lock screen that has unlocked but not yet exited."""
+    return os.path.join(runtime_dir(), f"coel-lock-released-{sid}")
+
+
 def cmd_lock(_args):
     sid = own_session()
     if not sid:
@@ -448,30 +453,44 @@ def cmd_lock(_args):
         return 0
     ready = lock_ready_marker(sid)
 
-    if not lock_process_running(sid):
+    released = lock_released_marker(sid)
+
+    if os.path.exists(released) or not lock_process_running(sid):
         # The lock screen drops this marker once the compositor has CONFIRMED
         # the lock (Lock.qml, WlSessionLock.secure). Leaving the VT any
         # earlier would leave the session unlocked in the background.
-        try:
-            os.unlink(ready)
-        except OSError:
-            pass
+        for marker in (ready, released):
+            try:
+                os.unlink(marker)
+            except OSError:
+                pass
         command = os.environ.get(
             "COEL_LOCK_CMD", "quickshell -p ~/.nixos/home/quickshell/lock-real-shell.qml"
         )
-        subprocess.Popen(
-            ["sh", "-c", command],
-            env={
-                **os.environ,
-                "XDG_SESSION_ID": sid,
-                "XDG_RUNTIME_DIR": runtime_dir(),
-                "COEL_LOCK_FOR": sid,
-            },
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+        # The lock client's output and exit status are kept: if it dies while
+        # the session is locked, Hyprland shows its "lock screen crashed" screen
+        # and nothing else says why.
+        log = os.path.join(runtime_dir(), f"coel-lock-{sid}.log")
+        with open(log, "a") as logfile:
+            subprocess.Popen(
+                [
+                    "sh",
+                    "-c",
+                    'date +"%F %T lock client started" ; '
+                    + command
+                    + '; echo "$(date +"%F %T") lock client exited, status $?"',
+                ],
+                env={
+                    **os.environ,
+                    "XDG_SESSION_ID": sid,
+                    "XDG_RUNTIME_DIR": runtime_dir(),
+                    "COEL_LOCK_FOR": sid,
+                },
+                stdin=subprocess.DEVNULL,
+                stdout=logfile,
+                stderr=logfile,
+                start_new_session=True,
+            )
         deadline = time.time() + 4
         while time.time() < deadline and not os.path.exists(ready):
             time.sleep(0.05)

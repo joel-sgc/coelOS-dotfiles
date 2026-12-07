@@ -52,6 +52,12 @@ in
   systemd.user.services.hypridle =
     let
       dpms = state: "hyprctl dispatch 'hl.dsp.dpms({ action = \"${state}\" })'";
+      # The lock screen (lock/Lock.qml) stays alive after unlocking until this
+      # marker says the compositor has seen the unlock. A script, so that
+      # hyprlang never gets to expand the variables.
+      unlocked = pkgs.writeShellScript "coel-unlocked" ''
+        : > "$XDG_RUNTIME_DIR/coel-unlocked-$HYPRLAND_INSTANCE_SIGNATURE"
+      '';
       # hypridle 0.1.7 searches the default config locations *before* honouring
       # -c and aborts when there's none there ("Could not find config in HOME,
       # XDG_CONFIG_HOME, XDG_CONFIG_DIRS or /etc/hypr"); with the config only in
@@ -68,7 +74,8 @@ in
           --lock-cmd ${lib.escapeShellArg lockCmd} \
           --suspend-cmd ${lib.escapeShellArg suspendCmd} \
           --dpms-on-cmd ${lib.escapeShellArg (dpms "on")} \
-          --dpms-off-cmd ${lib.escapeShellArg (dpms "off")}
+          --dpms-off-cmd ${lib.escapeShellArg (dpms "off")} \
+          --on-unlock-cmd ${lib.escapeShellArg "${unlocked}"}
         exec ${pkgs.hypridle}/bin/hypridle -c "$conf"
       '';
     in

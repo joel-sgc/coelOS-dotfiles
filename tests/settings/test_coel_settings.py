@@ -122,7 +122,8 @@ class IdleTests(unittest.TestCase):
         self.assertEqual(len(w), 2)
 
     def test_render(self):
-        out = cs.render_hypridle({"lock": 120, "screen_off": None, "suspend": 1200}, "LOCK", "SUSP", "ON", "OFF")
+        out = cs.render_hypridle({"lock": 120, "screen_off": None, "suspend": 1200}, "LOCK", "SUSP", "ON", "OFF", "UNLOCKED")
+        self.assertIn("on_unlock_cmd = UNLOCKED", out)
         self.assertIn("lock_cmd = LOCK", out)
         self.assertIn("before_sleep_cmd = LOCK", out)
         self.assertIn("after_sleep_cmd = ON", out)

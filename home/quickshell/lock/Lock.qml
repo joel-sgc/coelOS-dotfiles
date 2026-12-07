@@ -184,7 +184,7 @@ Scope {
     return !!error;
   }
   function handlePasswordResult(success, error) {
-    if (success) { succeedAuth(); return; }
+    if (success) { console.warn("lock: password accepted, unlocking"); succeedAuth(); return; }
     authState = "idle";
     triggerShake();
     if (isBackendError(error)) {
@@ -209,8 +209,7 @@ Scope {
       // The real ext-session-lock-v1 surface disappears the instant this
       // fires -- no time for the "welcome back" message above to actually
       // be seen, same as swaylock/hyprlock's own behavior on success.
-      // Give the unlock a moment to actually land before the process
-      // exits, rather than racing it.
+      // The process must outlive the request (see unlockSeenWatch below).
       //
       // Plain property assignment, not sessionLock.unlock() -- AGENTS.md's
       // own already-learned lesson (a .qmltypes Method entry isn't a
@@ -220,7 +219,7 @@ Scope {
       // fail: `locked` is a real Property with a real setter, so this is
       // guaranteed to work the way a Method call isn't.
       sessionLock.locked = false;
-      quitTimer.start();
+      quitFallback.start();
       return;
     }
     successResetTimer.restart();
@@ -238,7 +237,7 @@ Scope {
       lockRoot.handlePasswordResult(success, error);
     }
     function onFingerprintResult(success, error) {
-      if (success) { lockRoot.succeedAuth(); return; }
+      if (success) { console.warn("lock: fingerprint matched, unlocking"); lockRoot.succeedAuth(); return; }
       // Deliberately quiet on an ordinary failed/no-match verify -- this
       // retries on its own forever in the background, so surfacing a
       // message on every routine attempt would be noisy for something the
@@ -302,7 +301,6 @@ Scope {
   Timer { id: submitCheckTimer; interval: 550; onTriggered: lockRoot.onSubmitCheckFinished() }
   Timer { id: successResetTimer; interval: 1800; onTriggered: lockRoot.freshAuth() }
   Timer { id: powerArmTimer; interval: 3000; onTriggered: lockRoot.armedPower = "" }
-  Timer { id: quitTimer; interval: 80; onTriggered: Qt.quit() }
 
   // ----- real session lock (real === true only) -----
   // ----- the session hub (modules/session-hub.nix, scripts/coel-hub.py) -----
@@ -321,21 +319,43 @@ Scope {
   //    the login screen is not running).
   readonly property string hubSession: Quickshell.env("XDG_SESSION_ID") || ""
 
+  // ----- leaving after an unlock -----
+  // Quickshell sends the unlock but never round-trips, so quitting right away
+  // can lose it, and Hyprland then shows its "lock screen crashed" screen
+  // (seen after long suspends). hypridle's on_unlock_cmd (home/hypridle.nix)
+  // writes `unlockSeen` once the compositor reports the unlock; quit then.
+  // The marker is removed when each lock is confirmed, so it is never stale.
+  readonly property string unlockSeen: Quickshell.env("XDG_RUNTIME_DIR") + "/coel-unlocked-" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
+
+  Process {
+    id: unlockSeenWatch
+    running: lockRoot.real && lockRoot.authState === "ok" && !sessionLock.locked
+    command: ["sh", "-c", 'while [ ! -e "$0" ]; do sleep 0.05; done', lockRoot.unlockSeen]
+    onExited: (code) => { if (code === 0) { console.warn("lock: compositor confirmed the unlock, quitting"); Qt.quit(); } }
+  }
+  // Only if that signal never comes (hypridle not running).
+  Timer {
+    id: quitFallback
+    interval: 10000
+    onTriggered: { console.warn("lock: no unlock confirmation after 10 s, quitting anyway"); Qt.quit(); }
+  }
+
   Process {
     id: hubGrantWatch
     running: lockRoot.real && lockRoot.hubSession !== "" && sessionLock.secure
     command: ["sh", "-c",
       'f="${COEL_HUB_DIR:-/run/coel-hub}/unlock/$XDG_SESSION_ID"; m="$XDG_RUNTIME_DIR/coel-lock-ready-$XDG_SESSION_ID"; ' +
       'while :; do [ -n "$(find "$f" -newer "$m" 2>/dev/null)" ] && exit 0; sleep 0.3; done']
-    onExited: (code) => { if (code === 0) lockRoot.succeedAuth(); }
+    onExited: (code) => { console.warn("lock: hub grant watcher exited, code " + code); if (code === 0) lockRoot.succeedAuth(); }
   }
 
   WlSessionLock {
     id: sessionLock
     locked: lockRoot.real
     onSecureChanged: {
+      console.warn("lock: secure=" + secure);
       if (secure && lockRoot.real && lockRoot.hubSession !== "")
-        Quickshell.execDetached(["sh", "-c", ': > "$XDG_RUNTIME_DIR/coel-lock-ready-$XDG_SESSION_ID"']);
+        Quickshell.execDetached(["sh", "-c", 'rm -f "$0" "$XDG_RUNTIME_DIR/coel-lock-released-$XDG_SESSION_ID"; : > "$XDG_RUNTIME_DIR/coel-lock-ready-$XDG_SESSION_ID"', lockRoot.unlockSeen]);
     }
     // Tell the main shell (same config dir) when we lock and unlock: the first
     // unlock of the day, or one after 4+ hours locked, gets the greeting
@@ -348,7 +368,12 @@ Scope {
       Quickshell.execDetached(["quickshell", "ipc", "-p", Quickshell.shellDir, "call", "greeting", "locked"]);
     }
     onLockedChanged: {
+      console.warn("lock: locked=" + locked);
       if (!locked && lockRoot.real) {
+        // Tells coel-hub this process no longer holds a lock, though it is
+        // still running: the next `coel-hub lock` must start a new one.
+        if (lockRoot.hubSession !== "")
+          Quickshell.execDetached(["sh", "-c", ': > "$XDG_RUNTIME_DIR/coel-lock-released-$XDG_SESSION_ID"']);
         Quickshell.execDetached(["quickshell", "ipc", "-p", Quickshell.shellDir, "call", "sounds", "play", "unlock"]);
         Quickshell.execDetached(["quickshell", "ipc", "-p", Quickshell.shellDir, "call", "greeting", "unlocked"]);
       }
