@@ -77,6 +77,11 @@ SUITES = [
     Suite("gcast-integration", "Google Cast: engine end to end vs mock device (needs gstreamer + x264/hlssink2/fdkaac)", "gcast",
           "python", "gcast/integration.py", ("integration", "slow"), cmds=("gst-launch-1.0", "openssl")),
 
+    Suite("airplay-discover", "AirPlay: mDNS discovery parsing + paired-credentials check", "airplay", "python",
+          "airplay/test_discover.py"),
+    Suite("airplay-engine", "AirPlay: doubletake log-line status state machine", "airplay", "python",
+          "airplay/test_engine.py", ("integration",)),
+
     Suite("miracast-wfd", "Miracast: Wi-Fi Display protocol logic", "miracast", "python", "miracast/test_wfd.py"),
     Suite("miracast-profiles", "Miracast: per-sink profiles", "miracast", "python", "miracast/test_profiles.py"),
     Suite("miracast-linkd", "Miracast: link daemon helpers", "miracast", "python", "miracast/test_miracast_linkd.py"),

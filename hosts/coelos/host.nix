@@ -21,6 +21,7 @@
     guest = true;
     miracast = true;
     gcast = true;
+    airplay = true;
     airdrop = true;
     localsend = true;
     quickshare = true;

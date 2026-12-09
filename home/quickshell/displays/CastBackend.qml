@@ -33,7 +33,7 @@ Item {
     { id: "bd", name: "Bedroom", model: "Chromecast with Google TV", proto: "google cast", icon: "screencast", color: Pal.green, signal: 3, max: 2160, pin: false, unsupported: false },
     { id: "mr", name: "Meeting room", model: "Microsoft Wireless Display", proto: "miracast", icon: "projector-screen", color: Pal.yellow, signal: 2, max: 1080, pin: true, unsupported: false },
     { id: "ft", name: "Office Fire TV", model: "Fire TV Stick 4K", proto: "miracast", icon: "television", color: Pal.purple, signal: 3, max: 2160, pin: false, unsupported: false },
-    { id: "ap", name: "Apple TV", model: "tvOS", proto: "airplay", icon: "apple-logo", color: Pal.dim, signal: 2, max: 2160, pin: false, unsupported: true }
+    { id: "ap", name: "Apple TV", model: "tvOS", proto: "airplay", icon: "apple-logo", color: Pal.dim, signal: 2, max: 1080, pin: true, unsupported: false }
   ]
   function dev(id) { return devices.find(d => d.id === id) || null; }
 
@@ -57,6 +57,7 @@ Item {
   readonly property string spinner: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[spin % 10]
   readonly property var selDev: dev(found[sel])
   readonly property var liveDev: live ? dev(live.id) : null
+  readonly property int pinDigits: selDev && selDev.proto === "airplay" ? 4 : 8
   readonly property int shownRes: selDev ? Math.min(res, selDev.max) : res
 
   function resLabel(r) { return r === 2160 ? "4k" : r + "p"; }
@@ -161,18 +162,15 @@ Item {
   }
   Process {
     id: aScanProc
-    command: ["coel-cast-scan"]
+    command: ["coel-airplay", "scan", "4", "--json"]
     stdout: StdioCollector {
       onStreamFinished: {
-        const out = [], seen = {};
-        for (const line of text.split("\n")) {
-          const m = line.match(/^_airplay\._tcp\s\s(.*)\s\s(\S+)$/);
-          if (!m || seen[m[1]]) continue;
-          seen[m[1]] = true;
-          out.push({ id: "a:" + m[2], name: m[1], model: "AirPlay receiver", proto: "airplay", icon: "apple-logo",
-            color: Pal.dim, signal: 3, max: 2160, pin: false, unsupported: true, busy: false, addr: m[2], port: 0 });
-        }
-        cast.aDevs = out;
+        try {
+          cast.aDevs = JSON.parse(text).map((d, i) => ({
+            id: "a:" + d.address, name: d.name, model: d.model || "AirPlay receiver", proto: "airplay",
+            icon: "apple-logo", color: cast.palette[(i + 2) % cast.palette.length], signal: 3, max: 1080,
+            pin: !d.paired, unsupported: false, busy: false, addr: d.address, port: d.port, deviceid: d.deviceid }));
+        } catch (e) { if (!cast.scanNote) cast.scanNote = "airplay scan failed"; }
         cast.assemble();
         cast.scanPartDone();
       }
@@ -180,19 +178,25 @@ Item {
   }
 
   // ----- connecting -----
+  property bool pinSubmitted: false
   function connectSelected() {
     const d = selDev;
     if (!d || d.unsupported || phase !== "list") return;
     if (live && live.id === d.id) { phase = "live"; return; }
-    if (d.pin) { pin = ""; pinErr = ""; phase = "pin"; return; }
+    pinSubmitted = false;
+    // AirPlay only shows its PIN once a connection attempt is actually under way (unlike Miracast's
+    // WPS PIN, which is already on screen before we try); castExited() moves to "pin" once doubletake
+    // reports it, carrying the PIN's (shorter) digit count via pinDigits.
+    if (d.pin && d.proto !== "airplay") { pin = ""; pinErr = ""; phase = "pin"; return; }
     run(d, false);
   }
   function pair() {
-    const digits = pin.replace(/\D/g, "");
-    if (digits.length !== 8) {
-      pinErr = digits.length ? (8 - digits.length) + " more digit" + (8 - digits.length === 1 ? "" : "s") : "enter the pin shown on the screen";
+    const digits = pin.replace(/\D/g, ""), need = pinDigits;
+    if (digits.length !== need) {
+      pinErr = digits.length ? (need - digits.length) + " more digit" + (need - digits.length === 1 ? "" : "s") : "enter the pin shown on the screen";
       return;
     }
+    pinSubmitted = true;
     run(selDev, true);
   }
   property var pendingDev: null
@@ -217,6 +221,10 @@ Item {
     const r = Math.min(res, d.max);
     if (d.proto === "miracast")
       castProc.command = ["coel-miracast", "cast", d.addr, "--source", "portal"].concat(audio ? [] : ["--audio-source", "silence"]);
+    else if (d.proto === "airplay")
+      castProc.command = ["coel-airplay", "cast", d.addr, "--source", "portal"]
+        .concat(audio ? [] : ["--no-audio"]).concat(fps === 60 ? ["--fps", "60"] : [])
+        .concat(pinSubmitted ? ["--pin", pin.replace(/\D/g, "")] : []);
     else
       castProc.command = ["coel-gcast", "cast", d.addr + ":" + d.port, "--source", "portal", "--resolution", r >= 1080 ? "1080p" : "720p", "--fps", String(fps)].concat(audio ? [] : ["--no-audio"]);
     castProc.running = true;
@@ -251,6 +259,13 @@ Item {
       phase = "live";
       liveMisses = 0;
       toast("cast", "casting to " + d.name, (source === "extend" ? "extended display" : "mirroring laptop") + " · " + resLabel(live.res) + " @" + live.fps);
+    } else if (d.proto === "airplay" && code === 3) {
+      // coel-airplay's need-pin sentinel: the receiver just displayed a (fresh) PIN.
+      pin = ""; pinErr = ""; phase = "pin";
+    } else if (d.proto === "airplay" && pinSubmitted) {
+      // a wrong/stale PIN -- back to the pin box instead of giving up on the device entirely.
+      pinErr = lastErr || "that pin didn't work, try again";
+      pin = ""; phase = "pin";
     } else {
       errorText = lastErr || ("cast failed (exit " + code + ")");
       phase = "list";
@@ -260,7 +275,7 @@ Item {
     }
   }
   function stopCommand(d) {
-    const base = d.proto === "miracast" ? "coel-miracast stop" : "coel-gcast stop";
+    const base = d.proto === "miracast" ? "coel-miracast stop" : d.proto === "airplay" ? "coel-airplay stop" : "coel-gcast stop";
     return ["sh", "-c", base + (source === "extend" || (live && live.source === "extend") ? "; hyprctl output remove CAST-1" : "")];
   }
 
@@ -289,7 +304,11 @@ Item {
 
   // ----- live session: watch the engine, re-attach on open -----
   property int liveMisses: 0
-  function statusFile() { return runtimeDir + "/" + (liveDev && liveDev.proto === "google cast" ? "gcast-source.json" : "miracast-source.json"); }
+  function statusFile() {
+    const p = liveDev ? liveDev.proto : "";
+    const name = p === "google cast" ? "gcast-source.json" : p === "airplay" ? "airplay-source.json" : "miracast-source.json";
+    return runtimeDir + "/" + name;
+  }
   Process {
     id: liveProc
     command: ["cat", cast.statusFile()]
@@ -317,12 +336,12 @@ Item {
   // On open: an engine already running means a cast is in progress.
   Process {
     id: probeProc
-    command: ["sh", "-c", "cd \"$XDG_RUNTIME_DIR\" 2>/dev/null || exit 0; cat miracast-source.json 2>/dev/null; echo '@@'; cat gcast-source.json 2>/dev/null; echo '@@'; coel-miracast json 2>/dev/null"]
+    command: ["sh", "-c", "cd \"$XDG_RUNTIME_DIR\" 2>/dev/null || exit 0; cat miracast-source.json 2>/dev/null; echo '@@'; cat gcast-source.json 2>/dev/null; echo '@@'; cat airplay-source.json 2>/dev/null; echo '@@'; coel-miracast json 2>/dev/null"]
     stdout: StdioCollector {
       onStreamFinished: {
         const parts = text.split("@@");
         const j = i => { try { return JSON.parse(parts[i]); } catch (e) { return null; } };
-        const m = j(0), g = j(1), link = j(2);
+        const m = j(0), g = j(1), a = j(2), link = j(3);
         let d = null, mode = null;
         if (m && m.state === "streaming") {
           const name = link && link.link && link.link.name ? link.link.name : "Miracast display";
@@ -333,6 +352,10 @@ Item {
           d = { id: "g:active", name: g.device || "Cast device", model: "Cast device", proto: "google cast", icon: "screencast", color: Pal.green,
                 signal: 3, max: 1080, pin: false, unsupported: false, busy: false, addr: "", port: 8009 };
           mode = {};
+        } else if (a && a.state === "streaming") {
+          d = { id: "a:active", name: a.device || "AirPlay receiver", model: "AirPlay receiver", proto: "airplay", icon: "apple-logo", color: Pal.dim,
+                signal: 3, max: 1080, pin: false, unsupported: false, busy: false, addr: a.device || "", port: 0 };
+          mode = a.mode || {};
         }
         if (!d || cast.live) return;
         cast.devices = [d].concat(cast.devices.filter(x => x.id !== d.id));
@@ -416,7 +439,7 @@ Item {
     : phase === "connecting" ? [["esc", "cancel"]]
     : [["x", "stop"], ["c", "change device"], ["esc", "close"]]
 
-  readonly property bool pinFull: pin.replace(/\D/g, "").length === 8
+  readonly property bool pinFull: pin.replace(/\D/g, "").length === pinDigits
   readonly property bool canConnect: !!selDev && !selDev.unsupported
   readonly property bool sameAsLive: canConnect && live !== null && live.id === selDev.id
   readonly property string secondaryLabel: phase === "live" ? "close" : phase === "pin" ? "back" : "cancel"

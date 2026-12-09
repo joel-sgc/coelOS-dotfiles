@@ -36,6 +36,7 @@ let
       guest = false; # passwordless guest account on the login screen
       miracast = false;
       gcast = false;
+      airplay = false;
       airdrop = false;
       localsend = false;
       quickshare = false;

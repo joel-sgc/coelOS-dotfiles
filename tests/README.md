@@ -28,6 +28,7 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 | `bluetooth_agent/` | the BlueZ pairing agent (`home/bluetooth-agent`) against a fake bluetoothd on a private bus | dbus-daemon, dbus-fast |
 | `files/` | the file manager's helper (`modules/files`) on throwaway folders and files, the file chooser portal backend on a private D-Bus with a fake picker window (`files-portal`), and servers/phones through gvfs against a throwaway local sshd (`files-remote`, skipped without gvfs/sshd; not a flake check). The picker window itself (`PickBar.qml`, `FilesWindow.qml`) can't run in the sandbox: it was driven under Xvfb + xdotool by hand | PyGObject; poppler, ffmpeg, ffmpegthumbnailer, libarchive for previews; dbus-daemon |
 | `gcast/` | Google Cast protocol client, discovery, HLS server (+ `mock_cast.py`, the end-to-end `integration.py`) | openssl; gstreamer for the integration |
+| `airplay/` | AirPlay (`modules/airplay`): mDNS discovery/paired-credentials parsing, the doubletake-log-line status state machine against canned output | — |
 | `miracast/` | Wi-Fi Display logic, profiles, link-daemon helpers; shell end-to-end runs against mock wpa_supplicant / sink / portal | dbus-daemon, dbus-fast for the daemon and portal runs |
 | `netwatch/` | `scripts/coel-netwatch.sh` (restart the panel when NetworkManager restarts) | bash |
 | `share/` | `coel-shared` (`modules/share`) against a fake backend, clipboard and file chooser | python |

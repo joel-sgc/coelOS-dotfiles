@@ -209,12 +209,15 @@ ColumnLayout {
           model: {
             const d = be.selDev;
             if (!d) return [];
-            if (d.unsupported) return ["airplay sending is not available on linux"];
             const rl = be.resLabel(be.shownRes);
             return [
               be.source === "extend" ? "hyprctl output create headless CAST-1" : "capture " + tab.mainName + " · xdg-desktop-portal · pipewire",
-              d.proto === "miracast" ? "wi-fi direct p2p · wpa_supplicant" : "mdns _googlecast._tcp · same network as the tv",
-              d.proto === "miracast" ? "h.264 " + rl + " @" + be.fps + " → rtsp sink" : "vp8 " + rl + " @" + be.fps + " → cast receiver",
+              d.proto === "miracast" ? "wi-fi direct p2p · wpa_supplicant"
+                : d.proto === "airplay" ? "mdns _airplay._tcp · same network as the tv"
+                : "mdns _googlecast._tcp · same network as the tv",
+              d.proto === "miracast" ? "h.264 " + rl + " @" + be.fps + " → rtsp sink"
+                : d.proto === "airplay" ? "h.264 " + rl + " @" + be.fps + " → airplay receiver"
+                : "vp8 " + rl + " @" + be.fps + " → cast receiver",
               be.audio ? "audio · pipewire monitor → stream" : "audio · stays on the laptop"
             ];
           }
@@ -238,7 +241,7 @@ ColumnLayout {
     padTop: 16; padSide: 12; padBottom: 12
     legend: "pair"
     legendColor: Pal.blue
-    rightLegend: "miracast · wps pin"
+    rightLegend: be.selDev && be.selDev.proto === "airplay" ? "airplay · pin" : "miracast · wps pin"
     borderColor: be.pinErr ? Pal.red : Pal.faint
 
     Mono {
@@ -246,7 +249,7 @@ ColumnLayout {
       Layout.bottomMargin: 10
       wrapMode: Text.Wrap
       textFormat: Text.StyledText
-      text: "enter the 8-digit pin shown on <font color=\"" + Pal.fg + "\">" + (be.selDev ? be.selDev.name : "") + "</font>"
+      text: "enter the " + be.pinDigits + "-digit pin shown on <font color=\"" + Pal.fg + "\">" + (be.selDev ? be.selDev.name : "") + "</font>"
       color: Pal.dim
     }
     RowLayout {
@@ -266,11 +269,11 @@ ColumnLayout {
           font.pixelSize: 18
           font.letterSpacing: 4
           inputMethodHints: Qt.ImhDigitsOnly
-          maximumLength: 9
+          maximumLength: be.pinDigits > 4 ? be.pinDigits + 1 : be.pinDigits
           text: be.pin
           onTextEdited: {
-            const v = text.replace(/\D/g, "").slice(0, 8);
-            be.pin = v.length > 4 ? v.slice(0, 4) + " " + v.slice(4) : v;
+            const v = text.replace(/\D/g, "").slice(0, be.pinDigits);
+            be.pin = be.pinDigits > 4 && v.length > 4 ? v.slice(0, 4) + " " + v.slice(4) : v;
             be.pinErr = "";
             text = be.pin;
           }
@@ -278,7 +281,12 @@ ColumnLayout {
             if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { be.pair(); e.accepted = true; }
             else if (e.key === Qt.Key_Escape) { be.phase = "list"; e.accepted = true; }
           }
-          Mono { visible: pinInput.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: "•••• ••••"; font.pixelSize: 18; font.letterSpacing: 4; color: Pal.muted }
+          Mono {
+            visible: pinInput.text.length === 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: be.pinDigits > 4 ? "••••" + " " + "•".repeat(be.pinDigits - 4) : "•".repeat(be.pinDigits)
+            font.pixelSize: 18; font.letterSpacing: 4; color: Pal.muted
+          }
         }
       }
     }

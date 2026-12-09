@@ -20,6 +20,7 @@
     ./modules/tty.nix
     ./modules/miracast
     ./modules/gcast
+    ./modules/airplay
     ./modules/airdrop
     ./modules/quickshare
     ./modules/localsend
@@ -144,6 +145,9 @@
 
   # Google Cast sender (modules/gcast, see its README.md): coel-gcast scan / cast / stop.
   services.gcast.enable = host.features.gcast;
+
+  # AirPlay sender (modules/airplay, see its README.md): coel-airplay scan / cast / stop.
+  services.airplay.enable = host.features.airplay;
 
   # AirDrop via Owly (modules/airdrop, see its README.md).
   services.airdrop.enable = host.features.airdrop;

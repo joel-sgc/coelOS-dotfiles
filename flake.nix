@@ -203,6 +203,8 @@
           gcast-castv2 = suite "gcast-castv2" [ checkPkgs.openssl ];
           gcast-discover = suite "gcast-discover" [ ];
           gcast-hls = suite "gcast-hls" [ ];
+          airplay-discover = suite "airplay-discover" [ ];
+          airplay-engine = suite "airplay-engine" [ ];
           miracast-wfd = suite "miracast-wfd" [ ];
           miracast-profiles = suite "miracast-profiles" [ ];
           miracast-linkd = suite "miracast-linkd" [ ];
