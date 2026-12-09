@@ -51,12 +51,18 @@ Item {
   property var steps: []
   property string target: ""
   property var live: null                // { id, start, source, res, fps, audio }
+  // A snapshot of the live device's own entry, kept so dev(live.id) (and so stop()) still resolves
+  // even if a later scan's results don't happen to include it (observed: reattaching after a shell
+  // restart, then any rescan, drops the "a:active"/"g:active"/"m:active" placeholder from `devices`
+  // since assemble() only rebuilds from the scan lists -- stop() then threw on a null device and
+  // silently never ran the stop command at all).
+  property var liveDeviceInfo: null
   property real now: Date.now()
   property int spin: 0
 
   readonly property string spinner: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[spin % 10]
   readonly property var selDev: dev(found[sel])
-  readonly property var liveDev: live ? dev(live.id) : null
+  readonly property var liveDev: live ? (dev(live.id) || liveDeviceInfo) : null
   readonly property int pinDigits: selDev && selDev.proto === "airplay" ? 4 : 8
   readonly property int shownRes: selDev ? Math.min(res, selDev.max) : res
 
@@ -94,6 +100,7 @@ Item {
   property int mTicks: 0
   function assemble() {
     devices = mDevs.concat(gDevs, aDevs);
+    if (live && liveDeviceInfo && !devices.some(d => d.id === live.id)) devices = devices.concat([liveDeviceInfo]);
     if (sel >= devices.length) sel = Math.max(0, devices.length - 1);
   }
   function rssiBars(r) { return r === null || r === undefined ? 3 : r > -50 ? 4 : r > -60 ? 3 : r > -70 ? 2 : 1; }
@@ -255,6 +262,7 @@ Item {
       const last = steps[steps.length - 1] || "";
       const m = last.match(/(\d+)x(\d+)@(\d+)/);
       live = { id: d.id, start: Date.now(), source: source, res: m ? Number(m[2]) : Math.min(res, d.max), fps: m ? Number(m[3]) : fps, audio: audio };
+      liveDeviceInfo = d;
       now = Date.now();
       phase = "live";
       liveMisses = 0;
@@ -292,12 +300,13 @@ Item {
   }
   function stop() {
     if (!live) return;
-    const d = dev(live.id), began = live.start;
-    if (dummy) { live = null; phase = "list"; toast("stop", "casting stopped", d.name + " · " + fmtTime(Date.now() - began)); return; }
+    const d = dev(live.id) || liveDeviceInfo, began = live.start;
+    if (!d) { live = null; liveDeviceInfo = null; phase = "list"; return; }      // shouldn't happen, but never hang on a null device
+    if (dummy) { live = null; liveDeviceInfo = null; phase = "list"; toast("stop", "casting stopped", d.name + " · " + fmtTime(Date.now() - began)); return; }
     stopToast = d.name + " · " + fmtTime(Date.now() - began);
     stopProc.command = stopCommand(d);
     stopProc.running = true;
-    live = null; phase = "list";
+    live = null; liveDeviceInfo = null; phase = "list";
     toast("stop", "casting stopped", stopToast);
   }
   Process { id: stopProc }
@@ -328,9 +337,10 @@ Item {
   }
   function liveEnded(st) {
     if (!live) return;
-    const d = dev(live.id);
+    const d = dev(live.id) || liveDeviceInfo;
     toast("stop", "casting ended", (d ? d.name : "device") + (st && (st.error || st.reason) ? " · " + (st.error || st.reason) : ""));
     live = null;
+    liveDeviceInfo = null;
     if (phase === "live") phase = "list";
   }
   // On open: an engine already running means a cast is in progress.
@@ -360,6 +370,7 @@ Item {
         if (!d || cast.live) return;
         cast.devices = [d].concat(cast.devices.filter(x => x.id !== d.id));
         cast.live = { id: d.id, start: Date.now(), source: "mirror", res: mode.height || 1080, fps: mode.fps || 30, audio: true };
+        cast.liveDeviceInfo = d;
         cast.phase = "live";
       }
     }

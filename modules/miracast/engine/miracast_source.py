@@ -633,6 +633,12 @@ async def serve(args):
         status.set(state="ended", reason="no TV connected within %ds" % args.idle_timeout)
     elif connected in done:
         await asyncio.wait({asyncio.ensure_future(finished.wait()), stopper}, return_when=asyncio.FIRST_COMPLETED)
+    # Covers both: stopper won before any TV connected, and stopper won the race above after one
+    # did -- the Session's own "ended" write only happens when it finishes on its own, so an
+    # external stop/SIGTERM otherwise leaves the status file frozen at its last state ("streaming"
+    # or "listening") forever, and the Cast tab's reattach-on-open keeps finding a phantom session.
+    if status.data.get("state") not in ("ended", "error"):
+        status.set(state="ended", reason="stopped")
     server.close()
     if capture:
         await capture.close()

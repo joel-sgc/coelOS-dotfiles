@@ -378,7 +378,7 @@ ColumnLayout {
           return [["share", L.source === "extend" ? "extended display CAST-1" : "mirroring " + tab.mainName],
                   ["quality", be.resLabel(L.res) + " @" + L.fps],
                   ["stream", mbps + " Mbps · " + lat + " ms"],
-                  ["audio", L.audio ? "on the tv" : "on the laptop"]].flat();
+                  ["audio", L.audio ? "on the tv" : "on the laptop"]].reduce((a, b) => a.concat(b), []);
         }
         delegate: Mono {
           required property string modelData
