@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "files", "Files.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES, bandHits, filterLabel };")();
+const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES, bandHits, filterLabel, isPhone, hasTrash, phoneName, onlyStorage };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -570,6 +570,36 @@ test("a filter's name is readable on its button", () => {
   eq(F.filterLabel("[draft] notes"), "[draft] notes");
   const long = F.filterLabel("*.jpe; *.jpg; *.jpeg; *.gif; *.png; *.bmp; *.ico; *.svg; *.webp; *.tif; *.tiff; *.avif; *.jxl");
   eq([long.length <= 40, long.endsWith("…")], [true, true]);
+});
+
+test("a phone: its address, its names and its path bar", () => {
+  const root = "mtp://Nothing_TUNA-QRD_SN%3AEE1A7454_000483574000317/", store = root + "Internal%20shared%20storage";
+  eq([F.isPhone(root), F.isPhone("afc://x/"), F.isPhone("sftp://h/"), F.isPhone("file:///mtp")], [true, true, false, false]);
+  eq([F.phoneName(root), F.phoneName(store), F.phoneName("sftp://h/")], ["Nothing phone", "", ""]);
+  eq([F.label(root, "/home/me"), F.label(store + "/DCIM", "/home/me"), F.label(store, "/home/me")], ["Nothing phone", "DCIM", "Internal shared storage"]);
+  eq(F.crumbs(store, "/home/me", false).map(c => [c.label, c.icon]), [["Nothing phone", "device-mobile"], ["Internal shared storage", ""]]);
+  eq(F.label("file:///home/me/100%25", "/home/me"), "100%");
+});
+
+test("without a Trash, deleting says it is for good", () => {
+  eq(["file:///home/me", "file:///run/user/1000/gvfs/mtp:host=P/x", "file:///run/user/1000/server", "mtp://P/x", "sftp://h/"].map(F.hasTrash),
+     [true, false, true, false, false]);
+  const labels = (kind, s) => F.menuItems(kind, s).filter(i => i.act === "trash").map(i => i.label);
+  for (const kind of ["file", "folder"]) {
+    eq(labels(kind, {}), ["Move to Trash"]);
+    eq(labels(kind, { noTrash: true }), ["Delete permanently…"]);
+  }
+  eq(labels("multi", { count: 3, noTrash: true }), ["Delete 3 permanently…"]);
+});
+
+test("a phone with one storage is opened straight into it", () => {
+  const root = "mtp://Nothing_TUNA_1/", inner = { uri: root + "Internal%20shared%20storage", dir: true };
+  eq(F.onlyStorage(root, [inner]), inner.uri);
+  eq(F.onlyStorage(root, [inner, { uri: root + "SD%20card", dir: true }]), "");   // choose
+  eq(F.onlyStorage(root, []), "");                                                // locked, or not allowed yet
+  eq(F.onlyStorage(root, [{ uri: root + "x", dir: false }]), "");
+  eq(F.onlyStorage(inner.uri, [{ uri: inner.uri + "/DCIM", dir: true }]), "");    // only at the top
+  eq(F.onlyStorage("sftp://host/", [{ uri: "sftp://host/home", dir: true }]), "");
 });
 
 module.exports = { passed, failed, results };

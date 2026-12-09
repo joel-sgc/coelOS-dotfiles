@@ -55,6 +55,7 @@ Jobs (kinds and their fields; items are URIs):
   chmod         items [{"uri", "mode" | "set", "clear"}], recursive   -> results [{"uri", "before", "after"}]
   untrash       items (things in the Trash), or "all": true   -> results [{"to"}]   back where they came from
   purge         items (things in the Trash)        delete for good, nothing else can be
+  delete        items on a phone or server         delete for good (they have no Trash); local disks are refused
   empty-trash   (no items)                         delete everything in the Trash
   create        dest (a folder), name, what "file" | "folder"   -> results [{"to"}]
   {"req": null, "event": "job", "id", "done", "total", "count", "of", "name"}      now and then
@@ -377,7 +378,7 @@ class Server:
         self.emit(req=None, event="places", places=found)
 
     JOBS = {"copy", "move", "drop", "link", "extract", "write-text", "fetch", "trash", "restore", "put", "rename", "rename-many", "create", "chmod",
-            "untrash", "purge", "empty-trash"}
+            "untrash", "purge", "empty-trash", "delete"}
 
     def start_job(self, m):
         kind, ident = m["kind"], m["id"]
@@ -393,7 +394,7 @@ class Server:
                 and not isinstance(m["items"], list):
             raise ValueError("items must be a list")
         spec = {"id": ident, "kind": kind}
-        if kind in ("copy", "move", "drop", "link", "extract", "trash", "rename", "untrash", "purge"):
+        if kind in ("copy", "move", "drop", "link", "extract", "trash", "rename", "untrash", "purge", "delete"):
             if kind == "untrash" and m.get("all") is True:
                 spec["all"] = True
             else:
@@ -497,7 +498,7 @@ class Server:
                 if op == "unmount":
                     if not path_ok(m["uri"]):
                         raise ValueError("bad uri")
-                    return remote.unmount(m["uri"])
+                    return remote.unmount(m["uri"], m.get("force") is True)
                 if not isinstance(m["id"], int) or isinstance(m["id"], bool):
                     raise ValueError("bad id")
                 if op == "connect-uri":

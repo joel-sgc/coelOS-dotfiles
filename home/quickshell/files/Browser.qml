@@ -202,9 +202,14 @@ Item {
     if (m.event === "error") {
       const parent = F.parent(uri);
       if (m.code === "not-folder" && fileAsked && parent) { fileAsked = false; go(parent, { history: false, select: uri }); }
-      else if (m.code === "not-mounted" && !connecting && F.serverUri(uri).uri === uri) { loading = false; connectUri(uri, { quiet: true }); }   // a server address that isn't connected yet
+      else if (m.code === "not-mounted" && !connecting && (F.isPhone(uri) || F.serverUri(uri).uri === uri)) { loading = false; connectUri(uri, { quiet: true }); }   // a server address that isn't connected yet
       else fail(m.code, m.message);
       return;
+    }
+    if (enterStorage) {
+      enterStorage = false;
+      const storage = F.onlyStorage(uri, m.entries);
+      if (storage) { go(storage, { history: false }); return; }   // back still leaves the phone
     }
     loading = false;
     failure = null;
@@ -249,9 +254,13 @@ Item {
 
   // ----- moving around -----
 
+  // Set when someone opens a phone (not when going up or back to its top, which would bounce in again).
+  property bool enterStorage: false
+
   function go(target, options) {
     const o = options || {};
     if (!target) return;
+    enterStorage = o.enter === true;
     if (o.history !== false && uri && !F.sameFolder(uri, target)) {
       back = back.concat([uri]);
       forward = [];
@@ -555,7 +564,12 @@ Item {
     if (!active || m.id !== active.id) return;
     const job = active, results = m.results, here = F.label(uri, home);
     // What undoing does is not itself something to undo: ctrl Z twice goes two steps back.
-    const note = (label, spec) => { if (!job.meta.undo) remember(label, spec); };
+    // Undoing a copy or a new item is trashing it, which a phone or server can't do: then there is no undo.
+    let undoable = true;
+    const note = (label, spec) => {
+      if (spec.kind === "trash" && !spec.items.every(F.hasTrash)) { undoable = false; return; }
+      if (!job.meta.undo) remember(label, spec);
+    };
     active = null;
     const n = results.length;
     let said = "", icon = "check-circle", ms = 3000;
@@ -588,7 +602,7 @@ Item {
     } else if (m.kind === "untrash" && n) {
       said = "Restored " + F.plural(n, "item");
       icon = "arrow-counter-clockwise";
-    } else if ((m.kind === "purge" || m.kind === "empty-trash") && n) {
+    } else if ((m.kind === "purge" || m.kind === "empty-trash" || m.kind === "delete") && n) {
       said = "Deleted " + F.plural(n, "item") + " for good";
       icon = "trash";
     } else if (m.kind === "chmod" && n) {
@@ -604,12 +618,13 @@ Item {
       icon = "arrow-counter-clockwise";
       said = "Undone: " + job.label;
     }
+    if (!undoable) said = said.replace(" · ctrl Z undoes", "");
     if (m.cancelled) { said = ""; say("warning", "stopped"); }
     if (m.failed.length) {
       const f = m.failed[0];
       say("warning", F.plural(m.failed.length, "item") + " failed: " + (f.name ? f.name + " — " : "") + f.message, 6000);
     } else if (said) say(icon, said, ms);
-    if (n && ["copy", "move", "drop", "link", "extract", "trash", "untrash", "purge", "rename-many"].includes(m.kind)) clearMarks();
+    if (n && ["copy", "move", "drop", "link", "extract", "trash", "untrash", "purge", "delete", "rename-many"].includes(m.kind)) clearMarks();
     if (m.kind === "rename" && n) selected = results[0].to;
     if (m.kind === "create" && !n) pendingRename = "";
     send({ op: "refresh" });
@@ -674,6 +689,13 @@ Item {
   function trashTargets() {
     const t = targets();
     if (!t.length) return;
+    if (!F.hasTrash(uri)) {   // a phone or server: gone for good, so ask
+      const items = t.map(e => e.uri);
+      ask("Delete " + (t.length === 1 ? "“" + t[0].name + "”" : F.plural(t.length, "item")) + " permanently?",
+          "There is no Trash here: this can’t be undone.", "Delete",
+          () => run({ kind: "delete", items: items }, "deleting " + F.plural(items.length, "item")));
+      return;
+    }
     run({ kind: "trash", items: t.map(e => e.uri) }, "moving " + F.plural(t.length, "item") + " to Trash");
   }
 
@@ -750,7 +772,9 @@ Item {
   function connectClose() { stopConnect(); connectDialog = null; }
 
   function connectUri(typed, options) {
-    const r = F.serverUri(typed);
+    // a phone's address comes from the sidebar, not from typing: nothing to check
+    const phone = F.isPhone(typed);
+    const r = phone ? { uri: typed, problem: "" } : F.serverUri(typed);
     const opts = options || {};
     if (r.problem) {
       if (connectDialog) connectDialog = { text: typed, problem: r.problem }; else say("warning", r.problem, 4000);
@@ -792,9 +816,11 @@ Item {
     asking = null;
     if (m.ok) {
       connectDialog = null;
-      servers = [c.uri].concat(servers.filter(s => s !== c.uri)).slice(0, 8);
-      saveState();
-      go(c.uri);
+      if (!F.isPhone(c.uri)) {
+        servers = [c.uri].concat(servers.filter(s => s !== c.uri)).slice(0, 8);
+        saveState();
+      }
+      go(c.uri, { enter: true });
       say("plugs-connected", "connected to " + c.label, 3000);
     } else if (m.message === "cancelled") {
       if (c.quiet) fail("not-mounted", "not connected");
@@ -820,14 +846,29 @@ Item {
     say("hard-drive", "mounting " + device.label + "…", 4000);
   }
 
+  property var ejecting: ({})       // uri -> label, of phones and servers being let go
+
   function eject(device) {
-    if (device.gvfs) send({ op: "unmount", uri: device.uri });
-    else send({ op: "eject", path: device.path });
+    if (device.gvfs) {
+      if (active || queue.length) { say("warning", "wait for the " + (active ? "current job" : "jobs") + " to finish before ejecting", 4000); return; }
+      // leave it first: this window's own watching and previewing would keep it in use
+      const root = device.uri.replace(/\/+$/, "");
+      if (uri.replace(/\/+$/, "") === root || uri.indexOf(root + "/") === 0) go(home);
+      ejecting = Object.assign({}, ejecting, { [device.uri]: device.label });
+      send({ op: "unmount", uri: device.uri });
+    } else send({ op: "eject", path: device.path });
     say("eject", (device.removable ? "ejecting " : "unmounting ") + device.label + "…");
   }
 
   function ejected(m) {
-    const name = F.serverLabel(m.path).split("/").pop() || m.path.replace(/\/+$/, "").split("/").pop();
+    const name = (m.uri && ejecting[m.uri]) || F.phoneName(m.path) || F.serverLabel(m.path).split("/").pop() || m.path.replace(/\/+$/, "").split("/").pop();
+    if (m.busy) {
+      ask("Eject " + name + " anyway?",
+          (m.apps.length ? "It is being used by " + m.apps.join(", ") + "." : "Something may still be reading from it.")
+          + " Anything still being copied would be cut off.", "Eject anyway",
+          () => send({ op: "unmount", uri: m.uri, force: true }));
+      return;
+    }
     if (m.ok && m.uri) { say("check-circle", name + " disconnected", 3000); if (F.sameFolder(uri, m.uri) || uri.indexOf(m.uri.replace(/\/+$/, "") + "/") === 0) go(home); }
     else if (m.ok) say("check-circle", name + " can be unplugged", 4000);
     else say("warning", "can’t eject " + name + (m.message ? " — " + m.message : ""), 6000);

@@ -17,13 +17,15 @@ Requests and events (JSON lines, routed by coel_files.py):
   {"op": "answer", "id": 1, "user", "domain", "password", "anonymous", "save": 0|1|2, "choice": n}   answers an "ask"
   {"op": "answer", "id": 1, "abort": true}
   {"op": "stop-connect", "id": 1}                  give up
-  {"op": "unmount", "uri": root}                   -> {"event": "eject", "path": root, "uri": root, "ok", "message"}
+  {"op": "unmount", "uri": root, "force": false}   -> {"event": "eject", "path": root, "uri": root, "ok", "message",
+                                                       "busy": bool, "apps": [names gvfs gave]}
 
 Nothing in here may wait: it all runs on the helper's one main thread, and a server that has stopped answering
 would freeze every listing. Capacity is asked for with async GIO and shown as "stale" when slow.
 """
 
 import time
+from urllib.parse import unquote
 
 import gi
 
@@ -52,6 +54,10 @@ def kind_of(scheme):
 def label_of(name, uri):
     """gvfs calls a mount "sftp on host"; the sidebar is narrow, so just the host (or "share on host")."""
     scheme = scheme_of(uri)
+    if scheme in PHONE_SCHEMES and ("SN:" in name or name.lower() in ("", scheme)):
+        # a phone that only gives a model code ("TUNA QRD SN:EE1A..."): its maker, from the address
+        maker = unquote(address_of(uri).split("/")[0]).split("_")[0]
+        return maker + " phone" if maker else "phone"
     if name.lower().startswith(scheme + " on "):
         return name[len(scheme) + 4:]
     return name or address_of(uri)
@@ -104,6 +110,7 @@ class Remote:
         self.monitor = None
         self.capacity = Capacity(changed)
         self.operations = {}   # id -> (MountOperation, Cancellable)
+        self.busy = {}         # uri -> the apps gvfs named, while an unmount is being refused
         GLib.timeout_add(300, self.start)   # after the first paint: the monitors start gvfs daemons
 
     def start(self):
@@ -123,6 +130,8 @@ class Remote:
             return []
         out = []
         for mount in self.monitor.get_mounts():
+            if mount.is_shadowed():   # a phone has two: the daemon's own and the one that stands for it
+                continue
             root = mount.get_default_location() or mount.get_root()
             uri = root.get_uri()
             scheme = scheme_of(uri)
@@ -225,7 +234,7 @@ class Remote:
 
     # ---- leaving ----
 
-    def unmount(self, uri):
+    def unmount(self, uri, force=False):
         target = None
         if self.monitor is not None:
             for mount in self.monitor.get_mounts():
@@ -238,13 +247,23 @@ class Remote:
         operation = Gio.MountOperation()
         operation.connect("show-processes", self.on_busy, uri)
         done = lambda mount, result, _: self.unmounted(mount, result, uri)
+        flags = Gio.MountUnmountFlags.FORCE if force else Gio.MountUnmountFlags.NONE   # force: only when asked to
         if target.can_eject():
-            target.eject_with_operation(Gio.MountUnmountFlags.NONE, operation, None, done, None)
+            target.eject_with_operation(flags, operation, None, done, None)
         else:
-            target.unmount_with_operation(Gio.MountUnmountFlags.NONE, operation, None, done, None)
+            target.unmount_with_operation(flags, operation, None, done, None)
 
     def on_busy(self, operation, message, processes, choices, uri):
-        self.busy = message   # the error that follows says it; nothing is killed for the person
+        """gvfs says it is in use, with the processes it knows of (often none: it doesn't name its own
+        folder under /run/user). Nothing is forced or killed here; the window asks the person."""
+        names = []
+        for pid in processes or []:
+            try:
+                with open(f"/proc/{int(pid)}/comm", encoding="utf-8", errors="replace") as handle:
+                    names.append(handle.read().strip())
+            except (OSError, ValueError):
+                pass
+        self.busy[uri] = sorted(set(names))
         operation.reply(Gio.MountOperationResult.ABORTED)
 
     def unmounted(self, mount, result, uri):
@@ -253,9 +272,12 @@ class Remote:
                 mount.eject_with_operation_finish(result)
             else:
                 mount.unmount_with_operation_finish(result)
-            ok, message = True, ""
+            ok, message, error_busy = True, "", False
         except GLib.Error as error:
-            ok, message = False, getattr(self, "busy", "") or error.message
-        self.busy = ""
-        self.emit(req=None, event="eject", path=uri, uri=uri, ok=ok, message=message)
+            ok, message = False, error.message
+            error_busy = error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.BUSY)
+        apps = self.busy.pop(uri, None)
+        busy = not ok and (apps is not None or error_busy)
+        self.emit(req=None, event="eject", path=uri, uri=uri, ok=ok, message="it is in use" if busy else message,
+                  busy=busy, apps=apps or [])
         self.changed()

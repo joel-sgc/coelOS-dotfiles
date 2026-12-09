@@ -54,10 +54,34 @@ function pretty(uri, home) {
   return p === home ? "~" : p.indexOf(home + "/") === 0 ? "~" + p.slice(home.length) : p;
 }
 
+// ----- phones and servers (gvfs) -----
+
+function isPhone(uri) { return /^(mtp|gphoto2|ptp|afc):\/\//i.test(uri); }
+
+// Only a local disk has a Trash; what gvfs provides doesn't, even seen as a file under /run/user/N/gvfs.
+function hasTrash(uri) { return uri.indexOf("file://") === 0 && !/^file:\/\/\/run\/user\/\d+\/gvfs(\/|$)/.test(uri); }
+
+// The top of a phone is an address made of codes ("Nothing_TUNA-QRD_SN%3A..."): name its maker.
+function phoneName(uri) {
+  const m = /^[a-z0-9]+:\/\/([^\/]*)\/?$/i.exec(uri);
+  if (!m || !isPhone(uri)) return "";
+  const maker = decode(m[1]).split("_")[0];
+  return maker ? maker + " phone" : "phone";
+}
+
+// An Android phone whose top level is just its one storage ("Internal shared storage"): that folder,
+// to go straight into. "" with two storages (an SD card), nothing to see yet (locked), or not a phone's top.
+function onlyStorage(uri, entries) {
+  return /^mtp:/i.test(uri) && phoneName(uri) !== "" && entries.length === 1 && entries[0].dir ? entries[0].uri : "";
+}
+
 function label(uri, home) {
   if (sameFolder(uri, uriOf(home))) return "home";
+  if (phoneName(uri)) return phoneName(uri);
   const p = pathOf(uri).replace(/\/+$/, "");
-  return p === "" ? "/" : p.slice(p.lastIndexOf("/") + 1);
+  if (p === "") return "/";
+  const last = p.slice(p.lastIndexOf("/") + 1);
+  return uri.indexOf("file://") === 0 ? last : decode(last);   // (pathOf leaves other addresses as they are)
 }
 
 // Breadcrumbs, starting at ~ inside home and at / outside. `compact` keeps the
@@ -67,7 +91,9 @@ function crumbs(uri, home, compact) {
   for (let u = uri; u !== ""; u = parent(u)) {
     const inHome = sameFolder(u, uriOf(home));
     const p = pathOf(u);
-    chain.unshift({ uri: u, icon: inHome ? "house" : "", label: inHome ? "~" : p === "/" ? "/" : p.replace(/\/+$/, "").split("/").pop() });
+    const last = p === "/" ? "/" : p.replace(/\/+$/, "").split("/").pop();
+    chain.unshift({ uri: u, icon: inHome ? "house" : phoneName(u) ? "device-mobile" : "",
+      label: inHome ? "~" : phoneName(u) || (u.indexOf("file://") === 0 ? last : decode(last)) });
     if (inHome) break;
   }
   if (!compact || chain.length <= 3) return chain;
@@ -331,6 +357,13 @@ function keepSelected(marks, currentUri) {
 const SEP = { sep: true };
 
 function menuItems(kind, s) {
+  const items = menuFor(kind, s);
+  if (!s.noTrash) return items;
+  // on a phone or server there is no Trash to move to
+  return items.map(i => i.act !== "trash" ? i : Object.assign({}, i, { label: i.label.replace(/Move (\d+ )?to Trash/, (all, n) => "Delete " + (n || "") + "permanently…") }));
+}
+
+function menuFor(kind, s) {
   const I = (icon, label, key, act, o) => Object.assign({ icon: icon, label: label, key: key || "", act: act }, o || {});
   const clip = s.clip ? plural(s.clip.n, "item") : "";
   // the sidebar: a place, a drive, the Trash

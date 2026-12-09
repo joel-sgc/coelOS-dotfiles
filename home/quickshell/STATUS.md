@@ -470,7 +470,17 @@ All disk access goes through the GIO helper; changes run as jobs in `modules/fil
   The helper wrapper sets `GIO_EXTRA_MODULES` itself (a portal-started window may not inherit it). Tested for real in
   `tests/files/test_coel_remote.py`: a throwaway sshd + ssh-agent + private D-Bus + gvfs (not a flake check: gvfs's ssh
   keeps host keys in the real `~/.ssh/known_hosts`, which the test puts back). The password prompt can't be made by
-  that server (needs root); it is covered with a fake operation. **Not tried with a real phone or SMB share.**
-- Open, in this order: phones tried for real (same machinery as servers), tabs (not a priority).
+  that server (needs root); it is covered with a fake operation. **Not tried with an SMB share.**
+- Phones (MTP, tried on a real Nothing phone). Anything gvfs provides is not a disk even though it has a FUSE path
+  (`coel_ops.local_path`): copy through GIO, no Trash (`delete` job, asks first; refuses local disks), no undo of copies.
+  gvfs MTP quirks that cost real debugging, keep the guards: after a move the **old path still "exists"** until its
+  folder is listed, so `exists()` reads the parent listing (replacing such a ghost deleted the moved file); a copy
+  or move within the phone **keeps the source's name** whatever is asked (staged through the computer; device move only
+  when the name stays). A shadowed mount is the phone's second entry. Grid thumbnails read whole photos over USB.
+  Opening a phone with one storage goes straight into it (`F.onlyStorage`, only on `go(..., {enter: true})`, so
+  Up/Back to its top don't bounce back in).
+  Eject can be refused "busy" with no process named; the window leaves the phone first and then asks before forcing.
+  **What triggers that busy state is not known** (mount, listing, copy and reads each unmounted cleanly on their own).
+- Open: tabs (not a priority).
 - Files opens things with the system defaults (`home/mimeapps.nix`: PDFs in Zen on purpose), not the design's apps;
   the editor is micro.

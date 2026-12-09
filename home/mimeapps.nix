@@ -2,11 +2,11 @@
 
 let
   zen = "zen.desktop";
-  # imv-dir opens the whole folder, so the arrow keys move between pictures.
-  imv = "imv-dir.desktop";
+  # swayimg.nix sets it up: it lists the whole folder, so the arrow keys move between pictures.
+  imageViewer = "swayimg.desktop";
   vlc = "vlc.desktop";
 
-  # Formats imv doesn't claim; the browser keeps them.
+  # Formats the viewer doesn't claim; the browser keeps them.
   browserImages = [
     "image/apng"
     "image/vnd.microsoft.icon"
@@ -73,8 +73,8 @@ let
 in
 {
   # The default viewers have to be installed wherever these defaults are.
+  imports = [ ./swayimg.nix ];
   home.packages = [
-    pkgs.imv
     pkgs.vlc
   ];
 
@@ -82,7 +82,7 @@ in
     enable = true;
 
     defaultApplications = lib.genAttrs (browserImages ++ documents) (_: [ zen ])
-    // lib.genAttrs images (_: [ imv ])
+    // lib.genAttrs images (_: [ imageViewer ])
     // lib.genAttrs (videos ++ audio) (_: [ vlc ])
     // lib.genAttrs textTypes (_: [ "micro.desktop" ])
     // {

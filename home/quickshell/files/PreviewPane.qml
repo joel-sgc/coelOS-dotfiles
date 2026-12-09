@@ -71,6 +71,7 @@ Rectangle {
         visible: visual.source !== "" && status === Image.Ready
         source: visual.source
         asynchronous: true
+        autoTransform: true    // turn it as the camera says (EXIF orientation), as thumbnails are
         sourceSize: Qt.size(800, 800)
         fillMode: Image.PreserveAspectFit
         readonly property real fit: implicitWidth > 0 ? Math.min(1, visual.width / implicitWidth, visual.limit / implicitHeight) : 0

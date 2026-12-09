@@ -77,7 +77,7 @@ pack = ""
 # them (the first that is installed wins). Find names in /run/current-system/sw/share/applications.
 #     coel-settings set 'mime."application/pdf"' org.pwmt.zathura.desktop
 [mime]
-# "image/svg+xml" = "imv-dir.desktop"
+# "image/svg+xml" = "swayimg.desktop"
 
 # ---------------------------------------------------------------- modes
 # Automatic modes (home/quickshell/modes/Modes.qml), applied live on save. First

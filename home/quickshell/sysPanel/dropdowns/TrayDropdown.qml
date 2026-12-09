@@ -3,6 +3,7 @@ import "../.."
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Io
 
 // ===== TRAY DROPDOWN =====
 // Renders a right-clicked tray item's real DBusMenu ourselves, in this
@@ -30,6 +31,13 @@ import Quickshell.Widgets
 // flattened into the same row list, indented, right under their parent.
 // Real tray menus rarely nest deeper than that; not handled if they do
 // (the › chevron still shows, it just won't expand a *third* level).
+//
+// One hardcoded exception: Genshin/HoYoPlay's launcher (isGenshinFallback,
+// genshinRows below) has no DBusMenu at all, and its real ContextMenu
+// method un-minimizes its main window as a side effect of showing its
+// popup -- so rather than call that, this just renders its two known
+// actions directly. entry.action (a plain JS function) is how those get
+// run, checked before the DBusMenu-only hasChildren/triggered() path.
 Item {
   id: dropdownRoot
 
@@ -62,7 +70,23 @@ Item {
     menu: dropdownRoot.expandedEntry
   }
 
+  readonly property string quitScript: Qt.resolvedUrl("../../scripts/coel-tray-quit-wine.sh").toString().replace("file://", "")
+  Process { id: quitProc }
+
+  // Genshin's launcher (Wine's XEmbed-to-SNI bridge) has no DBusMenu to
+  // read -- see Tray.qml's file-level comment for why these two fixed
+  // entries are hardcoded here instead of called via its real ContextMenu.
+  readonly property bool isGenshinFallback: dropdownRoot.trayItem
+    && !dropdownRoot.trayItem.hasMenu && dropdownRoot.trayItem.title === "Genshin Impact"
+  readonly property var genshinRows: [
+    { entry: { text: "Open Main Window", enabled: true, hasChildren: false, buttonType: QsMenuButtonType.None, icon: "",
+        action: () => dropdownRoot.trayItem.activate() }, indent: false },
+    { entry: { text: "Exit Program", enabled: true, hasChildren: false, buttonType: QsMenuButtonType.None, icon: "",
+        action: () => quitProc.exec(["bash", dropdownRoot.quitScript, dropdownRoot.trayItem.id, dropdownRoot.trayItem.title]) }, indent: false }
+  ]
+
   readonly property var flatRows: {
+    if (dropdownRoot.isGenshinFallback) return dropdownRoot.genshinRows;
     const out = [];
     const top = opener.children ? opener.children.values : [];
     for (const e of top) {
@@ -76,6 +100,11 @@ Item {
   }
 
   function activate(entry) {
+    if (entry.action) {
+      entry.action();
+      closeRequested();
+      return;
+    }
     if (entry.hasChildren) {
       expandedEntry = expandedEntry === entry ? null : entry;
       return;

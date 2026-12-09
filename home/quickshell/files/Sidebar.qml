@@ -172,14 +172,18 @@ Rectangle {
         kind: "drive"
         icon: modelData.kind === "phone" ? "device-mobile" : inside ? "hard-drive" : (modelData.removable ? "usb" : "hard-drive")
         label: modelData.role || modelData.label
-        meta: modelData.mounted === false ? (modelData.gvfs ? "tap to open" : "not mounted") : modelData.total && modelData.free !== null ? F.size(modelData.free) + " free" : ""
-        sub: modelData.mounted === false && !modelData.gvfs ? modelData.fstype + " · " + F.size(modelData.total) : ""
+        // (a phone's name needs the width: what is free, or "tap to open", goes on a second line)
+        meta: modelData.gvfs ? "" : modelData.mounted === false ? "not mounted" : modelData.total && modelData.free !== null ? F.size(modelData.free) + " free" : ""
+        sub: modelData.gvfs ? (modelData.mounted === false ? "tap to open" : modelData.total && modelData.free !== null ? F.size(modelData.free) + " free" : "connected")
+          : modelData.mounted === false ? modelData.fstype + " · " + F.size(modelData.total) : ""
         usage: modelData.total && modelData.free !== null ? 1 - modelData.free / modelData.total : -1
-        here: modelData.mounted !== false && F.sameFolder(modelData.uri, side.browser.uri)
+        // (a phone stays lit anywhere inside it: opening one goes straight into its storage)
+        here: modelData.mounted !== false && (F.sameFolder(modelData.uri, side.browser.uri)
+          || (modelData.kind === "phone" && side.browser.uri.indexOf(modelData.uri.replace(/\/+$/, "") + "/") === 0))
         ejectable: (modelData.kind === "removable" || modelData.gvfs === true) && modelData.mounted !== false
         dropUri: modelData.mounted === false ? "" : modelData.uri
         payload: modelData
-        onActivated: modelData.mounted === false ? side.browser.mountDrive(modelData) : side.browser.go(modelData.uri)
+        onActivated: modelData.mounted === false ? side.browser.mountDrive(modelData) : side.browser.go(modelData.uri, { enter: true })
         onEjected: side.browser.eject(modelData)
       }
     }

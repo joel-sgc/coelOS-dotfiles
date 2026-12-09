@@ -506,6 +506,18 @@ hl.window_rule({
     size  = "832 502",
 })
 
+-- Genshin Impact's launcher/installer (HoYoPlay, an XWayland Wine window): fixed
+-- at 1280x720. min/max stop it being resized by the app or by dragging.
+hl.window_rule({
+    name     = "fixed-size-genshin-launcher",
+    match    = { class = "^hyp\\.exe$", title = "^Genshin Impact$" },
+    float    = true,
+    size     = "1280 720",
+    min_size = "1280 720",
+    max_size = "1280 720",
+    center   = true,
+})
+
 -- Portal file chooser (and app chooser): a centred dialog framed like the
 -- Quickshell modals; its insides are home/theme/filechooser.css.
 hl.window_rule({

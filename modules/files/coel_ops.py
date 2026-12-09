@@ -25,6 +25,7 @@ import os
 import shutil
 import stat
 import subprocess
+import tempfile
 import threading
 import time
 from urllib.parse import quote, unquote
@@ -70,11 +71,37 @@ def check_name(name):
     return name
 
 
+def local_path(file):
+    """The path of a file on an ordinary filesystem, or None for anything gvfs provides (phones, servers).
+    Those have paths too, under $XDG_RUNTIME_DIR/gvfs, but that folder can't do what a disk can: over MTP
+    it refuses permissions, timestamps and writing in place, so everything there goes through GIO."""
+    if file.get_uri_scheme() != "file":
+        return None
+    path = file.get_path()
+    fuse = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "gvfs") + os.sep
+    return None if path is None or (path + os.sep).startswith(fuse) else path
+
+
+def same_mount(a, b):
+    """Two places on one phone or server."""
+    first, second = a.get_uri(), b.get_uri()
+    return not first.startswith("file:") and first.split("/")[:3] == second.split("/")[:3]
+
+
+def keeps_names(a, b):
+    """A copy or move within one phone is done by the phone itself, which keeps the file's own name
+    whatever was asked for (seen with gvfs MTP: copying b.txt "as c.txt" made another b.txt)."""
+    return a.get_uri_scheme() in ("mtp", "gphoto2") and same_mount(a, b)
+
+
 def same_device(a, b):
     """Are these two on one filesystem (so that moving is a rename)? False when it can't tell."""
+    first, second = local_path(a), local_path(b)
+    if first is None or second is None:
+        return same_mount(a, b)
     try:
-        return os.lstat(a.get_path()).st_dev == os.stat(b.get_path()).st_dev
-    except (OSError, TypeError):
+        return os.lstat(first).st_dev == os.stat(second).st_dev
+    except OSError:
         return False
 
 
@@ -102,6 +129,16 @@ def free_name(folder, name):
 
 
 def exists(file):
+    """Is something there? On a phone this has to be read from its folder's listing: after a move, gvfs
+    still answers for the OLD path until the folder is listed again, and "replacing" that ghost deletes
+    the file that was moved (seen on a real phone)."""
+    parent = file.get_parent() if file.get_uri_scheme() in ("mtp", "gphoto2") else None
+    if parent is not None:
+        try:
+            name = file.get_basename()
+            return any(info.get_name() == name for info in parent.enumerate_children("standard::name", NOFOLLOW, None))
+        except GLib.Error:
+            return False
     try:
         file.query_info("standard::type", NOFOLLOW, None)
         return True
@@ -295,10 +332,10 @@ class Job:
     def do_trash(self):
         def work(uri):
             file = Gio.File.new_for_uri(uri)
-            path = file.get_path()
-            trashed = None
-            if path:
-                trashed = trash_into_home(path)
+            path = local_path(file)
+            if path is None:
+                raise Failed("phones and servers have no Trash")
+            trashed = trash_into_home(path)
             if trashed is None:
                 file.trash(self.cancel)  # elsewhere: can't be undone from here
             self.results.append({"from": uri, "trash": trashed})
@@ -344,6 +381,31 @@ class Job:
                 raise Failed("only things in the Trash can be deleted for good")
             remove_tree(path)
             forget_trash_info(path)
+            self.results.append({"from": uri})
+
+        self.each(self.spec["items"], work)
+
+    def do_delete(self):
+        """Delete for good on a phone or server, which have no Trash. Refuses anything on a local disk:
+        there, things go to the Trash."""
+        def remove(file):
+            self.check()
+            info = file.query_info("standard::type", NOFOLLOW, self.cancel)
+            if info.get_file_type() == Gio.FileType.DIRECTORY:
+                for child in list(file.enumerate_children("standard::name", NOFOLLOW, self.cancel)):
+                    remove(file.get_child(child.get_name()))
+            file.delete(self.cancel)
+
+        def work(uri):
+            file = Gio.File.new_for_uri(uri)
+            if local_path(file) is not None:
+                raise Failed("things on this computer go to the Trash instead")
+            parent = file.get_parent()
+            if parent is None or parent.get_parent() is None:
+                raise Failed("that is a whole phone, storage or server, not something in it")
+            if not exists(file):
+                raise Failed("that isn't there any more")
+            remove(file)
             self.results.append({"from": uri})
 
         self.each(self.spec["items"], work)
@@ -534,7 +596,7 @@ class Job:
         if not (url.startswith("http://") or url.startswith("https://")) or any(c in url for c in " \n\r\0"):
             self.failed.append({"uri": url, "name": url, "message": "only http and https links can be saved"})
             return
-        folder = dest.get_path()
+        folder = local_path(dest)
         if not folder:
             self.failed.append({"uri": url, "name": url, "message": "links can only be saved on this computer"})
             return
@@ -607,7 +669,7 @@ class Job:
 
         def work(uri):
             src = Gio.File.new_for_uri(uri)
-            path, folder = src.get_path(), dest.get_path()
+            path, folder = local_path(src), local_path(dest)
             if not path or not folder:
                 raise Failed("archives can only be unpacked on this computer")
             scratch = os.path.join(folder, f".coel-extract-{os.getpid()}-{self.id}-{next(partials)}")
@@ -792,14 +854,9 @@ class Job:
 
     def copy_file(self, src, target):
         before = self.done
-        src_path, target_path = src.get_path(), target.get_path()
-        if not (src_path and target_path):  # not local: GIO does it, without progress
-            flags = Gio.FileCopyFlags.ALL_METADATA | Gio.FileCopyFlags.NOFOLLOW_SYMLINKS
-            if exists(target):
-                flags |= Gio.FileCopyFlags.OVERWRITE
-            src.copy(target, flags, self.cancel, None, None)
-            self.done = before + src.query_info("standard::size", NOFOLLOW, None).get_size()
-            return
+        src_path, target_path = local_path(src), local_path(target)
+        if src_path is None or target_path is None:
+            return self.copy_through_gio(src, target)
         kind = src.query_info("standard::type", NOFOLLOW, None).get_file_type()
         if kind == Gio.FileType.SYMBOLIC_LINK:  # a link is copied as a link
             if exists(target):
@@ -872,16 +929,61 @@ class Job:
                 view = view[os.write(fd_out, view):]
             return len(data)
 
+    def copy_through_gio(self, src, target):
+        """To or from a phone or server. A file that is being replaced stays until its replacement has
+        arrived whole; a copy that fails or is stopped leaves nothing half-written behind."""
+        before = self.done
+        size = src.query_info("standard::size", NOFOLLOW, self.cancel).get_size()
+        replacing = exists(target)
+        into = target
+        if replacing:
+            into = target.get_parent().get_child(f"{target.get_basename()}.coel-{os.getpid()}-{next(partials)}.part")
+
+        def progress(current, total, *_):
+            self.done = before + current
+            self.progress(src.get_basename())
+
+        stage = None
+        try:
+            if keeps_names(src, into):  # through this computer, so it can be given its name
+                stage = tempfile.mkdtemp(prefix="coel-stage-", dir=os.environ.get("XDG_CACHE_HOME") or None)
+                held = Gio.File.new_for_path(os.path.join(stage, "file"))
+                src.copy(held, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, self.cancel, None, None)
+                src = held
+            src.copy(into, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, self.cancel, progress, None)
+        except GLib.Error as error:
+            if not error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.EXISTS):  # then it isn't ours to remove
+                try:
+                    into.delete(None)
+                except GLib.Error:
+                    pass
+            if self.cancel.is_cancelled():
+                raise Cancelled()
+            raise
+        finally:
+            if stage:
+                shutil.rmtree(stage, ignore_errors=True)
+        if replacing:
+            target.delete(None)
+            into.set_display_name(target.get_basename(), None)
+        self.done = before + size
+
     def move_one(self, src, target, overwrite=False):
         """A rename when it can be one; otherwise copy, check, then remove the original."""
         flags = Gio.FileCopyFlags.NOFOLLOW_SYMLINKS | (Gio.FileCopyFlags.OVERWRITE if overwrite else 0)
-        try:
-            src.move(target, flags, self.cancel, None, None)
-            return
-        except GLib.Error as e:
-            if not (e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_SUPPORTED)
-                    or e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.WOULD_RECURSE)):
-                raise
+        # Between a disk and a phone or server (or two of those) it is always copy, check, remove;
+        # GIO is only asked to move within one filesystem or one mount.
+        renaming = keeps_names(src, target) and (overwrite or src.get_basename() != target.get_basename())
+        if (local_path(src) and local_path(target)) or (same_mount(src, target) and not renaming):
+            try:
+                src.move(target, flags, self.cancel, None, None)
+                if keeps_names(src, target) and not exists(target):
+                    raise Failed("the phone said it moved it, but it isn't there")
+                return
+            except GLib.Error as e:
+                if not (e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_SUPPORTED)
+                        or e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.WOULD_RECURSE)):
+                    raise
         kind = src.query_info("standard::type", NOFOLLOW, None).get_file_type()
         if kind == Gio.FileType.DIRECTORY:
             raise GLib.Error.new_literal(Gio.io_error_quark(), "would recurse", Gio.IOErrorEnum.WOULD_RECURSE)

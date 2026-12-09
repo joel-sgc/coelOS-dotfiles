@@ -2,6 +2,7 @@ import QtQuick
 import "../.."
 import QtQuick.Layouts
 import Quickshell.Widgets
+import Quickshell.Io
 import Quickshell.Services.SystemTray
 
 // ===== TRAY =====
@@ -12,8 +13,24 @@ import Quickshell.Services.SystemTray
 // right click opens the item's real DBusMenu when it has one -- most tray
 // apps (NetworkManager, audio mixers, etc.) only populate their actual
 // menu on secondaryActivate/right click, not on the primary activate().
-// Falls back to secondaryActivate() for the few apps with no real menu
-// (hasMenu false) -- some tray icons only ever respond to that directly.
+// Falls back to a ContextMenu(x,y) D-Bus call for the apps with no DBusMenu
+// (hasMenu false) -- that's the SNI spec's way of telling the item to show
+// its own native menu itself. Wine's built-in XEmbed-to-SNI bridge (used by
+// the Genshin/HoYoPlay launcher's tray icon, among others) is exactly this:
+// no DBusMenu, but ContextMenu still pops its real win32 menu. Quickshell's
+// own display() looks like it should cover this but only ever renders a
+// real DBusMenu -- for a menu-less item it just logs "No menu present" and
+// does nothing, and ContextMenu itself isn't exposed to QML at all. So this
+// shells out to scripts/coel-tray-contextmenu.sh, which re-finds the item's
+// D-Bus address (QML only exposes id/title, not that) and calls it directly.
+//
+// Genshin specifically is special-cased past that fallback into the real
+// dropdown instead (see TrayDropdown.qml): calling its ContextMenu also
+// un-minimizes its main window into the fixed 1280x720 floating state from
+// hyprland.lua's window rule, which then sits behind (and dwarfs) the
+// actual small popup. Its menu is only ever "Open Main Window"/"Exit
+// Program" anyway, so TrayDropdown just hardcodes those two instead of
+// invoking Wine's native popup at all.
 //
 // The menu itself is TrayDropdown.qml (sysPanel/dropdowns), a real
 // Popup.qml-chrome dropdown like every other bar button here -- not
@@ -32,7 +49,12 @@ import Quickshell.Services.SystemTray
 // its hover background are the same #404754, not a coincidence worth
 // duplicating as a second magic value.
 RowLayout {
+  id: trayRoot
   spacing: 2
+
+  readonly property string contextMenuScript: Qt.resolvedUrl("../../scripts/coel-tray-contextmenu.sh").toString().replace("file://", "")
+
+  Process { id: contextMenuProc }
 
   Repeater {
     model: SystemTray.items
@@ -64,7 +86,10 @@ RowLayout {
         cursorShape: Qt.PointingHandCursor
         onClicked: (mouse) => {
           if (mouse.button === Qt.RightButton) {
-            if (trayItem.modelData.hasMenu) {
+            // Genshin's launcher has no DBusMenu either, but gets the real
+            // dropdown anyway -- see the file-level comment for why.
+            const useDropdown = trayItem.modelData.hasMenu || trayItem.modelData.title === "Genshin Impact";
+            if (useDropdown) {
               // Right-clicking a *different* icon while another's menu is
               // already open should switch straight to it, not close --
               // only re-right-clicking the same icon that's already open
@@ -78,7 +103,12 @@ RowLayout {
                 root.openPopup = "tray";
               }
             } else {
-              trayItem.modelData.secondaryActivate();
+              // No DBusMenu -- see the file-level comment for why this
+              // shells out instead of using Quickshell's own display().
+              const pt = trayItem.mapToItem(null, mouse.x, mouse.y);
+              contextMenuProc.exec(["bash", trayRoot.contextMenuScript,
+                trayItem.modelData.id, trayItem.modelData.title,
+                String(Math.round(pt.x)), String(Math.round(pt.y))]);
             }
           } else {
             trayItem.modelData.activate();

@@ -3,6 +3,7 @@
 import os
 import struct
 import subprocess
+import sys
 import tarfile
 import unittest
 import zlib
@@ -17,6 +18,22 @@ def png(width, height):
     rows = b"".join(b"\0" + b"\x80\x80\x80" * width for _ in range(height))
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def jpeg(width, height, orientation=None):
+    """A JPEG, with the EXIF tag cameras use to say which way up it goes (1 as stored, 6 and 8 a quarter turn)."""
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
+    picture = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, width, height)
+    picture.fill(0x808080FF)
+    data = bytes(picture.save_to_bufferv("jpeg", [], [])[1])
+    if orientation is None:
+        return data
+    # Exif header, a big-endian TIFF with one entry: tag 0x0112 (orientation), a short
+    tiff = b"MM\0*" + struct.pack(">IHHHIHHI", 8, 1, 0x0112, 3, 1, orientation, 0, 0)
+    body = b"Exif\0\0" + tiff
+    return data[:2] + b"\xff\xe1" + struct.pack(">H", len(body) + 2) + body + data[2:]
 
 
 def pdf(title):
@@ -83,6 +100,28 @@ class Previews(HelperCase):
         r = self.preview("a.png")
         self.assertEqual((r["type"], r["width"], r["height"]), ("image", 7, 5))
         self.assertEqual(r["picture"], (self.dir / "a.png").as_uri())
+
+    def test_a_photo_taken_sideways_is_measured_the_way_it_is_seen(self):
+        for n, (orientation, size) in enumerate(((None, (40, 20)), (1, (40, 20)), (3, (40, 20)), (6, (20, 40)), (8, (20, 40))), 1):
+            (self.dir / f"p{n}.jpg").write_bytes(jpeg(40, 20, orientation))
+            r = self.preview(f"p{n}.jpg", req=n)
+            self.assertEqual((r["type"], r["width"], r["height"]), ("image", *size), f"orientation {orientation}")
+
+    def test_the_orientation_tag_is_read_either_byte_order_and_junk_is_ignored(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "modules", "files"))
+        from coel_preview import exif_orientation
+        little = b"II*\0" + struct.pack("<IHHHIHHI", 8, 1, 0x0112, 3, 1, 8, 0, 0)
+        body = b"Exif\0\0" + little
+        self.assertEqual(exif_orientation(b"\xff\xd8\xff\xe1" + struct.pack(">H", len(body) + 2) + body), 8)
+        whole = jpeg(40, 20, 6)
+        self.assertEqual(exif_orientation(whole), 6)
+        for junk in (b"", b"\xff\xd8", b"\x89PNG....", whole[:12], whole[:25], jpeg(4, 4), jpeg(4, 4, 99),
+                     b"\xff\xd8\xff\xe1\0\x08Exif\0\0", b"\xff\xd8\xff\xe0\0\0"):
+            self.assertEqual(exif_orientation(junk), 1, junk[:20])
+
+    def test_a_broken_jpeg_still_gets_an_answer(self):
+        (self.dir / "bad.jpg").write_bytes(jpeg(40, 20, 6)[:60])
+        self.assertEqual(self.preview("bad.jpg")["type"], "image")
 
     def test_a_pdf_page_title_and_cache(self):
         (self.dir / "a report.pdf").write_bytes(pdf(b"Lab 6"))

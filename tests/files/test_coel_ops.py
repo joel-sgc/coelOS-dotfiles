@@ -3,6 +3,7 @@
 import os
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -472,7 +473,7 @@ class Names(Ops):
         self.assertFalse((self.dir / "to/locked.txt").exists())
 
     def test_bad_jobs_are_refused(self):
-        for bad in ({"op": "job", "id": 99, "kind": "delete", "items": []},
+        for bad in ({"op": "job", "id": 99, "kind": "shred", "items": []},
                     {"op": "job", "id": 99, "kind": "copy", "items": "x", "dest": "y"},
                     {"op": "job", "id": 99, "kind": "copy", "items": [5], "dest": "file:///"},
                     {"op": "job", "id": 99, "kind": "rename", "items": ["file:///a", "file:///b"], "name": "x"},
@@ -744,6 +745,82 @@ class Extract(Ops):
         self.assertEqual((done["failed"], (self.dir / "a/1").exists(), (self.dir / "b/2").exists()), ([], True, True))
         self.send({"op": "job", "id": 903, "kind": "extract", "items": [], "dest": "file:///", "mode": "everywhere"})
         self.assertEqual(self.reply()["code"], "bad-request")
+
+
+
+class PhonesAndServers(unittest.TestCase):
+    """What is not a local disk (coel_ops decides by the URI), checked without a phone."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "modules", "files"))
+        import coel_ops
+        from gi.repository import Gio
+        self.ops, self.Gio = coel_ops, Gio
+
+    def file(self, uri):
+        return self.Gio.File.new_for_uri(uri)
+
+    def test_the_gvfs_folder_is_not_an_ordinary_disk(self):
+        runtime = tempfile.mkdtemp()
+        self.addCleanup(os.rmdir, runtime)
+        old = os.environ.get("XDG_RUNTIME_DIR")
+        os.environ["XDG_RUNTIME_DIR"] = runtime
+        self.addCleanup(lambda: os.environ.__setitem__("XDG_RUNTIME_DIR", old) if old else os.environ.pop("XDG_RUNTIME_DIR"))
+        self.assertEqual(self.ops.local_path(self.file("file:///home/me/x")), "/home/me/x")
+        for uri in (f"file://{runtime}/gvfs/mtp:host=Phone/x", f"file://{runtime}/gvfs", "mtp://Phone/x", "sftp://host/x"):
+            self.assertIsNone(self.ops.local_path(self.file(uri)), uri)
+        self.assertEqual(self.ops.local_path(self.file(f"file://{runtime}/gvfs-not")), f"{runtime}/gvfs-not")
+
+    def test_one_phone_or_server_is_one_place(self):
+        same = lambda a, b: self.ops.same_mount(self.file(a), self.file(b))
+        self.assertTrue(same("mtp://Phone/a/x", "mtp://Phone/b"))
+        self.assertFalse(same("mtp://Phone/x", "mtp://Other/x"))
+        self.assertFalse(same("file:///a", "file:///b"))
+        self.assertTrue(self.ops.keeps_names(self.file("mtp://P/a"), self.file("mtp://P/b")))
+        self.assertFalse(self.ops.keeps_names(self.file("sftp://h/a"), self.file("sftp://h/b")))
+        self.assertFalse(self.ops.keeps_names(self.file("file:///a"), self.file("mtp://P/b")))
+
+    def test_a_phones_ghost_path_does_not_count_as_there(self):
+        """gvfs answers for a path a file was moved away from; only the folder's listing is believed."""
+        class Info:
+            def __init__(self, name):
+                self.name = name
+
+            def get_name(self):
+                return self.name
+
+        class Folder:
+            def enumerate_children(self, *a):
+                return [Info("kept.txt")]
+
+        class Ghost:
+            def __init__(self, name):
+                self.name = name
+
+            def get_uri_scheme(self):
+                return "mtp"
+
+            def get_parent(self):
+                return Folder()
+
+            def get_basename(self):
+                return self.name
+
+            def query_info(self, *a):
+                return Info(self.name)   # what gvfs claims
+
+        self.assertTrue(self.ops.exists(Ghost("kept.txt")))
+        self.assertFalse(self.ops.exists(Ghost("moved-away.txt")))
+
+
+class DeleteIsOnlyForPlacesWithoutATrash(Ops):
+    def test_a_local_file_is_refused_and_left_alone(self):
+        self.make("keep.txt", "x")
+        (self.dir / "folder").mkdir()
+        done = self.run_job("delete", items=self.uri("keep.txt", "folder"))
+        self.assertEqual((len(done["failed"]), done["results"]), (2, []))
+        self.assertTrue((self.dir / "keep.txt").exists() and (self.dir / "folder").exists())
+        self.assertIn("Trash", done["failed"][0]["message"])
 
 
 if __name__ == "__main__":

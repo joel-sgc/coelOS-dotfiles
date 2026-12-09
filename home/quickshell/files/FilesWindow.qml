@@ -62,7 +62,7 @@ FloatingWindow {
       runnable: F.runnable(entry) && browser.uri.indexOf("file://") === 0, appimage: !!entry && F.isAppImage(entry.name),
       isText: !!entry && typeof entry.name === "string" && ["code", "nix", "md", "txt"].includes(F.kindName(entry)),
       archive: entry && F.isArchive(entry) && browser.uri.indexOf("file://") === 0 ? F.archiveStem(entry.name) : "",
-      local: browser.uri.indexOf("file://") === 0 };
+      local: browser.uri.indexOf("file://") === 0, noTrash: !F.hasTrash(browser.uri) };
   }
 
   function openMenu(kind, entry, sx, sy) {
@@ -125,7 +125,7 @@ FloatingWindow {
     else if (act === "runappimage") browser.run_(e, "appimage");
     else if (act === "mount") browser.mountDrive(e);
     else if (act === "connect") browser.connectNetwork(e);
-    else if (act === "go") browser.go(e.uri);
+    else if (act === "go") browser.go(e.uri, { enter: true });
     else if (act === "folderterminal") browser.terminal({ uri: e.uri });
     else if (act === "folderprops") win.showProps([{ uri: e.uri, name: e.name || e.label, dir: true }]);
     else if (act === "eject") browser.eject(e);

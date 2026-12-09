@@ -69,6 +69,32 @@ def as_text(data, truncated):
     return {"lines": [line[:LINE_CHARS] for line in lines[:TEXT_LINES]], "more": more}
 
 
+def exif_orientation(data):
+    """A JPEG's EXIF orientation (1 to 8), from the start of the file; 1 when it says nothing. Read
+    here because gdk-pixbuf only reports it after decoding the whole picture."""
+    if data[:2] != b"\xff\xd8":
+        return 1
+    at = 2
+    while at + 4 <= len(data) and data[at] == 0xFF:
+        marker, length = data[at + 1], int.from_bytes(data[at + 2:at + 4], "big")
+        if marker == 0xDA or length < 2:   # the picture itself begins
+            break
+        if marker == 0xE1 and data[at + 4:at + 10] == b"Exif\0\0":
+            tiff = data[at + 10:at + 2 + length]
+            order = {b"II": "little", b"MM": "big"}.get(tiff[:2])
+            if not order:
+                break
+            first = int.from_bytes(tiff[4:8], order)
+            for n in range(int.from_bytes(tiff[first:first + 2], order)):
+                entry = tiff[first + 2 + 12 * n:first + 14 + 12 * n]
+                if len(entry) == 12 and int.from_bytes(entry[:2], order) == 0x0112:
+                    value = int.from_bytes(entry[8:10], order)
+                    return value if 1 <= value <= 8 else 1
+            break
+        at += 2 + length
+    return 1
+
+
 class Preview:
     """One preview being made. Answers once through emit, unless stopped."""
 
@@ -189,7 +215,32 @@ class Preview:
         except GLib.Error:
             found = None
         # (format, width, height) or a tuple starting with None
-        width, height = (found[1], found[2]) if found and found[0] else (0, 0)
+        self.dimensions = (found[1], found[2]) if found and found[0] else (0, 0)
+        if not self.dimensions[0]:
+            return self.sized(1)
+        # Those are the stored pixels; a camera's photo may be meant to be seen turned. The tag that
+        # says so is near the start: read it without waiting (the file may be on a phone).
+        self.file.read_async(GLib.PRIORITY_DEFAULT, self.cancel, self.head_opened)
+
+    def head_opened(self, file, result):
+        try:
+            stream = file.read_finish(result)
+        except GLib.Error:
+            return self.sized(1)
+        stream.read_bytes_async(256 * 1024, GLib.PRIORITY_DEFAULT, self.cancel, self.head_read)
+
+    def head_read(self, stream, result):
+        try:
+            data = stream.read_bytes_finish(result).get_data() or b""
+        except GLib.Error:
+            data = b""
+        stream.close_async(GLib.PRIORITY_DEFAULT, None, None)
+        self.sized(exif_orientation(data))
+
+    def sized(self, orientation):
+        width, height = self.dimensions
+        if orientation in (5, 6, 7, 8):   # a quarter turn: seen the other way round
+            width, height = height, width
         self.answer("image", picture=self.uri, width=width, height=height)
 
     def cached(self, path):

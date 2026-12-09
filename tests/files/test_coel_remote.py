@@ -27,7 +27,7 @@ from coel_remote import Remote, address_of, kind_of, label_of, scheme_of
 import gi
 
 gi.require_version("Gio", "2.0")
-from gi.repository import Gio  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
 
 HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "modules", "files", "coel_files.py")
 
@@ -107,8 +107,11 @@ class Prompts(unittest.TestCase):
 
 
 class FakeMount:
-    def __init__(self, uri, name, eject=False):
-        self.uri, self.name, self.eject = uri, name, eject
+    def __init__(self, uri, name, eject=False, shadowed=False):
+        self.uri, self.name, self.eject, self.shadowed = uri, name, eject, shadowed
+
+    def is_shadowed(self):
+        return self.shadowed
 
     def get_default_location(self):
         return Gio.File.new_for_uri(self.uri)
@@ -151,6 +154,50 @@ class FakeMonitor:
         return self.volumes
 
 
+class Busy(unittest.TestCase):
+    """A refused unmount is reported as busy (the window then asks); it is only forced when told to."""
+
+    def setUp(self):
+        self.events, self.flags = [], []
+        test = self
+
+        class Mount(FakeMount):
+            def unmount_with_operation(self, flags, operation, cancel, done, data):
+                test.flags.append(flags)
+                test.operation, test.done = operation, lambda: done(self, None, data)
+
+            def unmount_with_operation_finish(self, result):
+                if test.refuse:
+                    raise GLib.Error.new_literal(Gio.io_error_quark(), "GMountOperation aborted", Gio.IOErrorEnum.FAILED_HANDLED)
+
+        self.remote = Remote(lambda **m: self.events.append(m), lambda: None)
+        self.uri = "mtp://Phone/"
+        self.remote.monitor = FakeMonitor([Mount(self.uri, "Phone")], [])
+        self.refuse = True
+
+    def test_in_use_says_so_and_names_what_gvfs_names(self):
+        self.remote.unmount(self.uri)
+        operation = FakeOperation()
+        self.remote.on_busy(operation, "Volume is busy", [os.getpid()], ["Unmount Anyway", "Cancel"], self.uri)
+        self.assertEqual(operation.calls, [("reply", Gio.MountOperationResult.ABORTED)])
+        self.done()
+        (event,) = self.events
+        self.assertEqual((event["ok"], event["busy"], event["message"], len(event["apps"])), (False, True, "it is in use", 1))
+        self.assertEqual(self.flags, [Gio.MountUnmountFlags.NONE])
+
+    def test_in_use_by_nothing_gvfs_can_name(self):
+        self.remote.unmount(self.uri)
+        self.remote.on_busy(FakeOperation(), "Volume is busy", [], [], self.uri)
+        self.done()
+        self.assertEqual((self.events[0]["busy"], self.events[0]["apps"]), (True, []))
+
+    def test_forcing_only_when_asked(self):
+        self.refuse = False
+        self.remote.unmount(self.uri, True)
+        self.done()
+        self.assertEqual((self.flags, self.events[0]["ok"], self.events[0]["busy"]), ([Gio.MountUnmountFlags.FORCE], True, False))
+
+
 class Listing(unittest.TestCase):
     def devices(self, mounts, volumes):
         remote = Remote(lambda **m: None, lambda: None)
@@ -164,7 +211,14 @@ class Listing(unittest.TestCase):
              FakeMount("file:///run/media/x", "a stick"), FakeMount("trash:///", "Trash"), FakeMount("archive://x/", "an archive")], [])
         self.assertEqual([(d["kind"], d["label"], d["mounted"], d["removable"]) for d in got],
                          [("network", "photos on nas", True, True), ("phone", "Pixel 7", True, True)])
-        self.assertEqual((got[0]["uri"], got[0]["remote"], got[0]["total"], got[0]["free"], got[0]["path"]), ("smb://nas/photos", "nas/photos", 1000, 250, ""))
+        self.assertEqual((got[0]["uri"].rstrip("/"), got[0]["remote"], got[0]["total"], got[0]["free"], got[0]["path"]), ("smb://nas/photos", "nas/photos", 1000, 250, ""))
+
+    def test_a_phone_is_listed_once_under_a_readable_name(self):
+        """A mounted phone is two mounts: the daemon's (shadowed) and the one standing for it."""
+        address = "mtp://Nothing_TUNA-QRD_SN%3AEE1A7454_000483574000317/"
+        got = self.devices([FakeMount(address, "mtp", shadowed=True), FakeMount(address, "TUNA QRD SN:EE1A7454")], [])
+        self.assertEqual([(d["label"], d["kind"], d["mounted"]) for d in got], [("Nothing phone", "phone", True)])
+        self.assertEqual(label_of("Pixel 7", "mtp://Google_Pixel_7_1/"), "Pixel 7")
 
     def test_a_plugged_in_phone_is_listed_before_it_is_opened(self):
         got = self.devices([], [FakeVolume("mtp://Pixel_1/", "Pixel 7"), FakeVolume("", "a disk"),
@@ -312,7 +366,7 @@ class Real(unittest.TestCase):
         while not mine and time.time() < deadline:
             self.send(op="sidebar")
             side = self.wait(lambda m: m.get("event") == "sidebar")
-            mine = [d for d in side["devices"] if d.get("gvfs")]
+            mine = [d for d in side["devices"] if d.get("gvfs") and d["scheme"] == "sftp"]   # (a phone may be plugged in)
         self.assertEqual([(d["kind"], d["mounted"], d["state"], d["scheme"]) for d in mine], [("network", True, "mounted", "sftp")])
         self.send(op="unmount", uri=m["root"])
         gone = self.wait(lambda m: m.get("event") == "eject")
