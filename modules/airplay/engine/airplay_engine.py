@@ -59,10 +59,13 @@ def main(argv):
                    help="portal = the real screen via xdg-desktop-portal, test = doubletake's synthetic pattern")
     p.add_argument("--no-audio", action="store_true")
     p.add_argument("--fps", type=int, default=None)
-    p.add_argument("--resolution", default="1920x1080",
-                   help="capped below doubletake's own \"max\": a software h264 encode of whatever the "
-                        "receiver's native resolution is (e.g. 4K) risks falling behind and feeling laggy, "
-                        "the opposite of what target-latency-ms buys below")
+    p.add_argument("--resolution", default="2256x1504",
+                   help="this machine's own native capture aspect (3:2, Framework 13), not the receiver's "
+                        "16:9 \"max\" -- doubletake fits an aspect-correct sub-canvas and the receiver does "
+                        "its own (correct, black) pillarboxing; requesting the receiver's own aspect instead "
+                        "forces doubletake to pad a 3:2 source into a 16:9 canvas itself, which renders those "
+                        "bars green on this GPU (see README.md). Keep this in sync with this laptop's actual "
+                        "screen aspect ratio, not its exact pixel size, if that ever changes")
     p.add_argument("--target-latency-ms", type=int, default=400,
                    help="joint audio/video playout buffer; doubletake's own mirror default is 250ms, which "
                         "leaves little margin for Wi-Fi jitter -- a bit more buffer trades a bit of extra "
