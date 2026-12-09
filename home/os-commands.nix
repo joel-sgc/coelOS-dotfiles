@@ -344,6 +344,13 @@ in
     text = ''
       screencopy {
           custom_picker_binary = ${sharePicker}/bin/coel-share-picker
+          # TESTING (not a final decision): skips DMA-BUF, forces SHM-backed capture
+          # buffers for every screencast session. Works around a Hyprland bug (DMA-BUF
+          # import of the scanout buffer aborts the whole compositor on this AMD iGPU --
+          # see modules/airplay/README.md), but affects every screen-share app, not just
+          # AirPlay, while a capture is active. Being measured against a more scoped
+          # doubletake-side fix before this is kept.
+          force_shm = true
       }
     '';
   };

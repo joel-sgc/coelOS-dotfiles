@@ -15,6 +15,8 @@ import asyncio
 import os
 import secrets
 
+import direct_scanout_guard
+
 PORTAL = "org.freedesktop.portal.Desktop"
 PORTAL_PATH = "/org/freedesktop/portal/desktop"
 SCREENCAST = "org.freedesktop.portal.ScreenCast"
@@ -36,9 +38,11 @@ class Capture:
         self.session = session
         self.fd = fd
         self.node = node
+        self._scanout_guard = direct_scanout_guard.DirectScanoutGuard().__enter__()
 
     async def close(self):
         from dbus_fast import Message
+        self._scanout_guard.__exit__(None, None, None)
         try:
             os.close(self.fd)
         except OSError:
