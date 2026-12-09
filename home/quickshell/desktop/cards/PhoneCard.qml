@@ -28,6 +28,11 @@ CardFrame {
 
   readonly property color battColor: ph.battery < 0 ? Pal.muted : ph.battery <= 15 ? Pal.red : ph.battery <= 30 ? Pal.orange : Pal.green
 
+  // Notifications (e.g. emails) carry real newlines; Text still breaks on
+  // those even with wrapMode left at NoWrap, so collapse to one line first
+  // and let elide handle overflow.
+  function oneLine(s) { return (s || "").replace(/\s+/g, " ").trim(); }
+
   RowLayout {
     Layout.fillWidth: true
     spacing: 6
@@ -49,7 +54,7 @@ CardFrame {
       Layout.fillWidth: true
       Mono {
         Layout.fillWidth: true
-        text: !card.ph.reachable ? "not connected" : card.ph.notification ? (card.ph.notification.title || card.ph.notification.app) : "nothing new"
+        text: !card.ph.reachable ? "not connected" : card.ph.notification ? card.oneLine(card.ph.notification.title || card.ph.notification.app) : "nothing new"
         color: card.ph.notification && card.ph.reachable ? Pal.blue : Pal.muted
         elide: Text.ElideRight
       }
@@ -58,7 +63,7 @@ CardFrame {
     Mono {
       visible: !!card.ph.notification && card.ph.reachable
       Layout.fillWidth: true
-      text: card.ph.notification ? (card.ph.notification.text || "") : ""
+      text: card.ph.notification ? card.oneLine(card.ph.notification.text) : ""
       elide: Text.ElideRight
     }
   }

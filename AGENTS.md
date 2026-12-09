@@ -41,6 +41,15 @@ If it can't run in the build sandbox (needs a VM, a private D-Bus, gstreamer or
 a person), steps 1 and 2 still apply; say so to the user and list it with the
 others in `tests/README.md`. How to write each kind of test is in that file.
 
+## Commit messages: a flat bullet list, not a subject + body.
+
+- Every line starts with `- `, one line per distinct change in the commit.
+  There's no separate title line.
+- Keep each bullet short: a few words, no trailing period, no explanation
+  of why.
+- Don't write a prose body under the bullets.
+- Don't add co-authored note unless instructed
+
 ## Keep documentation small. Docs are reference, not a changelog.
 
 Earlier sessions turned several docs into session-by-session changelogs
