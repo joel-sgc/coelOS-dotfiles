@@ -61,8 +61,8 @@ It only accepts the sink the link is up with (`link.remote_ip`).
    -> `wfd_content_protection: none`), M5 trigger, then SETUP/PLAY. M16 keep-alive every 25 s.
 4. Video: `pipewiresrc provide-clock=false` -> `videoconvert` -> `capssetter` (fixes xdph's
    bogus pixel-aspect-ratio) -> leaky queue -> `videoscale` lanczos + borders -> `videorate`
-   -> `x264enc` (veryfast, 12 Mbit/s, GOP 30, no B-frames, `vbv-buf-capacity=30`, BT.709)
-   -> `h264parse config-interval=-1` -> `mpegtsmux`.
+   -> `vah264enc` on the GPU (default when available) or `x264enc` on the CPU (veryfast, 12 Mbit/s,
+   GOP 30, no B-frames, `vbv-buf-capacity=30`, BT.709) -> `h264parse config-interval=-1` -> `mpegtsmux`.
 5. Audio: a separate capture process (speaker monitor, `node.latency=1024/48000`, AAC-LC),
    started `--audio-start-delay-ms` (1000) after video. The engine relays one AAC frame per
    UDP datagram, ADTS header rewritten to MPEG-2 (`FF F9`, as AOSP), into
@@ -84,7 +84,7 @@ coel-miracast engine; coel-miracast logs; coel-miracast scan-stop
 `cast` forwards engine flags: `--bitrate`, `--vbv-ms`, `--preference 5` (720p30), `--preset`,
 `--color bt709|bt709-full|bt601`, `--contrast/--saturation/--gamma`, `--audio-source
 system|silence|tone|monitor|off`, `--audio-preference AAC,LPCM`, `--audio-start-delay-ms`,
-`--profiles FILE`, `--encoder va` (experimental), `--no-ts-spec`, `--aac-mpeg4-adts`,
+`--profiles FILE`, `--encoder auto|va|x264` (auto, the default, is GPU via VA-API when available), `--no-ts-spec`, `--aac-mpeg4-adts`,
 `--mux-bitrate`, `--strict-levels`. Diagnostics: `--source testcap` (synthetic 2256x1504
 screen through the exact portal chain), `--chain-skip`, `--cap-format`, `--cap-size`.
 `--no-audio` stops the Roku answering M4: don't use it there.
@@ -154,8 +154,7 @@ its mirroring screen (not in mDNS), and scanning can take 10-30 s.
 - Lip-sync: audio is stamped on reaching the muxer, so it can trail video 20-60 ms;
   `mpegtsmux` has no per-stream offset. Fix would be carrying capture timestamps over RTP.
 - Latency a few hundred ms to ~1 s, mostly the sink's buffer plus our 125-165 ms PTS-to-PCR lead.
-- `--encoder va` is ~2x faster but produced flat images from PipeWire sources; off.
-- No HDCP, no honouring `wfd_idr_request` (periodic IDR <= 1 s heals losses), software encode default.
+- No HDCP, no honouring `wfd_idr_request` (periodic IDR <= 1 s heals losses).
 - The 7236 firewall rule in `configuration.nix` isn't scoped to `p2p-*`.
 - Roku-specific protocol docs don't exist publicly; AOSP's `TSPacketizer.cpp` and
   gnome-network-displays (`wfd-media-factory.c`) are the references.

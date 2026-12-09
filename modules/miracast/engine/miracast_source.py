@@ -646,9 +646,10 @@ def build_parser():
     p.add_argument("--port", type=int, default=7236, help="RTSP control port (must match the daemon's WFD IE)")
     p.add_argument("--rtp-port", type=int, default=5000, help="our UDP source port for the stream")
     p.add_argument("--source", choices=["test", "testcap", "portal", "none"], default="test")
-    p.add_argument("--encoder", choices=["auto", "va", "x264"], default="x264",
-                   help="H.264 encoder. x264 (CPU) is the default; 'va' = VA-API on the GPU and 'auto' = va when "
-                        "available are experimental: frames from a PipeWire source came out flat in testing")
+    p.add_argument("--encoder", choices=["auto", "va", "x264"], default="auto",
+                   help="H.264 encoder. auto (the default) uses VA-API on the GPU when a portal source and "
+                        "the plugin are available, x264 on the CPU otherwise; confirmed smooth and "
+                        "color-correct against a real Roku. 'x264' forces CPU encoding, 'va' forces GPU")
     p.add_argument("--vbv-ms", type=int, default=30,
                    help="x264 rate-control buffer in ms (0 = x264 default, 600). Small = keyframes cannot be "
                         "huge, so no big packet bursts over Wi-Fi Direct (default 30)")
