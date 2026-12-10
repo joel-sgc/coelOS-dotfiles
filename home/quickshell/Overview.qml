@@ -22,7 +22,7 @@ Scope {
   // "coelswipe>>begin,<up|down>", ">>update,<tag>,<distance>", ">>end,<tag>,<distance>,<cancelled>".
   // Up on a closed overview opens it, the map following your fingers; down on an open
   // one takes it back. Letting go commits when you went far enough, or fast enough.
-  readonly property real swipeSpan: 300       // distance (Hyprland's units) for a whole open/close
+  readonly property real swipeSpan: 200       // distance (Hyprland's units) for a whole open/close
   property string swipeKind: ""               // "" | "open" | "close"
   property real swipeT: 0                     // the map's t as the fingers have it
   property real swipeVel: 0                   // t per second, recent
@@ -68,8 +68,8 @@ Scope {
       const cancelled = p[3] === "1";
       let goOpen;
       if (cancelled) goOpen = swipeKind === "close";
-      else if (swipeKind === "open") goOpen = t >= 0.33 || swipeVel > 1.2;       // far enough, or a flick
-      else goOpen = !(t <= 0.67 || swipeVel < -1.2);
+      else if (swipeKind === "open") goOpen = t >= 0.15 || swipeVel > 0.6;       // far enough, or a flick
+      else goOpen = !(t <= 0.85 || swipeVel < -0.6);
       const panel = swipePanel();
       if (panel) panel.release(goOpen);
       else if (!goOpen) open = false;
