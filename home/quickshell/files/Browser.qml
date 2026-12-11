@@ -642,6 +642,8 @@ Item {
   // ----- things dropped on this window from elsewhere (or from another Files window) -----
 
   property bool draggingOut: false  // a drag that started in this window (its list must not change under it)
+  property var dragSource: null     // the window's DragSource.qml
+  property bool gripPressed: false  // the button is down on an item's icon or name: that drags it, no selection box
   property string dropTarget: ""    // the folder being hovered by a drag, for its highlight
   property string dropText: ""      // what letting go would do
 

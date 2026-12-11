@@ -223,10 +223,34 @@ let
       };
     };
   };
-in
-{
-  home.file = lib.mapAttrs' (id: item: {
+  gameEntries = {
+    # A non-Steam game: the id belongs to the shortcut added in Steam (to
+    # ~/Games/GenshinImpact/HYP.exe), so re-adding it there may change it.
+    genshin-impact = mkDesktopItem "genshin-impact" {
+      desktopName = "Genshin Impact";
+      icon = "${../../../assets/game-icons/genshin-impact.png}";
+      exec = "steam steam://rungameid/11838120999679688704";
+      categories = [ "Game" ];
+    };
+
+    # Same filename epic-sync-shortcuts (../fortnite.nix) would generate; it
+    # leaves this one alone because it's a link.
+    epic-games-Fortnite = mkDesktopItem "epic-games-Fortnite" {
+      desktopName = "Fortnite";
+      icon = "${../../../assets/game-icons/fortnite.png}";
+      exec = ''epic-games "com.epicgames.launcher://apps/fn:4fe75bbc5a674f4f9b356b5c90567da5:Fortnite?action=launch"'';
+      categories = [ "Game" ];
+    };
+  };
+
+  install = lib.mapAttrs' (id: item: {
     name = ".local/share/applications/${id}.desktop";
     value.source = "${item}/share/applications/${id}.desktop";
-  }) (hiddenEntries // editedEntries);
+  });
+in
+{
+  home.file =
+    install (hiddenEntries // editedEntries)
+    # force: replace a hand-made or synced file already at that path.
+    // lib.mapAttrs (_: file: file // { force = true; }) (install gameEntries);
 }

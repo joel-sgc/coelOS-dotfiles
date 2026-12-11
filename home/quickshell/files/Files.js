@@ -54,6 +54,16 @@ function pretty(uri, home) {
   return p === home ? "~" : p.indexOf(home + "/") === 0 ? "~" + p.slice(home.length) : p;
 }
 
+// Would dropping these there do anything? Not a folder onto itself or into its own insides,
+// and not a move back into the folder they are already in (a copy there makes a second one,
+// and a link too, so those are fine).
+function canDrop(urls, dest, action, trash) {
+  if (trash || !urls.length) return true;
+  const bare = u => u.replace(/\/+$/, "");
+  if (urls.some(u => sameFolder(u, dest) || bare(dest).indexOf(bare(u) + "/") === 0)) return false;
+  return action !== "auto" || !urls.every(u => sameFolder(parent(u), dest));
+}
+
 // ----- phones and servers (gvfs) -----
 
 function isPhone(uri) { return /^(mtp|gphoto2|ptp|afc):\/\//i.test(uri); }

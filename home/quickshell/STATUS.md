@@ -419,12 +419,16 @@ All disk access goes through the GIO helper; changes run as jobs in `modules/fil
 - Bulk rename (F2 or the menu with several marked): `Files.js` `bulkPlan` makes the preview (find is a JS regex, {n}
   numbers only the items that match); the `rename-many` job is all-or-nothing and routes chains and swaps through
   temporary names. Undo is the same job in reverse.
-- Drops (`FolderDrop.qml`, on folder rows, sidebar rows, Trash and the pane): files, web links (`fetch` job via curl,
-  http/https only) and text (`write-text`) dropped from other apps or windows. Always accepted as a *copy* so the source
-  never deletes; moving is Files' job (`drop` job, mode auto = move on one filesystem, else copy). The other app's
-  proposed action gives link/copy; Move or no hint = auto (Wayland can't tell "no modifier" from ctrl). Spring-loading
-  only for external drags: a list refresh under an in-window drag destroys the source and cancels it.
-  Not tested: a GTK/browser source (only in-window drags under Xvfb).
+- Dragging (`DragSource.qml` out, `FolderDrop.qml` in: folder rows and tiles, sidebar, Trash, path-bar crumbs, the up
+  button, the parent column, the pane). Files, web links (`fetch` job, http/https only) and text (`write-text`) from
+  other apps too. Always accepted as a *copy* so the source never deletes; moving is Files' job (`drop` job, auto = move
+  on one filesystem, else copy). Ctrl as the drag starts copies, ctrl+shift links.
+  Keep these, each broke dragging for real: the drag belongs to one window-level object, not the row (hover-to-open
+  rebuilds rows and killed it); a press on an item's grip disables the box selection (its smaller threshold won every
+  drag); a `DropArea` never refuses a drag it could take later (Qt won't re-offer while the pointer stays inside).
+  Known limit: after a folder opens by hovering, releasing without moving the mouse at all does nothing.
+  `tests/files/test_coel_drag.py` drives the real window on a headless Sway with a virtual mouse that moves in small
+  steps; an X11/xdotool test with big jumps passes even when dragging is broken. Not tested: a GTK/browser source.
 - Extract (right-click an archive: "Extract here" / "Extract to “name/”"): the `extract` job runs bsdtar into a hidden
   scratch folder beside the destination and moves the result in only when it finished, so a bad archive or a stop leaves
   nothing; bsdtar refuses `../`, absolute and symlink-escaping paths. Local files only, no progress bar (bsdtar gives none).

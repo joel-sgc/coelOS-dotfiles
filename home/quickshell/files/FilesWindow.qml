@@ -375,6 +375,8 @@ FloatingWindow {
       onDone: keys.forceActiveFocus()
     }
 
+    DragSource { browser: browser }
+
     Sidebar {
       id: sidebar
       enabled: !win.modal

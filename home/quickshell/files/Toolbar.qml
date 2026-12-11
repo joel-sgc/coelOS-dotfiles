@@ -38,12 +38,14 @@ Rectangle {
     property string icon
     property bool on: true
     property bool lit: false      // a toggle that is on
+    property string dropUri: ""    // dropping files on it puts them there
     signal clicked()
     implicitWidth: 30
     implicitHeight: 30
     radius: 6
     color: nav.lit || on && area.containsMouse ? Pal.edge : "transparent"
     PhIcon { anchors.centerIn: parent; name: nav.icon; color: nav.lit ? Pal.blue : nav.on ? Pal.fg : "#4b5263" }
+    Loader { active: nav.dropUri !== ""; anchors.fill: parent; sourceComponent: FolderDrop { browser: bar.browser; dest: nav.dropUri } }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: if (nav.on) { bar.stop(); nav.clicked(); } }
   }
 
@@ -53,7 +55,7 @@ Rectangle {
 
     Nav { icon: "arrow-left"; on: bar.browser.back.length > 0; onClicked: bar.browser.goBack() }
     Nav { visible: !bar.compact; icon: "arrow-right"; on: bar.browser.forward.length > 0; onClicked: bar.browser.goForward() }
-    Nav { icon: "arrow-up"; on: F.parent(bar.browser.uri) !== ""; onClicked: bar.browser.up() }
+    Nav { icon: "arrow-up"; on: F.parent(bar.browser.uri) !== ""; dropUri: bar.browser.inTrash ? "" : F.parent(bar.browser.uri); onClicked: bar.browser.up() }
 
     Rectangle {
       Layout.fillWidth: true
@@ -108,6 +110,12 @@ Rectangle {
                   font.pixelSize: 13
                   color: crumb.last ? Pal.fg : Pal.dim
                 }
+              }
+              // drop on a folder along the path to put things there
+              Loader {
+                active: crumb.modelData.uri !== "" && !crumb.last && !bar.browser.inTrash
+                anchors.fill: parent
+                sourceComponent: FolderDrop { browser: bar.browser; dest: crumb.modelData.uri }
               }
               MouseArea {
                 id: crumbArea

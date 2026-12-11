@@ -72,6 +72,8 @@ let
         icon=$(sed -n 's/^Icon=//p' "$f" | head -n 1)
         id=''${link#*apps/}; id=''${id%%\?*}; id=''${id##*:}
         out=$apps/epic-games-$id.desktop
+        # A link is an entry declared in Nix (apps/desktop-entries.nix).
+        if [ -L "$out" ]; then keep+=("$out"); continue; fi
         printf '%s\n' '[Desktop Entry]' 'Type=Application' "Name=$name" \
           "Exec=${epic-games}/bin/epic-games \"$link\"" "Icon=$icon" 'Terminal=false' \
           'Categories=Game;' 'X-Coel-Epic-Shortcut=true' > "$out.tmp"

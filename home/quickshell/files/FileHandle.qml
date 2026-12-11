@@ -3,7 +3,7 @@ import QtQuick
 // What a row or tile does with the mouse: hover; select on press; ctrl-click marks
 // or unmarks one, shift-click marks everything between it and the last one clicked
 // (ctrl-shift adds that range to what is marked), a plain click clears the marks; open on double-click;
-// be dragged out to another app (all the marked ones, when it is one of them).
+// be dragged onto a folder or another app (all the marked ones, when it is one of them).
 Item {
   id: handle
   required property var browser
@@ -18,22 +18,27 @@ Item {
   function other() { if (browser.renaming !== "" && !browser.sameAsRenaming(entry)) browser.renaming = ""; }
 
   anchors.fill: parent
-  Drag.dragType: Drag.Automatic
-  Drag.active: dragger.active
-  Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
-  Drag.proposedAction: Qt.MoveAction
-  Drag.mimeData: ({ "text/uri-list": handle.browser.dragUris(handle.entry).join("\r\n") + "\r\n" })
 
   Item {
     x: handle.grip.x
     y: handle.grip.y
     width: handle.grip.width
     height: handle.grip.height
+    // A press here is for the item: the selection box must not start from it. (It would otherwise
+    // win every time, since a mouse moved bit by bit passes its smaller threshold first.)
+    PointHandler {
+      acceptedButtons: Qt.LeftButton
+      onActiveChanged: {
+        handle.browser.gripPressed = active;
+        if (active) handle.browser.dragSource.prepare(handle.entry);
+      }
+    }
     DragHandler {
       id: dragger
       target: null
       dragThreshold: 14   // a click that wobbles is still a click
-      onActiveChanged: { handle.browser.draggingOut = active; if (active) handle.browser.select(handle.index); }
+      // from here on the drag is the window's (DragSource.qml), and outlives this row
+      onActiveChanged: if (active) { handle.browser.select(handle.index); handle.browser.dragSource.start(centroid.modifiers); }
     }
   }
   HoverHandler { id: hover }

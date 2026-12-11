@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "files", "Files.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES, bandHits, filterLabel, isPhone, hasTrash, phoneName, onlyStorage };")();
+const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES, bandHits, filterLabel, isPhone, hasTrash, phoneName, onlyStorage, canDrop };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -600,6 +600,20 @@ test("a phone with one storage is opened straight into it", () => {
   eq(F.onlyStorage(root, [{ uri: root + "x", dir: false }]), "");
   eq(F.onlyStorage(inner.uri, [{ uri: inner.uri + "/DCIM", dir: true }]), "");    // only at the top
   eq(F.onlyStorage("sftp://host/", [{ uri: "sftp://host/home", dir: true }]), "");
+});
+
+test("where a drag can be dropped", () => {
+  const w = "file:///h/work", a = w + "/a.txt", dir = w + "/folder";
+  eq(F.canDrop([a], dir, "auto", false), true);
+  eq(F.canDrop([a], "file:///h", "auto", false), true);                 // up a level
+  eq(F.canDrop([a], w, "auto", false), false);                          // it is already there
+  eq([F.canDrop([a], w, "copy", false), F.canDrop([a], w, "link", false)], [true, true]);
+  eq(F.canDrop([dir], dir, "auto", false), false);                      // onto itself
+  eq(F.canDrop([dir], dir + "/sub", "copy", false), false);             // into its own insides
+  eq(F.canDrop([dir], dir + "-2", "auto", false), true);                // only looks like its inside
+  eq(F.canDrop([a, "file:///elsewhere/b"], w, "auto", false), true);    // one of them would move
+  eq(F.canDrop([a], "", "auto", true), true);                           // the Trash
+  eq(F.canDrop([], w, "auto", false), true);                            // dropped text
 });
 
 module.exports = { passed, failed, results };

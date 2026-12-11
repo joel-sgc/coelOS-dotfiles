@@ -32,7 +32,7 @@ Item {
     id: drag
     parent: band.view
     target: null
-    enabled: band.browser.multi && band.browser.renaming === ""
+    enabled: band.browser.multi && band.browser.renaming === "" && !band.browser.gripPressed
     acceptedButtons: Qt.LeftButton
     acceptedModifiers: Qt.KeyboardModifierMask   // any: ctrl and shift add
     dragThreshold: 6

@@ -166,6 +166,18 @@
           files-ops = filesSuite "files-ops" [ checkPkgs.curl checkPkgs.libarchive ];
           files-portal = filesSuite "files-portal" [ checkPkgs.dbus ];
           files-devices = filesSuite "files-devices" [ ];
+          # the real window on a headless compositor, driven by a virtual mouse
+          files-drag = (filesSuite "files-drag" [ checkPkgs.sway-unwrapped checkPkgs.quickshell checkPkgs.wtype ]).overrideAttrs {
+            nativeBuildInputs = [
+              (checkPkgs.python3.withPackages (p: [ p.pygobject3 p.pywayland ]))
+              checkPkgs.sway-unwrapped
+              checkPkgs.quickshell
+              checkPkgs.wtype
+            ];
+            FONTCONFIG_FILE = checkPkgs.makeFontsConf { fontDirectories = [ checkPkgs.jetbrains-mono ]; };
+            COEL_TEST_WAYLAND_XML = "${checkPkgs.wayland-scanner}/share/wayland/wayland.xml";
+            COEL_TEST_POINTER_XML = "${checkPkgs.wlr-protocols}/share/wlr-protocols/unstable/wlr-virtual-pointer-unstable-v1.xml";
+          };
           files-apps = filesSuite "files-apps" [ ];
           files-props = filesSuite "files-props" [ ];
           files-git = filesSuite "files-git" [ checkPkgs.git ];

@@ -19,6 +19,16 @@ Item {
 
   Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Pal.edge }
 
+  // the column's empty space is the folder above
+  FolderDrop {
+    z: -1
+    enabled: !pane.browser.inTrash && F.parent(pane.browser.uri) !== ""
+    browser: pane.browser
+    dest: F.parent(pane.browser.uri)
+    spring: false
+    inset: true
+  }
+
   Mono {
     visible: F.parent(pane.browser.uri) === ""
     x: 16; y: 16
@@ -64,6 +74,11 @@ Item {
         name: "caret-right"
         font.pixelSize: 11
         color: "#4b5263"
+      }
+      Loader {
+        active: row.modelData.dir && !pane.browser.inTrash
+        anchors.fill: parent
+        sourceComponent: FolderDrop { browser: pane.browser; dest: row.modelData.uri }
       }
       MouseArea {
         id: area

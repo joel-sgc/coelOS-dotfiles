@@ -176,6 +176,11 @@ SUITES = [
           "files/test_coel_remote.py", ("integration",), pymods=("gi",),
           nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf", "gvfs", "openssh", "dbus")),
 
+    Suite("files-drag", "File manager: dragging files in the real window on a headless Wayland compositor", "files", "python",
+          "files/test_coel_drag.py", ("integration",), pymods=("gi", "pywayland"), cmds=("sway", "quickshell", "wtype"),
+          nix=("python3", "python3Packages.pygobject3", "python3Packages.pywayland", "gobject-introspection", "glib", "gdk-pixbuf",
+               "sway-unwrapped", "quickshell", "wtype", "wlr-protocols", "wayland-scanner")),
+
     Suite("files-devices", "File manager helper: drives, the Trash's state, and restoring or deleting for good", "files", "python",
           "files/test_coel_devices.py", ("integration",), pymods=("gi",),
           nix=("python3", "python3Packages.pygobject3", "gobject-introspection", "glib", "gdk-pixbuf")),
