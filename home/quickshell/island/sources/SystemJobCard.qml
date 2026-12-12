@@ -305,7 +305,7 @@ Column {
             Layout.fillWidth: true
             font.pixelSize: 11
             text: modelData
-            color: /error:|Error|FAILED/.test(modelData) ? P.C.err : P.C.mu
+            color: P.C[Job.logTint(modelData)]
           }
         }
       }

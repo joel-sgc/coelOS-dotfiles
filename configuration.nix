@@ -87,6 +87,9 @@
 
   # nftables/firewalld chosen over iptables-legacy per the LUC HIP-compliance
   # investigation (modules/globalprotect/globalprotect-hip-investigation.md).
+  # Both run independently today and either alone satisfies LUC's HIP
+  # firewall check; firewalld stays regardless for the AirDrop/QuickShare
+  # zones (modules/airdrop, modules/quickshare).
   # networking.firewall.package = pkgs.iptables-legacy;
   networking.nftables.enable = true;
   services.firewalld.enable = true;
@@ -127,7 +130,7 @@
   networking.firewall.trustedInterfaces = lib.optional host.features.tailscale "tailscale0";
 
   # mDNS browsing for casting (Chromecast/AirPlay discovery, used by
-  # gnome-network-displays and coel-cast-scan). Browse only: nothing about
+  # coel-cast-scan). Browse only: nothing about
   # this machine is announced on the network (publish off) -- matters on
   # shared campus wifi. openFirewall opens udp 5353 for the replies.
   services.avahi = {

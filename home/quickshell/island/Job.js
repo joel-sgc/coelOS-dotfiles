@@ -141,3 +141,17 @@ function previewRows(gens, deleted, show) {
 }
 
 var KIND_TINT = { rebuild: "bl", update: "cy", "switch": "pu", boot: "pu", terminal: "mu" };
+
+// A log line's colour, by Parts.C key. One classification, first match wins:
+// problems first, then the command that's running, then what kind of work
+// it's reporting, then everything else stays muted.
+function logTint(line) {
+  if (/error|failed/i.test(line)) return "err";
+  if (/warning/i.test(line)) return "ye";
+  if (/^\$ /.test(line)) return "pu";
+  if (/^(copying|fetching|downloading|unpacking)/.test(line)) return "cy";
+  if (/^(building|these)/.test(line)) return "fg";
+  if (/freed|optimising store|deleting unused links|store paths deleted|hard.?linking/i.test(line)) return "gr";
+  if (/activating the configuration|setting up \/etc|the following .*units/i.test(line)) return "bl";
+  return "mu";
+}

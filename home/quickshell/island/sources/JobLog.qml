@@ -3,6 +3,7 @@ import Quickshell.Io
 import "../../services"
 import ".."
 import "../Parts.js" as P
+import "../Job.js" as Job
 
 // The job's log, followed live while the card shows it.
 Column {
@@ -45,8 +46,7 @@ Column {
         width: view.width
         font.pixelSize: 11
         text: modelData
-        color: /error/i.test(modelData) ? P.C.err : /warning/i.test(modelData) ? P.C.ye
-          : /^copying/.test(modelData) ? P.C.cy : /^(building|these|\$)/.test(modelData) ? P.C.fg : P.C.mu
+        color: P.C[Job.logTint(modelData)]
       }
     }
   }

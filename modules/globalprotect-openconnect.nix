@@ -31,9 +31,7 @@ let
       pkgs.openconnect
       pkgs.iproute2
       pkgs.nftables
-      pkgs.iptables
       pkgs.systemd
-      pkgs.gnugrep
       pkgs.gnused
       pkgs.gawk
       pkgs.coreutils

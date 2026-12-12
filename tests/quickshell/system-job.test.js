@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "island", "Job.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const J = new Function(src + "\nreturn { seconds, when, deltaShort, counts, diffRows, shortVersion, chip, glance, errorWhere, errorText, previewRows };")();
+const J = new Function(src + "\nreturn { seconds, when, deltaShort, counts, diffRows, shortVersion, chip, glance, errorWhere, errorText, previewRows, logTint };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -63,6 +63,23 @@ test("the purge preview strikes what the estimate deletes", () => {
   eq(p.rows.map(r => r.gone), [false, false, false]);
   eq(p.more, "+ 2 older, all deleted");
   eq(J.previewRows(gens, [5], 3).more, "+ 2 older, 1 deleted");
+});
+
+test("log lines tint by what they report", () => {
+  eq([
+    J.logTint("error: attribute 'foo' missing"),
+    J.logTint("linux-6.18.65> make[2]: *** FAILED"),
+    J.logTint("warning: unknown setting"),
+    J.logTint("$ nixos-rebuild switch --store-path /nix/store/x"),
+    J.logTint("copying path '/nix/store/x' from 'https://cache.nixos.org'"),
+    J.logTint("building '/nix/store/x.drv'"),
+    J.logTint("these 2 derivations will be built:"),
+    J.logTint("1234 store paths deleted, freeing 2.1 GiB"),
+    J.logTint("freed 512 MB by hard-linking 40 files"),
+    J.logTint("restarting the following units: polkit.service"),
+    J.logTint("activating the configuration..."),
+    J.logTint("linux-6.18.65> checking for module symbol versions... done"),
+  ], ["err", "err", "ye", "pu", "cy", "fg", "fg", "gr", "gr", "bl", "bl", "mu"]);
 });
 
 module.exports = { passed, failed, results };

@@ -73,7 +73,7 @@ OS_INFO="Linux $(uname -r)"
 # running.
 OC_VERSION=""
 if command -v openconnect >/dev/null 2>&1; then
-    OC_VERSION=$(openconnect --version 2>&1 | head -1 | awk '{print $2}') || true
+    OC_VERSION=$(openconnect --version 2>&1 | head -1 | awk '{print $3}') || true
 fi
 CLIENT_VERSION="openconnect-${OC_VERSION:-unknown}"
 
@@ -92,17 +92,12 @@ if [ -n "$IFACE" ]; then
 fi
 
 # Live firewall state. firewalld on this host runs on an nftables backend
-# (see configuration.nix); iptables-legacy is present but inert/superseded
-# -- check both live rather than assume either.
+# (see configuration.nix); iptables-legacy isn't used at all here, so it's
+# left out of the report rather than listed always-disabled.
 NFT_VERSION=$(nft --version 2>/dev/null | awk '{print $2}' | sed 's/^v//' || true)
-IPT_VERSION=$(iptables --version 2>/dev/null | awk '{print $2}' | sed 's/^v//' || true)
 NFT_ENABLED="no"
 if systemctl is-active --quiet nftables 2>/dev/null || systemctl is-active --quiet firewalld 2>/dev/null; then
     NFT_ENABLED="yes"
-fi
-IPT_ENABLED="no"
-if systemctl is-active --quiet iptables 2>/dev/null; then
-    IPT_ENABLED="yes"
 fi
 
 # No AV installed on this host -- report that honestly as an empty list
@@ -159,12 +154,6 @@ $ANTIMALWARE_XML
 		</entry>
 		<entry name="firewall">
 			<list>
-				<entry>
-					<ProductInfo>
-						<Prod vendor="IPTables" name="IPTables" version="${IPT_VERSION}"/>
-						<is-enabled>$IPT_ENABLED</is-enabled>
-					</ProductInfo>
-				</entry>
 				<entry>
 					<ProductInfo>
 						<Prod vendor="The Netfilter Project" name="nftables" version="${NFT_VERSION}"/>
