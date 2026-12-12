@@ -360,9 +360,10 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("coel-random-wallpaper")
     -- -c straight at this repo (not ~/.config/quickshell) so quickshell
     -- hot-reloads on edit while developing the panel. Normal logins use Qt's
-    -- compiled-QML cache; it is wiped on every rebuild (home/hyprland.nix) and
-    -- bypassed by the manual restart script (F4).
-    hl.exec_cmd("@quickshell@/bin/quickshell -c ~/.nixos/home/quickshell")
+    -- compiled-QML cache; it is wiped on every rebuild (home/hyprland.nix).
+    -- Goes through the restart script (also F4) so its pidfile always
+    -- exists -- see restartQuickshell's comment in home/hyprland.nix.
+    hl.exec_cmd("@restartQuickshell@")
 end)
 
 ------------------------------------------------------------------ keybinds

@@ -103,6 +103,18 @@
         "com.bambulab.BambuStudio"
         "com.orcaslicer.OrcaSlicer"
         "com.modrinth.ModrinthApp"
+        # Native Rust/egui Discord client (cz.viceverse.serein). Not on
+        # Flathub -- installed from ViceVerse's own flatpakref, which also
+        # carries its repo's Url= so nix-flatpak can add that remote itself.
+        # Logs in via its own webview and keeps the account token in the
+        # Secret Service keyring, not through Discord's OAuth/bot API --
+        # chosen deliberately over the official Electron client and over
+        # Vesktop-style mods. Re-run `nix-prefetch-url` on the flatpakref
+        # URL below if this sha256 ever goes stale.
+        {
+          flatpakref = "https://viceverse-cz.github.io/Serein/flatpak/serein.flatpakref";
+          sha256 = "1ya81bdniq4rr0cn0cqs7qygxkrx9li9bwd7ycj50gmx34gnb9wn";
+        }
       ];
 
       # ~/server is a link to the sshfs mount under /run/user

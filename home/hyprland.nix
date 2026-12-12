@@ -9,20 +9,30 @@ let
   theme = import ./theme/onedark.nix;
   strip = lib.removePrefix "#";
 
-  # Restarts the panel (F4). Kills every instance of the main shell config
-  # by command line -- `quickshell kill` only finds instances it can match
-  # by config name, and misses orphans -- then relaunches. Deliberately
-  # scoped to the `-c <repo>/home/quickshell` panel: the lock screen and
-  # other `-p` instances must survive. The `[q]` keeps pkill/pgrep from
-  # matching this script's own command line.
+  # Restarts the panel (F4, and the login autostart below -- both go through
+  # this script so the pidfile always exists). Kills the previous instance by
+  # PID, not by command line: Quickshell rewrites its own argv after startup
+  # (confirmed live -- a running instance's /proc/<pid>/cmdline no longer
+  # carries the `-c <path>` it was launched with), so a `pkill -f` pattern
+  # stops matching once the panel's been up for a bit, silently leaving the
+  # old instance running and starting a second one next to it. Two instances
+  # fight over the one Polkit.qml AuthenticationAgent a session may register
+  # (Quickshell.Services.Polkit allows only one); when either dies, polkit is
+  # left with no live agent and every pkexec call -- coel-job's rebuild/purge
+  # included -- fails instantly with "not authorized", no prompt. `exec`
+  # keeps the PID the pidfile just recorded, so this is accurate even though
+  # argv isn't.
   restartQuickshell = pkgs.writeShellScript "restart-quickshell" ''
-    pattern='[q]uickshell -c .*/home/quickshell$'
-    pkill -f "$pattern"
-    for _ in $(seq 1 20); do
-      pgrep -f "$pattern" >/dev/null || break
-      sleep 0.1
-    done
-    pkill -9 -f "$pattern"
+    pidfile="$XDG_RUNTIME_DIR/coel-quickshell.pid"
+    if old=$(cat "$pidfile" 2>/dev/null) && [ -n "$old" ]; then
+      kill "$old" 2>/dev/null
+      for _ in $(seq 1 20); do
+        kill -0 "$old" 2>/dev/null || break
+        sleep 0.1
+      done
+      kill -9 "$old" 2>/dev/null
+    fi
+    echo $$ > "$pidfile"
     QML_DISABLE_DISK_CACHE=1 exec ${pkgs.quickshell}/bin/quickshell -c ~/.nixos/home/quickshell
   '';
 
