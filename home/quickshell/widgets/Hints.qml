@@ -11,7 +11,7 @@ Flow {
       required property var modelData
       spacing: 7
       Mono { text: modelData[0]; color: Pal.yellow }
-      Mono { text: modelData[1]; color: Pal.muted }
+      Mono { text: modelData[1]; color: Pal.overlay1 }
     }
   }
 }

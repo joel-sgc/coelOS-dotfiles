@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import "./widgets"
 
 Scope {
   id: root
@@ -12,18 +13,22 @@ Scope {
   // lightens whatever's underneath instead of competing with a fixed
   // hue, so it stays visible regardless of wallpaper color.
   property int borderWidth: 4
-  property color borderColor: "#14ffffff"
+  // Pal.text (near-white) lightened at low alpha, not a fixed hue -- same
+  // reasoning as before: a flat palette color disappears against a
+  // wallpaper close to it, but lightening whatever's underneath stays
+  // visible regardless of wallpaper color.
+  property color borderColor: Qt.alpha(Pal.text, 0.08)
   // A second, thin stroke traced right along the same rounded-rect edge
   // as the cutout, in a brighter shade than the translucent fill --
   // the fill alone is a soft wash that still fades gradually into
   // whatever's behind it rather than reading as a defined line; this
   // gives the frame an actual edge distinguishing it from the desktop.
-  property color innerAccentColor: "#22ffffff"
+  property color innerAccentColor: Qt.alpha(Pal.text, 0.13)
   property real innerAccentWidth: 1.5
   property int radius: Globals.eyeCandyOff ? 0 : 16
   // Inner shadow cast by the frame onto the screen area (the mockup's
   // "inset 0 6px 18px rgba(0,0,0,0.35)"). Off along with the other eye candy.
-  property color shadowColor: Qt.rgba(0, 0, 0, 0.35)
+  property color shadowColor: Qt.alpha(Pal.crust, 0.35)
   property int shadowBlur: 18
   property int shadowOffsetY: 6
   property bool enabled: true

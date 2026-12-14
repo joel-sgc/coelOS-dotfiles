@@ -16,6 +16,8 @@ const src = fs
     'utf8',
   )
   .replace(/^\.pragma library\s*$/m, '');
+// setPalette() is never called here, so C keeps its built-in One Dark
+// defaults -- this tests the real fallback values, same as before.
 const P = new Function(src + '\nreturn { accent, dimColor, fillColor, C };')();
 
 const results = [];

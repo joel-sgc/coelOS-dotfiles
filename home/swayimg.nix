@@ -2,6 +2,9 @@
 
 # The image viewer (the default for pictures: home/mimeapps.nix). swayimg rather than imv because it
 # turns photos the way the camera says (EXIF orientation); imv 5 shows them as stored.
+let
+  theme = (import ./theme/default.nix).theme;
+in
 {
   home.packages = [ pkgs.swayimg ];
 
@@ -12,7 +15,7 @@
 
     [viewer]
     # the One Dark background instead of a see-through window
-    window = #282c34ff
+    window = ${theme.base}ff
 
     [list]
     # opening one picture lists its folder, so the arrow keys move between pictures

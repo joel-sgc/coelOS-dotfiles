@@ -12,16 +12,16 @@ Rectangle {
   property var source: null           // ShellScreen | Toplevel | null
   property bool live: false
   property string glyph: "app-window"
-  property color accent: Pal.dim
+  property color accent: Pal.overlay2
   property string iconPath: ""        // app icon file, preferred over glyph
   property string badge: ""           // bottom-right label (e.g. "ws 2")
   property bool showBar: false        // faux title bar on the fallback tile
 
-  color: Pal.deep
+  color: Pal.crust
   radius: Globals.eyeCandyOff ? 0 : 4
   clip: true
   border.width: 1
-  border.color: "#3e4451"
+  border.color: Pal.surface2
 
   ScreencopyView {
     id: view
@@ -45,7 +45,7 @@ Rectangle {
       visible: thumb.showBar
       anchors { left: parent.left; right: parent.right; top: parent.top }
       height: 8
-      color: Pal.edge
+      color: Pal.surface1
       Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 2; color: thumb.accent }
     }
     Image {
@@ -73,6 +73,6 @@ Rectangle {
     anchors { right: parent.right; bottom: parent.bottom; rightMargin: 5; bottomMargin: 3 }
     text: thumb.badge
     font.pixelSize: 10
-    color: Pal.muted
+    color: Pal.overlay1
   }
 }

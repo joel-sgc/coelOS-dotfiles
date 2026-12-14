@@ -37,8 +37,8 @@ Item {
     width: root.panelWidth
     height: F.menuHeight(items)
     radius: 10
-    color: Pal.card
-    border { width: 1; color: Pal.faint }
+    color: Pal.base
+    border { width: 1; color: Pal.surface2 }
 
     // a soft shadow under it, as the other modals have
     Rectangle { z: -1; anchors.fill: parent; anchors.topMargin: 10; anchors.margins: -2; radius: 12; color: "#59000000" }
@@ -57,14 +57,14 @@ Item {
           width: parent.width
           height: line ? 9 : heading ? 26 : 28
 
-          Rectangle { visible: row.line; anchors.centerIn: parent; width: parent.width - 12; height: 1; color: Pal.edge }
+          Rectangle { visible: row.line; anchors.centerIn: parent; width: parent.width - 12; height: 1; color: Pal.surface1 }
           Mono {
             visible: row.heading
             x: 10
             anchors.verticalCenter: parent.verticalCenter
             text: row.heading ? row.modelData.head : ""
             textFormat: Text.PlainText
-            color: Pal.muted
+            color: Pal.overlay1
           }
 
           Rectangle {
@@ -79,7 +79,7 @@ Item {
               name: row.modelData.icon || "check"
               visible: !!row.modelData.icon
               font.pixelSize: 14
-              color: row.modelData.red ? Pal.red : row.modelData.icon === "check" ? Pal.blue : Pal.dim
+              color: row.modelData.red ? Pal.red : row.modelData.icon === "check" ? Pal.blue : Pal.overlay2
             }
             Mono {
               x: 34
@@ -88,7 +88,7 @@ Item {
               elide: Text.ElideMiddle
               textFormat: Text.PlainText
               text: row.modelData.label || ""
-              color: row.modelData.red ? Pal.red : Pal.fg
+              color: row.modelData.red ? Pal.red : Pal.subtext1
               font.weight: row.modelData.bold ? Font.Medium : Font.Normal
               font.pixelSize: 13
             }
@@ -97,7 +97,7 @@ Item {
               visible: !row.modelData.sub
               anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
               text: row.modelData.key || ""
-              color: Pal.muted
+              color: Pal.overlay1
               font.pixelSize: 12
             }
             PhIcon {
@@ -105,7 +105,7 @@ Item {
               anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
               name: "caret-right"
               font.pixelSize: 11
-              color: Pal.muted
+              color: Pal.overlay1
             }
             MouseArea {
               id: area

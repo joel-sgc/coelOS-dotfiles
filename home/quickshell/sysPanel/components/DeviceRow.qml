@@ -1,6 +1,7 @@
 import QtQuick
 import "../.."
 import "../Phosphor.js" as Phosphor
+import "../../widgets"
 
 // ===== DEVICE ROW =====
 // One sink/source row in AudioDropdown.qml's output/input sections --
@@ -28,9 +29,9 @@ Column {
   // during that first pass; the real value replaces it immediately after.
   property var row: ({ pwNode: null, mute: false, vol: 0, index: 0, av: true, name: "", isDefault: false, isSel: false, filled: 0, sub: "", locked: false })
   property string dir: "out" // "out" | "in"
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
 
   signal select()
   signal makeDefault()
@@ -45,7 +46,7 @@ Column {
     width: parent.width
     height: 22
     radius: Globals.eyeCandyOff ? 0 : 2
-    color: rowRoot.row.isSel ? "#2f343e" : (rowMouse.containsMouse ? "#2f343e" : "transparent")
+    color: rowRoot.row.isSel ? Pal.surface1 : (rowMouse.containsMouse ? Pal.surface1 : "transparent")
 
     MouseArea {
       id: rowMouse
@@ -142,7 +143,7 @@ Column {
 
       Text {
         text: "░".repeat(20)
-        color: "#404754"
+        color: Pal.surface2
         font.family: "JetBrains Mono"
         font.pixelSize: 13
       }

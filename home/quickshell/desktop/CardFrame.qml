@@ -15,7 +15,7 @@ Item {
   property string sub: ""
   property string summary: ""
   property string icon: ""
-  property color tint: Pal.fg        // title/icon color (the mode's color on heroes)
+  property color tint: Pal.subtext1        // title/icon color (the mode's color on heroes)
   property color dot: "transparent"  // status dot before the title
   property bool minimized: false
   property bool pinned: false
@@ -40,9 +40,9 @@ Item {
     id: bg
     anchors.fill: parent
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: frame.focused ? Pal.blue : Pal.faint
+    border.color: frame.focused ? Pal.blue : Pal.surface2
     Behavior on border.color { ColorAnimation { duration: Globals.eyeCandyOff ? 0 : 120 } }
   }
 
@@ -68,7 +68,7 @@ Item {
       Mono {
         Layout.fillWidth: true
         text: frame.minimized ? frame.summary : (frame.sub !== "" ? "─ " + frame.sub + " ─" : "")
-        color: frame.minimized ? Pal.dim : Pal.muted
+        color: frame.minimized ? Pal.overlay2 : Pal.overlay1
         elide: Text.ElideRight
       }
       RowLayout { id: rightRow; visible: !frame.minimized; spacing: 6 }
@@ -76,7 +76,7 @@ Item {
       TextButton {
         hPad: 6
         onClicked: frame.minToggled()
-        Mono { text: frame.minimized ? "[+]" : "[–]"; color: Pal.muted }
+        Mono { text: frame.minimized ? "[+]" : "[–]"; color: Pal.overlay1 }
       }
     }
 

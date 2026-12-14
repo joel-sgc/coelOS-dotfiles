@@ -13,7 +13,7 @@ Item {
   opacity: ask ? 1 : 0
   Behavior on opacity { NumberAnimation { duration: ask ? 200 : 140 } }
 
-  Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+  Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onClicked: dialog.browser.answer(false); onWheel: wheel => wheel.accepted = true }
 
   Rectangle {
@@ -21,8 +21,8 @@ Item {
     width: Math.min(460, parent.width - 40)
     height: column.implicitHeight + 32
     radius: 16
-    color: Pal.card
-    border { width: 1; color: Pal.faint }
+    color: Pal.base
+    border { width: 1; color: Pal.surface2 }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true }
 
     ColumnLayout {
@@ -34,7 +34,7 @@ Item {
         spacing: 10
         PhIcon { name: "warning"; color: Pal.red; font.pixelSize: 16 }
         Mono { text: dialog.ask ? dialog.ask.title : ""; color: Pal.red; font.weight: Font.Medium; Layout.fillWidth: true; textFormat: Text.PlainText }
-        Mono { text: "[esc]"; color: Pal.muted }
+        Mono { text: "[esc]"; color: Pal.overlay1 }
       }
       Mono {
         Layout.fillWidth: true
@@ -47,15 +47,15 @@ Item {
         Item { Layout.fillWidth: true }
         Rectangle {
           implicitWidth: cancelRow.implicitWidth + 24; implicitHeight: 24; radius: 5
-          color: cancelArea.containsMouse ? Pal.faint : "transparent"
-          border { width: 1; color: Pal.faint }
+          color: cancelArea.containsMouse ? Pal.surface2 : "transparent"
+          border { width: 1; color: Pal.surface2 }
           Row { id: cancelRow; anchors.centerIn: parent; spacing: 6; Mono { text: "cancel" } Mono { text: "esc"; color: Pal.yellow } }
           MouseArea { id: cancelArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dialog.browser.answer(false) }
         }
         Rectangle {
           implicitWidth: goRow.implicitWidth + 24; implicitHeight: 24; radius: 5
           color: goArea.containsMouse ? Qt.lighter(Pal.red, 1.1) : Pal.red
-          Row { id: goRow; anchors.centerIn: parent; spacing: 6; Mono { text: dialog.ask ? dialog.ask.label : ""; color: Pal.card; font.weight: Font.Medium } Mono { text: "Delete"; color: Pal.card } }
+          Row { id: goRow; anchors.centerIn: parent; spacing: 6; Mono { text: dialog.ask ? dialog.ask.label : ""; color: Pal.base; font.weight: Font.Medium } Mono { text: "Delete"; color: Pal.base } }
           MouseArea { id: goArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dialog.browser.answer(true) }
         }
       }

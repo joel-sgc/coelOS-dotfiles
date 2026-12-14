@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import "../desktop/Layout.js" as DeskLayout
 import "../services"
+import "../widgets"
 
 // Automatic modes: what you're doing right now, inferred, with a manual override.
 // Design: example/Desktop Board.dc.html ("Seven modes", "who wins").
@@ -43,13 +44,13 @@ Singleton {
     "morning": { dnd: false },
   })
   readonly property var info: ({
-    "gaming": { label: "gaming", icon: "game-controller", color: "#d19a66" },
-    "class": { label: "class", icon: "chalkboard-teacher", color: "#61afef" },
-    "deep_work": { label: "deep work", icon: "target", color: "#ef596f" },
-    "printing": { label: "printing", icon: "printer", color: "#2bbac5" },
-    "music": { label: "music", icon: "music-notes", color: "#89ca78" },
-    "evening": { label: "evening", icon: "moon-stars", color: "#d55fde" },
-    "morning": { label: "morning", icon: "sun-horizon", color: "#e5c07b" },
+    "gaming": { label: "gaming", icon: "game-controller", color: Pal.peach },
+    "class": { label: "class", icon: "chalkboard-teacher", color: Pal.blue },
+    "deep_work": { label: "deep work", icon: "target", color: Pal.red },
+    "printing": { label: "printing", icon: "printer", color: Pal.teal },
+    "music": { label: "music", icon: "music-notes", color: Pal.green },
+    "evening": { label: "evening", icon: "moon-stars", color: Pal.mauve },
+    "morning": { label: "morning", icon: "sun-horizon", color: Pal.yellow },
   })
 
   // ---- config ----

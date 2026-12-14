@@ -1,4 +1,5 @@
 import QtQuick
+import "../../widgets"
 
 // ===== CORE ROW =====
 // One per-core usage row in SystemDropdown.qml's cpu section -- label |
@@ -17,10 +18,10 @@ Item {
 
   property var core: ({ pct: 0 })
   property int coreIndex: 0
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
 
   implicitHeight: 16
 

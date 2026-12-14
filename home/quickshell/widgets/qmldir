@@ -1,4 +1,5 @@
 singleton Pal 1.0 Pal.qml
+singleton Themes 1.0 Themes.qml
 Mono 1.0 Mono.qml
 PhIcon 1.0 PhIcon.qml
 Box 1.0 Box.qml

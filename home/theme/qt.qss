@@ -3,8 +3,8 @@
    and sidebar come from kdeglobals, written by the same file. */
 
 QMenu {
-  background: @card@;
-  border: 1px solid @faint@;
+  background: @base@;
+  border: 1px solid @surface2@;
   border-radius: 8px;
   padding: 4px;
 }
@@ -14,40 +14,40 @@ QMenu::item {
   border-radius: 5px;
 }
 QMenu::item:selected { background: @track@; color: @blue@; }
-QMenu::item:disabled { color: @muted@; }
-QMenu::separator { height: 1px; background: @faint@; margin: 4px 0; }
+QMenu::item:disabled { color: @overlay1@; }
+QMenu::separator { height: 1px; background: @surface2@; margin: 4px 0; }
 
 QToolTip {
-  background: @card@;
-  color: @fg@;
-  border: 1px solid @faint@;
+  background: @base@;
+  color: @subtext1@;
+  border: 1px solid @surface2@;
   padding: 3px 6px;
 }
 
 QLineEdit {
-  background: @deep@;
+  background: @crust@;
   border: none;
-  border-bottom: 1px solid @faint@;
+  border-bottom: 1px solid @surface2@;
   padding: 3px 8px;
   selection-background-color: @blue@;
-  selection-color: @card@;
+  selection-color: @base@;
 }
-QLineEdit:focus { background: @raised@; border-bottom-color: @blue@; }
+QLineEdit:focus { background: @surface0@; border-bottom-color: @blue@; }
 
 QPushButton {
   border: none;
   border-radius: 2px;
-  background: @edge@;
+  background: @surface1@;
   padding: 4px 12px;
 }
-QPushButton:hover { background: @faint@; }
-QPushButton:default { background: @blue@; color: @card@; }
-QPushButton:disabled { color: @muted@; }
+QPushButton:hover { background: @surface2@; }
+QPushButton:default { background: @blue@; color: @base@; }
+QPushButton:disabled { color: @overlay1@; }
 
 QToolBar {
-  background: @card@;
+  background: @base@;
   border: none;
-  border-bottom: 1px solid @faint@;
+  border-bottom: 1px solid @surface2@;
   padding: 4px 6px;
   spacing: 2px;
 }
@@ -64,26 +64,26 @@ QToolBar QToolButton::menu-button {
   background: transparent;
   width: 16px;
 }
-QToolBar QToolButton:hover { background: @faint@; }
+QToolBar QToolButton:hover { background: @surface2@; }
 QToolBar QToolButton:checked,
-QToolBar QToolButton:pressed { background: @edge@; }
+QToolBar QToolButton:pressed { background: @surface1@; }
 
 QTabBar::tab {
   background: transparent;
-  color: @muted@;
+  color: @overlay1@;
   border: none;
   border-radius: 5px;
   padding: 3px 12px;
   margin: 3px 2px;
 }
-QTabBar::tab:selected { background: @edge@; color: @fg@; }
+QTabBar::tab:selected { background: @surface1@; color: @subtext1@; }
 
-QMainWindow::separator { background: @faint@; width: 1px; height: 1px; }
-QSplitter::handle { background: @faint@; }
+QMainWindow::separator { background: @surface2@; width: 1px; height: 1px; }
+QSplitter::handle { background: @surface2@; }
 
 QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
 QScrollBar:horizontal { background: transparent; height: 8px; margin: 0; }
-QScrollBar::handle { background: @faint@; border-radius: 4px; min-width: 24px; min-height: 24px; }
-QScrollBar::handle:hover { background: @muted@; }
+QScrollBar::handle { background: @surface2@; border-radius: 4px; min-width: 24px; min-height: 24px; }
+QScrollBar::handle:hover { background: @overlay1@; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }

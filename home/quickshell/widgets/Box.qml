@@ -10,10 +10,10 @@ Item {
   id: box
 
   property string legend: ""
-  property color legendColor: Pal.muted
+  property color legendColor: Pal.overlay1
   property string rightLegend: ""
-  property color rightColor: Pal.muted
-  property color borderColor: Pal.faint
+  property color rightColor: Pal.overlay1
+  property color borderColor: Pal.surface2
   property color fillColor: "transparent"
   property int padTop: 14
   property int padSide: 8
@@ -48,7 +48,7 @@ Item {
     y: -height / 2
     width: leftRow.implicitWidth + 12
     height: leftRow.implicitHeight
-    color: Pal.card
+    color: Pal.base
     Row {
       id: leftRow
       anchors.centerIn: parent
@@ -64,7 +64,7 @@ Item {
     y: -height / 2
     width: rightRow.implicitWidth + 12
     height: rightRow.implicitHeight
-    color: Pal.card
+    color: Pal.base
     Row {
       id: rightRow
       anchors.centerIn: parent

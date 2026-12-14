@@ -28,9 +28,9 @@ Item {
     id: bg
     anchors.fill: parent
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: chip.open ? Pal.blue : Pal.faint
+    border.color: chip.open ? Pal.blue : Pal.surface2
   }
   RowLayout {
     id: row
@@ -39,12 +39,12 @@ Item {
     spacing: 8
     PhIcon { name: chip.inf.icon; color: chip.inf.color; font.pixelSize: 14 }
     Mono { text: Modes.label; color: chip.inf.color; font.weight: Font.Medium }
-    Mono { visible: Modes.why !== ""; text: "─"; color: Pal.muted }
+    Mono { visible: Modes.why !== ""; text: "─"; color: Pal.overlay1 }
     Mono { visible: Modes.why !== ""; text: Modes.why; Layout.maximumWidth: 420; elide: Text.ElideRight }
-    Mono { text: "─"; color: Pal.muted }
+    Mono { text: "─"; color: Pal.overlay1 }
     PhIcon { visible: Modes.manual; name: "push-pin"; fill: true; color: Pal.yellow; font.pixelSize: 12 }
     Mono { visible: Modes.manual; text: "pinned"; color: Pal.yellow }
-    Mono { text: Modes.manual ? Modes.holdText : "auto"; color: Pal.muted }
+    Mono { text: Modes.manual ? Modes.holdText : "auto"; color: Pal.overlay1 }
     Item { implicitWidth: 2 }
     Mono { text: "M"; color: Pal.yellow }
   }

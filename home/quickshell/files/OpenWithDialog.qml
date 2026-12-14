@@ -18,7 +18,7 @@ Item {
   opacity: ow ? 1 : 0
   Behavior on opacity { NumberAnimation { duration: ow ? 200 : 140 } }
 
-  Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+  Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onClicked: dialog.browser.openWithClose(); onWheel: wheel => wheel.accepted = true }
 
   Rectangle {
@@ -26,8 +26,8 @@ Item {
     width: Math.min(520, parent.width - 40)
     height: column.implicitHeight + 32
     radius: 16
-    color: Pal.card
-    border { width: 1; color: Pal.faint }
+    color: Pal.base
+    border { width: 1; color: Pal.surface2 }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
 
     ColumnLayout {
@@ -39,8 +39,8 @@ Item {
         spacing: 10
         PhIcon { name: "app-window"; color: Pal.blue; font.pixelSize: 16 }
         Mono { text: "open with"; color: Pal.blue; font.weight: Font.Medium }
-        Mono { Layout.fillWidth: true; text: "─ " + (dialog.ow ? dialog.ow.entry.name : "") + " ─"; color: Pal.muted; elide: Text.ElideMiddle; textFormat: Text.PlainText }
-        Mono { text: "[esc]"; color: Pal.muted }
+        Mono { Layout.fillWidth: true; text: "─ " + (dialog.ow ? dialog.ow.entry.name : "") + " ─"; color: Pal.overlay1; elide: Text.ElideMiddle; textFormat: Text.PlainText }
+        Mono { text: "[esc]"; color: Pal.overlay1 }
       }
 
       // what has been typed
@@ -48,17 +48,17 @@ Item {
         Layout.fillWidth: true
         implicitHeight: 30
         radius: 6
-        color: "#21252b"
-        border { width: 1; color: dialog.ow && dialog.ow.filter !== "" ? Pal.blue : Pal.faint }
+        color: Pal.mantle
+        border { width: 1; color: dialog.ow && dialog.ow.filter !== "" ? Pal.blue : Pal.surface2 }
         Row {
           anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
           spacing: 8
-          PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "magnifying-glass"; font.pixelSize: 13; color: Pal.muted }
+          PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "magnifying-glass"; font.pixelSize: 13; color: Pal.overlay1 }
           Mono {
             anchors.verticalCenter: parent.verticalCenter
             text: dialog.ow && dialog.ow.filter !== "" ? dialog.ow.filter : (dialog.ow && dialog.ow.all ? "type to find any app" : "type to narrow " + dialog.shown.length + (dialog.shown.length === 1 ? " app" : " apps"))
             textFormat: Text.PlainText
-            color: dialog.ow && dialog.ow.filter !== "" ? Pal.fg : Pal.muted
+            color: dialog.ow && dialog.ow.filter !== "" ? Pal.subtext1 : Pal.overlay1
           }
         }
       }
@@ -69,7 +69,7 @@ Item {
         Mono {
           visible: dialog.ow && dialog.ow.apps === null
           text: "looking…"
-          color: Pal.muted
+          color: Pal.overlay1
           Layout.leftMargin: 8
         }
         Mono {
@@ -77,7 +77,7 @@ Item {
           Layout.fillWidth: true
           Layout.leftMargin: 8
           wrapMode: Text.Wrap
-          color: Pal.muted
+          color: Pal.overlay1
           text: dialog.ow && dialog.ow.filter !== "" ? "no app matches" : "nothing is registered for this kind of file · “more apps” lists everything"
         }
       }
@@ -109,7 +109,7 @@ Item {
             anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
             spacing: 10
             Mono { text: row.modelData.name; textFormat: Text.PlainText; font.weight: row.modelData.default ? Font.Medium : Font.Normal; font.pixelSize: 13 }
-            Mono { visible: row.modelData.terminal; text: "in terminal"; color: Pal.muted; font.pixelSize: 11 }
+            Mono { visible: row.modelData.terminal; text: "in terminal"; color: Pal.overlay1; font.pixelSize: 11 }
           }
           Mono { visible: row.modelData.default; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: "default"; color: Pal.green; font.pixelSize: 11 }
           MouseArea {
@@ -128,7 +128,7 @@ Item {
           anchors.right: parent.right
           width: 3
           radius: 1.5
-          color: Pal.faint
+          color: Pal.surface2
           y: list.visibleArea.yPosition * list.height
           height: Math.max(20, list.visibleArea.heightRatio * list.height)
         }
@@ -152,9 +152,9 @@ Item {
       RowLayout {
         spacing: 12
         Mono { text: "↑↓"; color: Pal.yellow }
-        Mono { text: "move"; color: Pal.muted }
+        Mono { text: "move"; color: Pal.overlay1 }
         Mono { text: "⏎"; color: Pal.yellow }
-        Mono { text: "open"; color: Pal.muted }
+        Mono { text: "open"; color: Pal.overlay1 }
         Item { Layout.fillWidth: true }
         Mono {
           visible: dialog.ow && !dialog.ow.all

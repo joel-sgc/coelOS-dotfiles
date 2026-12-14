@@ -136,18 +136,18 @@ Scope {
       const classes = nd.today.filter(e => e.isClass), evs = classes.length ? classes : nd.today;
       if (evs.length) segs.push({ text: evs.length + (classes.length ? (evs.length === 1 ? " class" : " classes") : (evs.length === 1 ? " event" : " events"))
                                    + " today, first at " + hm(evs[0].start), color: Pal.blue, card: "next" });
-      else segs.push({ text: "nothing on the calendar", color: Pal.muted, card: "next" });
-      if (Printer.status === "printing" && Printer.remainingMin > 0) segs.push({ text: "print finishes " + hm(Date.now() + Printer.remainingMin * 60000), color: Pal.cyan, card: "printer" });
+      else segs.push({ text: "nothing on the calendar", color: Pal.overlay1, card: "next" });
+      if (Printer.status === "printing" && Printer.remainingMin > 0) segs.push({ text: "print finishes " + hm(Date.now() + Printer.remainingMin * 60000), color: Pal.teal, card: "printer" });
       else { const todo = KanbanData.cardsOf(0).length; if (todo) segs.push({ text: todo + (todo === 1 ? " kanban to-do" : " kanban to-dos"), color: Pal.green, card: "kanban" }); }
     } else if (variant === "afternoon") {
       const n = nd.later.find(e => nd.daysFrom(e.start) === 0);
-      segs.push(n ? { text: n.title + " at " + hm(n.start), color: Pal.yellow, card: "next" } : { text: "nothing left today", color: Pal.muted, card: "next" });
-      if (Printer.status === "printing" && Printer.remainingMin > 0) segs.push({ text: "print finishes " + hm(Date.now() + Printer.remainingMin * 60000), color: Pal.cyan, card: "printer" });
+      segs.push(n ? { text: n.title + " at " + hm(n.start), color: Pal.yellow, card: "next" } : { text: "nothing left today", color: Pal.overlay1, card: "next" });
+      if (Printer.status === "printing" && Printer.remainingMin > 0) segs.push({ text: "print finishes " + hm(Date.now() + Printer.remainingMin * 60000), color: Pal.teal, card: "printer" });
       else if (KanbanData.doingCount) segs.push({ text: KanbanData.doingCount + " doing on the kanban", color: Pal.green, card: "kanban" });
     } else {
       const left = nd.later.filter(e => nd.daysFrom(e.start) === 0).length;
-      segs.push({ text: left ? left + " left today" : "nothing left today", color: Pal.muted, card: "next" });
-      if (nd.tomorrowFirst) segs.push({ text: "tomorrow: " + nd.tomorrowFirst.title + " " + hm(nd.tomorrowFirst.start), color: Pal.purple, card: "next" });
+      segs.push({ text: left ? left + " left today" : "nothing left today", color: Pal.overlay1, card: "next" });
+      if (nd.tomorrowFirst) segs.push({ text: "tomorrow: " + nd.tomorrowFirst.title + " " + hm(nd.tomorrowFirst.start), color: Pal.mauve, card: "next" });
       if (PomodoroData.doneToday) segs.push({ text: PomodoroData.doneToday + (PomodoroData.doneToday === 1 ? " pomodoro" : " pomodoros"), color: Pal.red, card: "pomo" });
     }
     const w = weatherSeg();
@@ -258,7 +258,7 @@ Scope {
         y: parent.height * 0.36 + (g.stage >= 1 || !g.candy ? 0 : 8)
         text: g.content.title
         font.pixelSize: 64; font.weight: Font.Medium; font.letterSpacing: -1.3
-        color: Pal.fg
+        color: Pal.subtext1
         opacity: !g.candy ? 1 : g.stage === 1 ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: g.stage >= 2 ? 200 : 200; easing.type: Easing.BezierSpline; easing.bezierCurve: g.stage >= 2 ? P.exit : P.enter } }
         Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: P.enter } }
@@ -277,8 +277,8 @@ Scope {
           Row {
             required property int index
             spacing: 18
-            Mono { visible: parent.index > 0; text: "·"; color: Pal.muted; font.pixelSize: 26 }
-            Mono { text: g.content.segs[parent.index] ? g.content.segs[parent.index].text : ""; color: g.content.segs[parent.index] ? g.content.segs[parent.index].color : Pal.fg; font.pixelSize: 26 }
+            Mono { visible: parent.index > 0; text: "·"; color: Pal.overlay1; font.pixelSize: 26 }
+            Mono { text: g.content.segs[parent.index] ? g.content.segs[parent.index].text : ""; color: g.content.segs[parent.index] ? g.content.segs[parent.index].color : Pal.subtext1; font.pixelSize: 26 }
           }
         }
       }

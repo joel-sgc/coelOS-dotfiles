@@ -46,8 +46,8 @@ CardFrame {
       visible: art.status !== Image.Ready
       gradient: Gradient {
         orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: Pal.cyan }
-        GradientStop { position: 1; color: Pal.purple }
+        GradientStop { position: 0; color: Pal.teal }
+        GradientStop { position: 1; color: Pal.mauve }
       }
     }
     Image {
@@ -67,9 +67,9 @@ CardFrame {
   component Progress: RowLayout {
     Layout.fillWidth: true
     spacing: 10
-    Mono { text: card.mu.fmt(card.mu.position); color: Pal.muted }
+    Mono { text: card.mu.fmt(card.mu.position); color: Pal.overlay1 }
     TBar { Layout.fillWidth: true; implicitHeight: card.big ? 6 : 4; value: card.mu.progress * 100; fill: Pal.green }
-    Mono { text: card.mu.length > 0 ? card.mu.fmt(card.mu.length) : "--:--"; color: Pal.muted }
+    Mono { text: card.mu.length > 0 ? card.mu.fmt(card.mu.length) : "--:--"; color: Pal.overlay1 }
   }
 
   // ----- small -----
@@ -104,7 +104,7 @@ CardFrame {
       spacing: 6
       Mono { Layout.fillWidth: true; text: card.mu.title || "nothing playing"; font.pixelSize: 30; font.weight: Font.Medium; font.letterSpacing: -0.6; elide: Text.ElideRight }
       Mono { Layout.fillWidth: true; text: card.mu.artist; font.pixelSize: 16; color: Pal.green; elide: Text.ElideRight }
-      Mono { Layout.fillWidth: true; visible: text !== ""; text: card.mu.album; color: Pal.muted; elide: Text.ElideRight }
+      Mono { Layout.fillWidth: true; visible: text !== ""; text: card.mu.album; color: Pal.overlay1; elide: Text.ElideRight }
       Progress { Layout.topMargin: 10 }
       RowLayout {
         Layout.fillWidth: true
@@ -114,7 +114,7 @@ CardFrame {
         Ctl { name: card.mu.playing ? "pause" : "play"; font.pixelSize: 28; act: () => card.mu.toggle() }
         Ctl { name: "skip-forward"; font.pixelSize: 22; act: () => card.mu.next() }
         Item { Layout.fillWidth: true }
-        Mono { visible: card.mu.volumePct >= 0; text: "vol " + card.mu.volumePct + "%"; color: Pal.muted }
+        Mono { visible: card.mu.volumePct >= 0; text: "vol " + card.mu.volumePct + "%"; color: Pal.overlay1 }
       }
     }
   }

@@ -2,7 +2,7 @@ import QtQuick
 
 // 1px dashed horizontal rule (QML has no dashed Rectangle border).
 Canvas {
-  property color color: Pal.faint
+  property color color: Pal.surface2
   implicitHeight: 1
   height: 1
   onColorChanged: requestPaint()

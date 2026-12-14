@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell.Widgets
 import Quickshell.Io
 import Quickshell.Services.SystemTray
+import "../../widgets"
 
 // ===== TRAY =====
 // Ported from home/waybar.nix's group/tray-expander -- no expand/collapse

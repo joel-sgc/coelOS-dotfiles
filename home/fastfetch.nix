@@ -15,6 +15,10 @@ let
   logoPath = "${config.xdg.configHome}/fastfetch/ascii-logo.txt";
   # Icons by codepoint (home/icons.nix), so a rewrite can't silently drop them.
   icons = import ./icons.nix { inherit lib; };
+  shared = import ./theme/default.nix;
+  inherit (shared.fastfetch) software hardware;
+  softwareAccent = software;
+  hardwareAccent = hardware;
 in
 {
   # Omarchy-specific `omarchy-*` helper commands swapped for NixOS/flake
@@ -28,7 +32,7 @@ in
       logo = {
         type = "file";
         source = logoPath;
-        color."1" = "#7acdcd";
+        color."1" = softwareAccent;
         padding = {
           top = 3;
           right = 6;
@@ -45,39 +49,39 @@ in
         {
           type = "host";
           key = "${icons.ff-host} PC ";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
         }
         {
           type = "cpu";
           key = "│ ├${icons.ff-cpu} ";
           showPeCoreCount = true;
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
         }
         {
           type = "gpu";
           key = "│ ├${icons.ff-gpu} ";
           detectionMethod = "pci";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
         }
         {
           type = "display";
           key = "│ ├󱄄 ";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
         }
         {
           type = "disk";
           key = "│ ├󰋊 ";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
         }
         {
           type = "memory";
           key = "│ ├${icons.ff-memory} ";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
         }
         {
           type = "swap";
           key = "└ └󰓡 ";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
         }
         {
           type = "custom";
@@ -91,61 +95,61 @@ in
         {
           type = "command";
           key = " OS ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
           text = "echo \"CoelOS $(nixos-version)\"";
         }
         {
           type = "command";
           key = "│ ├󰘬 ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
           text = "git -C \"$HOME/.nixos\" rev-parse --abbrev-ref HEAD";
         }
         {
           type = "command";
           key = "│ ├󰔫 ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
           text = ''grep -A15 "\"nixpkgs\": {" "$HOME/.nixos/flake.lock" | grep -m1 '"ref"' | sed -E 's/.*"ref": *"([^"]+)".*/\1/' '';
         }
         {
           type = "kernel";
           key = "│ ├${icons.ff-kernel} ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
         }
         {
           type = "wm";
           key = "│ ├${icons.ff-wm} ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
         }
         {
           type = "de";
           key = "${icons.ff-de} DE";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
         }
         {
           type = "terminal";
           key = "│ ├${icons.ff-terminal} ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
         }
         {
           type = "packages";
           key = "│ ├󰏖 ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
         }
         {
           type = "wmtheme";
           key = "│ ├󰉼 ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
         }
         {
           type = "command";
           key = "│ ├󰸌 ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
           text = "echo -e \"matugen ${esc}[38m●${esc}[37m●${esc}[36m●${esc}[35m●${esc}[34m●${esc}[33m●${esc}[32m●${esc}[31m●\"";
         }
         {
           type = "terminalfont";
           key = "└ └${icons.ff-font} ";
-          keyColor = "#7acdcd";
+          keyColor = softwareAccent;
         }
         {
           type = "custom";
@@ -160,18 +164,18 @@ in
         {
           type = "command";
           key = "󱦟 OS Age ";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
           text = "echo $(( ($(date +%s) - $(stat -c %W /nix)) / 86400 )) days";
         }
         {
           type = "uptime";
           key = "󱫐 Uptime ";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
         }
         {
           type = "command";
           key = "${icons.ff-update} Update ";
-          keyColor = "#ff99da";
+          keyColor = hardwareAccent;
           text = "stat -c %y /run/current-system | cut -d' ' -f1";
         }
         {

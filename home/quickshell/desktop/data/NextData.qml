@@ -34,7 +34,7 @@ Singleton {
   }
   function dayColor(ms) {
     const n = daysFrom(ms);
-    return n <= 0 ? Pal.red : n === 1 ? Pal.orange : n < 4 ? Pal.yellow : Pal.muted;
+    return n <= 0 ? Pal.red : n === 1 ? Pal.peach : n < 4 ? Pal.yellow : Pal.overlay1;
   }
 
   // ---- events (timed, not deadlines) ----

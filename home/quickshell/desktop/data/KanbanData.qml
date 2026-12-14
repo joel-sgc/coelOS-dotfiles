@@ -88,10 +88,10 @@ Singleton {
     const now = new Date();
     const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
     if (diff === 0) return { text: "today", color: Pal.red, days: 0 };
-    if (diff === 1) return { text: "tomorrow", color: Pal.orange, days: 1 };
+    if (diff === 1) return { text: "tomorrow", color: Pal.peach, days: 1 };
     if (diff < 0) return { text: Qt.formatDate(d, "MMM d").toLowerCase(), color: Pal.red, days: diff };
-    if (diff < 7) return { text: Qt.formatDate(d, "ddd").toLowerCase(), color: Pal.muted, days: diff };
-    return { text: Qt.formatDate(d, "MMM d").toLowerCase(), color: Pal.muted, days: diff };
+    if (diff < 7) return { text: Qt.formatDate(d, "ddd").toLowerCase(), color: Pal.overlay1, days: diff };
+    return { text: Qt.formatDate(d, "MMM d").toLowerCase(), color: Pal.overlay1, days: diff };
   }
 
   // ----- persistence -----

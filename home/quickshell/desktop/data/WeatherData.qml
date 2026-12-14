@@ -42,14 +42,14 @@ Singleton {
 
   // WMO weather code -> {name, fill, color}
   function spec(c, day) {
-    if (c === 0) return day ? { name: "sun", fill: true, color: Pal.yellow } : { name: "moon-stars", fill: false, color: Pal.purple };
-    if (c <= 2) return day ? { name: "cloud-sun", fill: true, color: Pal.yellow } : { name: "moon-stars", fill: false, color: Pal.purple };
-    if (c === 3) return { name: "cloud", fill: false, color: Pal.dim };
-    if (c === 45 || c === 48) return { name: "cloud-fog", fill: false, color: Pal.dim };
+    if (c === 0) return day ? { name: "sun", fill: true, color: Pal.yellow } : { name: "moon-stars", fill: false, color: Pal.mauve };
+    if (c <= 2) return day ? { name: "cloud-sun", fill: true, color: Pal.yellow } : { name: "moon-stars", fill: false, color: Pal.mauve };
+    if (c === 3) return { name: "cloud", fill: false, color: Pal.overlay2 };
+    if (c === 45 || c === 48) return { name: "cloud-fog", fill: false, color: Pal.overlay2 };
     if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return { name: "cloud-rain", fill: false, color: Pal.blue };
-    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { name: "cloud-snow", fill: false, color: Pal.fg };
-    if (c >= 95) return { name: "cloud-lightning", fill: false, color: Pal.orange };
-    return { name: "cloud", fill: false, color: Pal.dim };
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { name: "cloud-snow", fill: false, color: Pal.subtext1 };
+    if (c >= 95) return { name: "cloud-lightning", fill: false, color: Pal.peach };
+    return { name: "cloud", fill: false, color: Pal.overlay2 };
   }
   function label(c) {
     if (c === 0) return "clear";
@@ -70,9 +70,9 @@ Singleton {
   function uvInfo(u) {
     if (u < 3) return { text: "low", color: Pal.green };
     if (u < 6) return { text: "mod", color: Pal.yellow };
-    if (u < 8) return { text: "high", color: Pal.orange };
+    if (u < 8) return { text: "high", color: Pal.peach };
     if (u < 11) return { text: "v.high", color: Pal.red };
-    return { text: "extreme", color: Pal.purple };
+    return { text: "extreme", color: Pal.mauve };
   }
   readonly property int firstRain: {
     for (let i = 0; i < hourly.length; i++) if (hourly[i].pop >= 50) return i;

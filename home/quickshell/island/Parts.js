@@ -7,7 +7,11 @@
 // with these plain objects and IslandPart.qml draws them, so a source never
 // builds QML itself. Design source: example/Pill Board.dc.html (the `K` kit).
 
-// One Dark, exactly the mockup's `C`.
+// One Dark defaults -- IslandEngine.qml overwrites these with the active
+// palette via setPalette() as soon as it loads. A `.pragma library` script
+// can't `import` a QML singleton itself (confirmed live: a parse error,
+// "Unexpected token `import'"), so the palette comes in through this setter
+// from a real QML file instead, rather than this file reading Pal directly.
 const C = {
   bg: "#282c34", sf: "#404754", fg: "#abb2bf", mu: "#5c6370",
   red: "#ef596f", err: "#f44747", or: "#d19a66", ye: "#e5c07b",
@@ -15,6 +19,7 @@ const C = {
   // Region picker defaults: 62 % shade over the screen, 6 % purple inside the box.
   dimColor: "#9e282c34", fillColor: "#0fd55fde",
 };
+function setPalette(p) { Object.assign(C, p); }
 
 // `coel-ask-screen color=<name>`: the region box and the answer tooltip.
 const accents = { low_contrast: "#00000000", blue: C.bl, green: C.gr, red: C.red, yellow: C.ye, orange: C.or, cyan: C.cy, purple: C.pu };

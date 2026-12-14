@@ -18,8 +18,8 @@ Rectangle {
 
   visible: active
   height: active ? 52 : 0
-  color: "#252930"
-  Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Pal.edge }
+  color: Pal.base
+  Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Pal.surface1 }
 
   readonly property bool saving: !!spec && spec.mode === "save"
   readonly property var result: { browser.selected; browser.marked; browser.uri; return spec ? F.pickResult(spec, browser.targets(), browser.uri, nameField.text) : null; }
@@ -57,9 +57,9 @@ Rectangle {
     implicitWidth: Math.max(84, text.implicitWidth + 28)
     implicitHeight: 30
     radius: 6
-    color: primary ? (on ? (area.containsMouse ? "#74b6fb" : Pal.blue) : Pal.track) : (area.containsMouse ? Pal.edge : "transparent")
-    border { width: primary ? 0 : 1; color: Pal.faint }
-    Mono { id: text; anchors.centerIn: parent; text: button.label; color: button.primary ? (button.on ? "#1b1f27" : Pal.muted) : Pal.fg; font.weight: Font.Medium }
+    color: primary ? (on ? (area.containsMouse ? Pal.lavender : Pal.blue) : Pal.track) : (area.containsMouse ? Pal.surface1 : "transparent")
+    border { width: primary ? 0 : 1; color: Pal.surface2 }
+    Mono { id: text; anchors.centerIn: parent; text: button.label; color: button.primary ? (button.on ? "#1b1f27" : Pal.overlay1) : Pal.subtext1; font.weight: Font.Medium }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: button.on ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (button.on) button.clicked() }
   }
 
@@ -74,15 +74,15 @@ Rectangle {
       Layout.maximumWidth: 460
       height: 32
       radius: 6
-      color: Pal.deep
-      border { width: 1; color: nameField.activeFocus ? Pal.blue : Pal.faint }
-      Mono { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "name"; color: Pal.muted }
+      color: Pal.crust
+      border { width: 1; color: nameField.activeFocus ? Pal.blue : Pal.surface2 }
+      Mono { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "name"; color: Pal.overlay1 }
       TextInput {
         id: nameField
         anchors { left: parent.left; right: parent.right; leftMargin: 56; rightMargin: 10; verticalCenter: parent.verticalCenter }
-        color: Pal.fg
+        color: Pal.subtext1
         selectionColor: Pal.blue
-        selectedTextColor: Pal.card
+        selectedTextColor: Pal.base
         font { family: Pal.mono; pixelSize: 13 }
         clip: true
         selectByMouse: true
@@ -98,7 +98,7 @@ Rectangle {
       elide: Text.ElideMiddle
       textFormat: Text.PlainText
       text: bar.summary
-      color: Pal.muted
+      color: Pal.overlay1
     }
     Item { visible: bar.saving; Layout.fillWidth: true }
 
@@ -109,14 +109,14 @@ Rectangle {
       implicitWidth: filterRow.implicitWidth + 24
       implicitHeight: 30
       radius: 6
-      color: filterArea.containsMouse || list.visible ? Pal.edge : "transparent"
-      border { width: 1; color: Pal.faint }
+      color: filterArea.containsMouse || list.visible ? Pal.surface1 : "transparent"
+      border { width: 1; color: Pal.surface2 }
       Row {
         id: filterRow
         anchors.centerIn: parent
         spacing: 8
         Mono { anchors.verticalCenter: parent.verticalCenter; text: bar.spec && bar.spec.filter >= 0 && bar.filters[bar.spec.filter] ? F.filterLabel(bar.filters[bar.spec.filter].name) : "all files"; textFormat: Text.PlainText }
-        PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "caret-right"; rotation: -90; font.pixelSize: 11; color: Pal.muted }
+        PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "caret-right"; rotation: -90; font.pixelSize: 11; color: Pal.overlay1 }
       }
       MouseArea { id: filterArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: list.visible = !list.visible }
 
@@ -128,8 +128,8 @@ Rectangle {
         width: Math.max(160, col.implicitWidth + 12)
         height: col.implicitHeight + 12
         radius: 8
-        color: "#252930"
-        border { width: 1; color: Pal.faint }
+        color: Pal.base
+        border { width: 1; color: Pal.surface2 }
         Column {
           id: col
           anchors { fill: parent; margins: 6 }
@@ -140,8 +140,8 @@ Rectangle {
               width: col.width
               height: 28
               radius: 5
-              color: itemArea.containsMouse ? Pal.edge : "transparent"
-              Mono { x: 10; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.name; textFormat: Text.PlainText; color: bar.spec && bar.spec.filter === parent.modelData.index ? Pal.blue : Pal.fg }
+              color: itemArea.containsMouse ? Pal.surface1 : "transparent"
+              Mono { x: 10; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.name; textFormat: Text.PlainText; color: bar.spec && bar.spec.filter === parent.modelData.index ? Pal.blue : Pal.subtext1 }
               MouseArea {
                 id: itemArea
                 anchors.fill: parent

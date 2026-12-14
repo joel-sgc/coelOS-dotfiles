@@ -8,6 +8,7 @@ import QtQuick.Layouts
 
 import "./sysPanel/Phosphor.js" as Phosphor
 import "./services"
+import "./widgets"
 
 // ===== OSD =====
 // Replaces swayosd: a volume/brightness/media on-screen-display, ported
@@ -248,9 +249,9 @@ Scope {
           // by that exact same row, not a separate guess.
           implicitHeight: (osdScope.kind === "media" ? mediaRow.implicitHeight : osdScope.isLock ? lockRow.implicitHeight : levelRow.implicitHeight) + 28
           radius: Globals.eyeCandyOff ? 0 : 16
-          color: "#282c34"
+          color: Pal.base
           border.width: 1
-          border.color: "#404754"
+          border.color: Pal.surface2
           opacity: osdScope.shown ? 1 : 0
           scale: osdScope.shown ? 1 : 0.98
           Behavior on opacity { NumberAnimation { duration: Globals.eyeCandyOff ? 0 : 180 } }
@@ -271,7 +272,7 @@ Scope {
                   : (osdScope.muted || osdScope.vol === 0 ? Phosphor.icon("speaker-x") : osdScope.vol < 0.5 ? Phosphor.icon("speaker-low") : Phosphor.icon("speaker-high"))
                 font.family: "Phosphor"
                 font.pixelSize: 20
-                color: osdScope.kind === "bri" ? "#e5c07b" : (osdScope.muted ? "#5c6370" : "#61afef")
+                color: osdScope.kind === "bri" ? Pal.yellow : (osdScope.muted ? Pal.overlay1 : Pal.blue)
               }
 
               ColumnLayout {
@@ -281,12 +282,12 @@ Scope {
                 RowLayout {
                   Layout.fillWidth: true
                   spacing: 8
-                  Text { text: osdScope.kind === "bri" ? "brightness" : (osdScope.muted ? "muted" : "volume"); color: "#7f848e"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+                  Text { text: osdScope.kind === "bri" ? "brightness" : (osdScope.muted ? "muted" : "volume"); color: Pal.overlay2; font.family: "JetBrains Mono"; font.pixelSize: 13 }
                   Item { Layout.fillWidth: true }
                   Text {
                     visible: osdScope.kind === "vol" && osdScope.sink !== null && osdScope.sink.description
                     text: osdScope.sink && osdScope.sink.description ? osdScope.sink.description : ""
-                    color: "#5c6370"
+                    color: Pal.overlay1
                     font.family: "JetBrains Mono"
                     font.pixelSize: 12
                     elide: Text.ElideRight
@@ -298,21 +299,21 @@ Scope {
                   Layout.fillWidth: true
                   height: 6
                   radius: Globals.eyeCandyOff ? 0 : 1
-                  color: "#353b45"
+                  color: Pal.track
                   Rectangle {
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     radius: Globals.eyeCandyOff ? 0 : 1
                     width: parent.width * (osdScope.kind === "bri" ? osdScope.brightnessPct / 100 : (osdScope.muted ? 0 : osdScope.vol))
-                    color: osdScope.kind === "bri" ? "#e5c07b" : "#61afef"
+                    color: osdScope.kind === "bri" ? Pal.yellow : Pal.blue
                   }
                 }
               }
 
               Text {
                 text: osdScope.kind === "bri" ? (osdScope.brightnessPct + "%") : (osdScope.muted ? "—" : Math.round(osdScope.vol * 100) + "%")
-                color: osdScope.kind === "bri" ? "#abb2bf" : (osdScope.muted ? "#5c6370" : "#abb2bf")
+                color: osdScope.kind === "bri" ? Pal.subtext1 : (osdScope.muted ? Pal.overlay1 : Pal.subtext1)
                 font.family: "JetBrains Mono"
                 font.pixelSize: 13
                 Layout.alignment: Qt.AlignRight
@@ -330,18 +331,18 @@ Scope {
 
             readonly property bool isCaps: osdScope.kind === "caps"
             readonly property bool on: isCaps ? osdScope.caps : osdScope.fnLock
-            readonly property color accent: isCaps ? "#e5c07b" : "#2bbac5"
-            readonly property color tone: on ? accent : "#7f848e"
+            readonly property color accent: isCaps ? Pal.yellow : Pal.teal
+            readonly property color tone: on ? accent : Pal.overlay2
 
             // keycap: 1px border, thicker bottom edge, status LED top-left
             Rectangle {
               width: 40; height: 40
               radius: Globals.eyeCandyOff ? 0 : 6
-              color: lockRow.on ? lockRow.accent : "#404754"
+              color: lockRow.on ? lockRow.accent : Pal.surface2
               Rectangle {
                 anchors { fill: parent; leftMargin: 1; rightMargin: 1; topMargin: 1; bottomMargin: 3 }
                 radius: Globals.eyeCandyOff ? 0 : 5
-                color: "#21252b"
+                color: Pal.mantle
               }
               Text {
                 x: (parent.width - width) / 2
@@ -354,7 +355,7 @@ Scope {
               Rectangle {
                 x: 5; y: 4; width: 5; height: 5
                 radius: Globals.eyeCandyOff ? 0 : 3
-                color: lockRow.on ? lockRow.accent : "#353b45"
+                color: lockRow.on ? lockRow.accent : Pal.track
               }
             }
 
@@ -363,7 +364,7 @@ Scope {
               spacing: 0
               RowLayout {
                 spacing: 6
-                Text { text: lockRow.isCaps ? "caps lock" : "fn lock"; color: "#7f848e"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+                Text { text: lockRow.isCaps ? "caps lock" : "fn lock"; color: Pal.overlay2; font.family: "JetBrains Mono"; font.pixelSize: 13 }
                 Text { text: lockRow.on ? "on" : "off"; color: lockRow.tone; font.family: "JetBrains Mono"; font.pixelSize: 13 }
               }
               Text {
@@ -371,7 +372,7 @@ Scope {
                 text: lockRow.isCaps
                   ? (lockRow.on ? "TYPING IN CAPITALS" : "typing in lowercase")
                   : (lockRow.on ? "f1–f12 send function keys" : "f1–f12 send media keys")
-                color: "#5c6370"
+                color: Pal.overlay1
                 font.family: "JetBrains Mono"
                 font.pixelSize: 12
                 elide: Text.ElideRight
@@ -382,8 +383,8 @@ Scope {
               spacing: 4
               Repeater {
                 model: [
-                  { id: "caps", label: "caps", color: "#e5c07b" },
-                  { id: "fn", label: "fn", color: "#2bbac5" }
+                  { id: "caps", label: "caps", color: Pal.yellow },
+                  { id: "fn", label: "fn", color: Pal.teal }
                 ]
                 delegate: Rectangle {
                   id: chip
@@ -393,7 +394,7 @@ Scope {
                   implicitWidth: chipRow.implicitWidth + 12
                   implicitHeight: chipRow.implicitHeight
                   radius: Globals.eyeCandyOff ? 0 : 2
-                  color: active ? "#2f343e" : "transparent"
+                  color: active ? Pal.surface1 : "transparent"
                   Row {
                     id: chipRow
                     anchors.centerIn: parent
@@ -402,11 +403,11 @@ Scope {
                       anchors.verticalCenter: parent.verticalCenter
                       width: 5; height: 5
                       radius: Globals.eyeCandyOff ? 0 : 3
-                      color: chip.v ? chip.modelData.color : "#404754"
+                      color: chip.v ? chip.modelData.color : Pal.surface2
                     }
                     Text {
                       text: chip.modelData.label
-                      color: chip.active ? "#abb2bf" : chip.v ? "#7f848e" : "#5c6370"
+                      color: chip.active ? Pal.subtext1 : chip.v ? Pal.overlay2 : Pal.overlay1
                       font.family: "JetBrains Mono"
                       font.pixelSize: 11
                     }
@@ -427,7 +428,7 @@ Scope {
 
               Rectangle {
                 width: 44; height: 44; radius: Globals.eyeCandyOff ? 0 : 8
-                color: "#21252b"
+                color: Pal.mantle
                 clip: true
                 Image {
                   id: artImg
@@ -443,7 +444,7 @@ Scope {
                   text: Phosphor.icon("music-notes")
                   font.family: "Phosphor"
                   font.pixelSize: 20
-                  color: "#5c6370"
+                  color: Pal.overlay1
                 }
               }
 
@@ -456,14 +457,14 @@ Scope {
                   spacing: 6
                   Text {
                     text: osdScope.player && osdScope.player.isPlaying ? "▶" : "❚❚"
-                    color: osdScope.player && osdScope.player.isPlaying ? "#89ca78" : "#e5c07b"
+                    color: osdScope.player && osdScope.player.isPlaying ? Pal.green : Pal.yellow
                     font.family: "JetBrains Mono"
                     font.pixelSize: 12
                   }
                   Text {
                     Layout.fillWidth: true
                     text: osdScope.player ? osdScope.player.trackTitle : "no player"
-                    color: "#d7dae0"
+                    color: Pal.text
                     font.family: "JetBrains Mono"
                     font.pixelSize: 13
                     elide: Text.ElideRight
@@ -472,7 +473,7 @@ Scope {
                 Text {
                   Layout.fillWidth: true
                   text: osdScope.player ? (osdScope.player.trackArtist + " · " + osdScope.player.identity) : ""
-                  color: "#7f848e"
+                  color: Pal.overlay2
                   font.family: "JetBrains Mono"
                   font.pixelSize: 12
                   elide: Text.ElideRight
@@ -480,22 +481,22 @@ Scope {
                 RowLayout {
                   Layout.fillWidth: true
                   spacing: 8
-                  Text { text: osdScope.player ? osdScope.fmtTime(osdScope.player.position) : "0:00"; color: "#5c6370"; font.family: "JetBrains Mono"; font.pixelSize: 11 }
+                  Text { text: osdScope.player ? osdScope.fmtTime(osdScope.player.position) : "0:00"; color: Pal.overlay1; font.family: "JetBrains Mono"; font.pixelSize: 11 }
                   Rectangle {
                     Layout.fillWidth: true
                     height: 3
                     radius: Globals.eyeCandyOff ? 0 : 1
-                    color: "#353b45"
+                    color: Pal.track
                     Rectangle {
                       anchors.left: parent.left
                       anchors.top: parent.top
                       anchors.bottom: parent.bottom
                       radius: Globals.eyeCandyOff ? 0 : 1
                       width: osdScope.player && osdScope.player.length > 0 ? parent.width * Math.max(0, Math.min(1, osdScope.player.position / osdScope.player.length)) : 0
-                      color: "#61afef"
+                      color: Pal.blue
                     }
                   }
-                  Text { text: osdScope.player ? osdScope.fmtTime(osdScope.player.length) : "0:00"; color: "#5c6370"; font.family: "JetBrains Mono"; font.pixelSize: 11 }
+                  Text { text: osdScope.player ? osdScope.fmtTime(osdScope.player.length) : "0:00"; color: Pal.overlay1; font.family: "JetBrains Mono"; font.pixelSize: 11 }
                 }
               }
 
@@ -509,39 +510,39 @@ Scope {
 
                 Rectangle {
                   width: 28; height: 28; radius: Globals.eyeCandyOff ? 0 : 6
-                  color: prevMouse.containsMouse ? "#2f343e" : "transparent"
+                  color: prevMouse.containsMouse ? Pal.surface1 : "transparent"
                   Text {
                     anchors.centerIn: parent
                     text: Phosphor.icon("skip-back")
                     font.family: "Phosphor"
                     font.pixelSize: 15
-                    color: "#7f848e"
+                    color: Pal.overlay2
                   }
                   MouseArea { id: prevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: osdScope.mediaPrevious() }
                 }
                 Rectangle {
                   width: 28; height: 28; radius: Globals.eyeCandyOff ? 0 : 6
-                  color: toggleMouse.containsMouse ? "#2f343e" : "transparent"
+                  color: toggleMouse.containsMouse ? Pal.surface1 : "transparent"
                   border.width: 1
-                  border.color: "#61afef"
+                  border.color: Pal.blue
                   Text {
                     anchors.centerIn: parent
                     text: osdScope.player && osdScope.player.isPlaying ? Phosphor.icon("pause") : Phosphor.icon("play")
                     font.family: "Phosphor"
                     font.pixelSize: 15
-                    color: "#61afef"
+                    color: Pal.blue
                   }
                   MouseArea { id: toggleMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: osdScope.mediaPlayPause() }
                 }
                 Rectangle {
                   width: 28; height: 28; radius: Globals.eyeCandyOff ? 0 : 6
-                  color: nextMouse.containsMouse ? "#2f343e" : "transparent"
+                  color: nextMouse.containsMouse ? Pal.surface1 : "transparent"
                   Text {
                     anchors.centerIn: parent
                     text: Phosphor.icon("skip-forward")
                     font.family: "Phosphor"
                     font.pixelSize: 15
-                    color: "#7f848e"
+                    color: Pal.overlay2
                   }
                   MouseArea { id: nextMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: osdScope.mediaNext() }
                 }

@@ -21,7 +21,7 @@ Item {
 
   readonly property bool dummy: Quickshell.env("COEL_CAST_DUMMY") === "1"
   readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
-  readonly property var palette: [Pal.blue, Pal.green, Pal.yellow, Pal.purple, Pal.cyan, Pal.orange]
+  readonly property var palette: [Pal.blue, Pal.green, Pal.yellow, Pal.mauve, Pal.teal, Pal.peach]
 
   // ----- devices: real scan results (or the dummy catalogue) -----
   property var devices: []
@@ -32,8 +32,8 @@ Item {
     { id: "lr", name: "Living room TV", model: "LG C2 · webOS", proto: "miracast", icon: "television-simple", color: Pal.blue, signal: 4, max: 2160, pin: false, unsupported: false },
     { id: "bd", name: "Bedroom", model: "Chromecast with Google TV", proto: "google cast", icon: "screencast", color: Pal.green, signal: 3, max: 2160, pin: false, unsupported: false },
     { id: "mr", name: "Meeting room", model: "Microsoft Wireless Display", proto: "miracast", icon: "projector-screen", color: Pal.yellow, signal: 2, max: 1080, pin: true, unsupported: false },
-    { id: "ft", name: "Office Fire TV", model: "Fire TV Stick 4K", proto: "miracast", icon: "television", color: Pal.purple, signal: 3, max: 2160, pin: false, unsupported: false },
-    { id: "ap", name: "Apple TV", model: "tvOS", proto: "airplay", icon: "apple-logo", color: Pal.dim, signal: 2, max: 1080, pin: true, unsupported: false }
+    { id: "ft", name: "Office Fire TV", model: "Fire TV Stick 4K", proto: "miracast", icon: "television", color: Pal.mauve, signal: 3, max: 2160, pin: false, unsupported: false },
+    { id: "ap", name: "Apple TV", model: "tvOS", proto: "airplay", icon: "apple-logo", color: Pal.overlay2, signal: 2, max: 1080, pin: true, unsupported: false }
   ]
   function dev(id) { return devices.find(d => d.id === id) || null; }
 
@@ -363,7 +363,7 @@ Item {
                 signal: 3, max: 1080, pin: false, unsupported: false, busy: false, addr: "", port: 8009 };
           mode = {};
         } else if (a && a.state === "streaming") {
-          d = { id: "a:active", name: a.device || "AirPlay receiver", model: "AirPlay receiver", proto: "airplay", icon: "apple-logo", color: Pal.dim,
+          d = { id: "a:active", name: a.device || "AirPlay receiver", model: "AirPlay receiver", proto: "airplay", icon: "apple-logo", color: Pal.overlay2,
                 signal: 3, max: 1080, pin: false, unsupported: false, busy: false, addr: a.device || "", port: 0 };
           mode = a.mode || {};
         }
@@ -458,10 +458,10 @@ Item {
     : phase === "connecting" ? "connecting " + spinner
     : phase === "live" ? "stop casting"
     : !canConnect ? "connect" : sameAsLive ? "casting ›" : live ? "switch to " + selDev.name.toLowerCase() : "connect"
-  readonly property color primaryBg: phase === "pin" ? (pinFull ? Pal.blue : Pal.muted)
+  readonly property color primaryBg: phase === "pin" ? (pinFull ? Pal.blue : Pal.overlay1)
     : phase === "connecting" ? Pal.yellow
     : phase === "live" ? Pal.red
-    : canConnect ? Pal.blue : Pal.muted
+    : canConnect ? Pal.blue : Pal.overlay1
   readonly property bool primaryDisabled: phase === "connecting" || (phase === "list" && !canConnect)
   readonly property real primaryOpacity: (phase === "list" && !canConnect) || (phase === "pin" && !pinFull) ? 0.55 : 1
   function primary() {

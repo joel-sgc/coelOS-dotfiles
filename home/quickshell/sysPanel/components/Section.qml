@@ -1,5 +1,6 @@
 import QtQuick
 import "../.."
+import "../../widgets"
 
 // ===== SECTION =====
 // The bordered-box-with-a-floating-label pattern every dropdown in the
@@ -20,7 +21,7 @@ Item {
   id: sectionRoot
 
   property string label: ""
-  property color labelColor: "#5c6370"
+  property color labelColor: Pal.overlay1
   // Optional floating control in the top-right corner of the border (the
   // mock uses this for the battery box's AC status and the power-mode
   // box's "power-profiles-daemon" caption) -- a full Item so callers can
@@ -49,8 +50,8 @@ Item {
   // another Item's implicitHeight it wants to visually match.
   property int minHeight: 0
 
-  property color borderColor: "#404754"
-  property color bgColor: "#282c34"
+  property color borderColor: Pal.surface2
+  property color bgColor: Pal.base
 
   property int paddingTop: 12
   property int paddingBottom: 8

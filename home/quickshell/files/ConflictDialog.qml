@@ -16,7 +16,7 @@ Item {
   Behavior on opacity { NumberAnimation { duration: 140 } }
   onConflictChanged: if (conflict) everywhere = true
 
-  Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+  Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
   MouseArea { anchors.fill: parent }   // nothing behind it is clickable
 
   Rectangle {
@@ -24,8 +24,8 @@ Item {
     width: Math.min(640, parent.width - 40)
     height: column.implicitHeight + 32
     radius: 16
-    color: Pal.card
-    border { width: 1; color: Pal.faint }
+    color: Pal.base
+    border { width: 1; color: Pal.surface2 }
 
     ColumnLayout {
       id: column
@@ -36,8 +36,8 @@ Item {
         spacing: 10
         PhIcon { name: "copy"; color: Pal.yellow; font.pixelSize: 16 }
         Mono { text: "already there"; color: Pal.yellow; font.weight: Font.Medium }
-        Mono { text: "─ " + (dialog.browser.active ? dialog.browser.active.label : "") + " ─"; color: Pal.muted; elide: Text.ElideRight; Layout.fillWidth: true; textFormat: Text.PlainText }
-        Mono { text: "[esc stops]"; color: Pal.muted }
+        Mono { text: "─ " + (dialog.browser.active ? dialog.browser.active.label : "") + " ─"; color: Pal.overlay1; elide: Text.ElideRight; Layout.fillWidth: true; textFormat: Text.PlainText }
+        Mono { text: "[esc stops]"; color: Pal.overlay1 }
       }
 
       Mono {
@@ -62,16 +62,16 @@ Item {
             implicitHeight: info.implicitHeight + 24
             radius: 10
             color: "transparent"
-            border { width: 1; color: modelData[2] && dialog.conflict.src.mtime !== dialog.conflict.dst.mtime ? Pal.blue : Pal.faint }
+            border { width: 1; color: modelData[2] && dialog.conflict.src.mtime !== dialog.conflict.dst.mtime ? Pal.blue : Pal.surface2 }
             Column {
               id: info
               anchors { fill: parent; margins: 12 }
               spacing: 6
-              Mono { text: side.modelData[0]; color: Pal.muted }
+              Mono { text: side.modelData[0]; color: Pal.overlay1 }
               Mono { text: side.modelData[1].dir ? "folder" : F.size(side.modelData[1].size); font.pixelSize: 13 }
               Mono {
                 text: F.date(side.modelData[1].mtime, new Date()) + (side.modelData[2] && dialog.conflict.src.mtime !== dialog.conflict.dst.mtime ? " · newer" : "")
-                color: side.modelData[2] && dialog.conflict.src.mtime !== dialog.conflict.dst.mtime ? Pal.blue : Pal.fg
+                color: side.modelData[2] && dialog.conflict.src.mtime !== dialog.conflict.dst.mtime ? Pal.blue : Pal.subtext1
               }
             }
           }
@@ -94,7 +94,7 @@ Item {
 
       RowLayout {
         spacing: 8
-        Mono { text: "r k s"; color: Pal.muted }
+        Mono { text: "r k s"; color: Pal.overlay1 }
         Item { Layout.fillWidth: true }
 
         component Choice: Rectangle {
@@ -106,14 +106,14 @@ Item {
           implicitWidth: choiceRow.implicitWidth + 24
           implicitHeight: 24
           radius: 5
-          color: primary ? Pal.blue : area.containsMouse ? Pal.faint : "transparent"
-          border { width: primary ? 0 : 1; color: Pal.faint }
+          color: primary ? Pal.blue : area.containsMouse ? Pal.surface2 : "transparent"
+          border { width: primary ? 0 : 1; color: Pal.surface2 }
           Row {
             id: choiceRow
             anchors.centerIn: parent
             spacing: 6
-            Mono { text: choice.label; color: choice.primary ? Pal.card : Pal.fg; font.weight: choice.primary ? Font.Medium : Font.Normal }
-            Mono { text: choice.key; color: choice.primary ? Pal.card : Pal.yellow }
+            Mono { text: choice.label; color: choice.primary ? Pal.base : Pal.subtext1; font.weight: choice.primary ? Font.Medium : Font.Normal }
+            Mono { text: choice.key; color: choice.primary ? Pal.base : Pal.yellow }
           }
           MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: choice.chosen() }
         }

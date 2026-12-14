@@ -29,7 +29,7 @@ Column {
     }
     Mono {
       textFormat: Text.PlainText
-      color: Pal.muted
+      color: Pal.overlay1
       text: !strip.disk ? "" : strip.wholeFs ? "· " + strip.disk.fstype + " · mounted at " + strip.disk.mounted : "· on " + strip.disk.name
     }
     Item { Layout.fillWidth: true }
@@ -37,7 +37,7 @@ Column {
       text: !strip.disk ? "" : strip.wholeFs ? D.fmt(strip.disk.used) : D.fmt(strip.s.size)
     }
     Mono {
-      color: Pal.muted
+      color: Pal.overlay1
       text: !strip.disk ? "" : strip.wholeFs ? "used of " + D.fmt(strip.disk.total) + " ·"
         : "· " + D.percent(strip.s.size, strip.disk.total) + " of the drive ·"
     }
@@ -48,7 +48,7 @@ Column {
     width: parent.width
     height: 10
     radius: Globals.eyeCandyOff ? 0 : 3
-    color: Pal.edge
+    color: Pal.surface1
     clip: true
     Row {
       height: parent.height
@@ -60,7 +60,7 @@ Column {
           height: 10
           color: Pal[D.colorName(modelData[0])]
           opacity: 0.8
-          Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Pal.card }
+          Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Pal.base }
         }
       }
       Rectangle {
@@ -82,8 +82,8 @@ Column {
         required property var modelData
         spacing: 6
         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 2; color: Pal[D.colorName(modelData[0])] }
-        Mono { font.pixelSize: 11; color: Pal.muted; text: strip.names[modelData[0]] || modelData[0] }
-        Mono { font.pixelSize: 11; color: Pal.dim; text: D.fmt(modelData[1]) }
+        Mono { font.pixelSize: 11; color: Pal.overlay1; text: strip.names[modelData[0]] || modelData[0] }
+        Mono { font.pixelSize: 11; color: Pal.overlay2; text: D.fmt(modelData[1]) }
       }
     }
     Mono { visible: DiskUsage.freed > 0; font.pixelSize: 11; color: Pal.green; text: "+ " + D.fmt(DiskUsage.freed) + " freed this session" }

@@ -7,6 +7,7 @@ import QtQuick.LocalStorage
 
 import "../components"
 import "../../desktop/data"
+import "../../widgets"
 
 // ===== CALENDAR DROPDOWN =====
 // Rebuilt to match "Quickshell Example/Quickshell Bar.dc.html"'s actual
@@ -32,10 +33,10 @@ import "../../desktop/data"
 Item {
   id: dropdownRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   property bool popupOpen: false
 
   signal closeRequested()
@@ -251,9 +252,9 @@ Item {
   readonly property string calMonthLabel: Qt.formatDate(new Date(calY, calM, 1), "MMMM yyyy").toLowerCase()
   readonly property int monthBoxInnerWidth: 268 - 16 // Section width(268) minus paddingSide(8)*2
   readonly property real dayCellWidth: (monthBoxInnerWidth - 6 * 2) / 7 // 7 cols, 6 gaps of 2px
-  readonly property color calBorderColor: !todoFocused ? "#4b5263" : hoverColor
+  readonly property color calBorderColor: !todoFocused ? Pal.overlay0 : hoverColor
   readonly property color calLegendColor: !todoFocused ? colors[0] : mutedColor
-  readonly property color tdBorderColor: todoFocused ? "#4b5263" : hoverColor
+  readonly property color tdBorderColor: todoFocused ? Pal.overlay0 : hoverColor
   readonly property color tdLegendColor: todoFocused ? colors[0] : mutedColor
 
   readonly property var calCells: {
@@ -273,15 +274,15 @@ Item {
         date: d,
         label: d.getDate(),
         weight: isToday ? Font.DemiBold : Font.Normal,
-        color: isToday ? "#282c34" : !inMonth ? "#4b5263" : wknd ? mutedColor : fgColor,
-        bg: isToday ? colors[0] : isSel ? "#2f343e" : "transparent",
+        color: isToday ? Pal.base : !inMonth ? Pal.overlay0 : wknd ? mutedColor : fgColor,
+        bg: isToday ? colors[0] : isSel ? Pal.surface1 : "transparent",
         border: isSel ? (!todoFocused ? colors[2] : mutedColor) : "transparent",
         gdots: (gcalByDay[k] || []).reduce((acc, e) => {
           const c = String(calColor(e));
           if (acc.indexOf(c) < 0) acc.push(c);
           return acc;
         }, []),
-        dot: list.length === 0 ? "transparent" : openCount > 0 ? (isToday ? "#282c34" : colors[2]) : (isToday ? "#282c34" : mutedColor),
+        dot: list.length === 0 ? "transparent" : openCount > 0 ? (isToday ? Pal.base : colors[2]) : (isToday ? Pal.base : mutedColor),
       });
     }
     return out;
@@ -312,7 +313,7 @@ Item {
         box: x.done ? "[x]" : "[ ]",
         boxColor: x.done ? colors[3] : mutedColor,
         time: x.t,
-        timeColor: x.done ? "#4b5263" : overdue ? colors[1] : colors[2],
+        timeColor: x.done ? Pal.overlay0 : overdue ? colors[1] : colors[2],
         text: x.text,
         strike: x.done,
         textColor: x.done ? mutedColor : fgColor,
@@ -684,7 +685,7 @@ Item {
             Rectangle {
               anchors.fill: parent
               radius: Globals.eyeCandyOff ? 0 : 2
-              color: todoRow.modelData.isSel ? "#2f343e" : (todoMouse.containsMouse ? "#2f343e" : "transparent")
+              color: todoRow.modelData.isSel ? Pal.surface1 : (todoMouse.containsMouse ? Pal.surface1 : "transparent")
             }
             MouseArea {
               id: todoMouse
@@ -769,7 +770,7 @@ Item {
         bottomContent: Rectangle {
           width: parent.width
           implicitHeight: 20
-          color: tdInput.activeFocus ? "#2c313c" : "#1e2127"
+          color: tdInput.activeFocus ? Pal.surface0 : Pal.crust
           Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: tdInput.activeFocus ? dropdownRoot.colors[3] : dropdownRoot.hoverColor }
           Text {
             text: "+"

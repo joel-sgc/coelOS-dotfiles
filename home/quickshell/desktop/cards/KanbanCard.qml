@@ -119,7 +119,7 @@ CardFrame {
         height: parent.height; color: Pal.yellow
       }
     },
-    Mono { text: card.kb.donePct + "%"; color: Pal.muted }
+    Mono { text: card.kb.donePct + "%"; color: Pal.overlay1 }
   ]
 
   // One task row (Desktop Board `taskRow`).
@@ -131,7 +131,7 @@ CardFrame {
     Layout.fillWidth: true
     implicitHeight: rowL.implicitHeight + 6
     radius: Globals.eyeCandyOff ? 0 : 2
-    color: selected && card.focused ? Pal.edge : "transparent"
+    color: selected && card.focused ? Pal.surface1 : "transparent"
     readonly property var due: card.kb.dueInfo(c.due)
     RowLayout {
       id: rowL
@@ -140,18 +140,18 @@ CardFrame {
       Mono {
         Layout.preferredWidth: 24
         text: tr.col === 2 ? "[x]" : tr.col === 1 ? "[~]" : "[ ]"
-        color: tr.col === 2 ? Pal.green : tr.col === 1 ? Pal.yellow : Pal.muted
+        color: tr.col === 2 ? Pal.green : tr.col === 1 ? Pal.yellow : Pal.overlay1
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.kb.advance(tr.c.id) }
       }
       Mono {
         Layout.fillWidth: true
         text: (tr.c.high ? "! " : "") + (tr.c.title || "")
-        color: tr.col === 2 ? Pal.muted : tr.c.high ? Pal.red : Pal.fg
+        color: tr.col === 2 ? Pal.overlay1 : tr.c.high ? Pal.red : Pal.subtext1
         font.strikeout: tr.col === 2
         elide: Text.ElideRight
       }
-      Mono { visible: !!tr.due && tr.col !== 2; text: tr.due ? tr.due.text : ""; color: tr.due ? tr.due.color : Pal.muted; font.pixelSize: 11 }
-      Mono { visible: !!tr.c.tag; text: "#" + (tr.c.tag || ""); color: Pal.muted; font.pixelSize: 11 }
+      Mono { visible: !!tr.due && tr.col !== 2; text: tr.due ? tr.due.text : ""; color: tr.due ? tr.due.color : Pal.overlay1; font.pixelSize: 11 }
+      Mono { visible: !!tr.c.tag; text: "#" + (tr.c.tag || ""); color: Pal.overlay1; font.pixelSize: 11 }
     }
     MouseArea {
       anchors.fill: parent
@@ -182,10 +182,10 @@ CardFrame {
         Layout.alignment: Qt.AlignTop
         padTop: 12; padSide: 4; padBottom: 6
         legend: ["todo", "doing", "done"][index]
-        legendColor: index === 1 ? Pal.yellow : index === 2 ? Pal.green : Pal.muted
+        legendColor: index === 1 ? Pal.yellow : index === 2 ? Pal.green : Pal.overlay1
         rightLegend: String(rows.length)
-        borderColor: card.focused && card.kcol === index ? Pal.dim : Pal.faint
-        Mono { visible: colBox.rows.length === 0; Layout.leftMargin: 6; text: "—"; color: Pal.muted }
+        borderColor: card.focused && card.kcol === index ? Pal.overlay2 : Pal.surface2
+        Mono { visible: colBox.rows.length === 0; Layout.leftMargin: 6; text: "—"; color: Pal.overlay1 }
         Repeater {
           model: colBox.rows.length
           TaskRow {
@@ -225,9 +225,9 @@ CardFrame {
         Layout.fillWidth: true
         padTop: 12; padSide: 4; padBottom: 6
         legend: sec.label
-        legendColor: sec.col === 1 ? Pal.yellow : sec.col === 2 ? Pal.green : Pal.muted
+        legendColor: sec.col === 1 ? Pal.yellow : sec.col === 2 ? Pal.green : Pal.overlay1
         rightLegend: String(sec.total)
-        Mono { visible: secBox.sec.total === 0; Layout.leftMargin: 6; text: "—"; color: Pal.muted }
+        Mono { visible: secBox.sec.total === 0; Layout.leftMargin: 6; text: "—"; color: Pal.overlay1 }
         Repeater {
           model: secBox.sec.rows.length
           TaskRow {
@@ -241,7 +241,7 @@ CardFrame {
           visible: secBox.sec.total > secBox.sec.rows.length
           Layout.leftMargin: 34
           text: "+" + (secBox.sec.total - secBox.sec.rows.length) + (secBox.sec.col === 2 ? " earlier" : " more")
-          color: Pal.muted
+          color: Pal.overlay1
           font.pixelSize: 11
         }
       }
@@ -251,6 +251,6 @@ CardFrame {
     visible: card.size !== "F" && card.classTag !== ""
     Layout.topMargin: 8
     text: card.classFilterOff ? "class filter off · f to cycle tags" : "filtered by the class · f clear"
-    color: Pal.muted
+    color: Pal.overlay1
   }
 }

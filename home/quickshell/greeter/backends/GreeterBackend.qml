@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "../../widgets"
 
 // ===== GREETER BACKEND =====
 // Wraps Quickshell's native Quickshell.Services.Greetd (confirmed real
@@ -258,7 +259,7 @@ Item {
     onExited: (code) => {
       if (!root._authEnded) {
         root.busy = false;
-        root.msg = { icon: "x", text: "login helper stopped (" + code + ")", color: "#ef596f" };
+        root.msg = { icon: "x", text: "login helper stopped (" + code + ")", color: Pal.red };
       }
     }
   }
@@ -275,11 +276,11 @@ Item {
       authProc.write(JSON.stringify({ response: root._pendingPw }) + "\n");
       root._pendingPw = "";
     } else if (e.event === "info" || e.event === "error") {
-      if (e.text) root.msg = { icon: e.event === "error" ? "x" : "info", text: e.text, color: e.event === "error" ? "#ef596f" : "#5c6370" };
+      if (e.text) root.msg = { icon: e.event === "error" ? "x" : "info", text: e.text, color: e.event === "error" ? Pal.red : Pal.overlay1 };
     } else if (e.event === "fail") {
       root._authEnded = true;
       root.busy = false;
-      root.msg = { icon: "x", text: e.text || "authentication failed", color: "#ef596f" };
+      root.msg = { icon: "x", text: e.text || "authentication failed", color: Pal.red };
     } else if (e.event === "authenticated") {
       root.authenticated();
     } else if (e.event === "ok") {
@@ -371,7 +372,7 @@ Item {
       } else {
         root._pendingPw = "";
         root.busy = false;
-        root.msg = { icon: "x", text: "wrong password (mock: use 'test')", color: "#ef596f" };
+        root.msg = { icon: "x", text: "wrong password (mock: use 'test')", color: Pal.red };
       }
     }
   }

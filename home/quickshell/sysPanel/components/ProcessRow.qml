@@ -1,5 +1,6 @@
 import QtQuick
 import "../.."
+import "../../widgets"
 
 // ===== PROCESS ROW =====
 // One row in SystemDropdown.qml's process table -- marker | pid | name |
@@ -15,9 +16,9 @@ Rectangle {
   // Rectangle root still benefits from a real default shape rather than
   // leaving this undefined during the delegate's first construction pass.
   property var row: ({ pid: 0, name: "", user: "", thr: 0, mem: "", cpu: 0, isSel: false })
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color accentColor: "#61afef"
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color accentColor: Pal.blue
 
   signal select()
   signal kill()
@@ -25,7 +26,7 @@ Rectangle {
   width: parent.width
   height: 20
   radius: Globals.eyeCandyOff ? 0 : 2
-  color: row.isSel ? "#2f343e" : (rowMouse.containsMouse ? "#2f343e" : "transparent")
+  color: row.isSel ? Pal.surface1 : (rowMouse.containsMouse ? Pal.surface1 : "transparent")
 
   MouseArea {
     id: rowMouse
@@ -71,7 +72,7 @@ Rectangle {
     // (matching the panel's own "total" figure) instead of ps's raw
     // per-core pcpu, so the old 50/15 (meaningful on a single core) would
     // now almost never trigger on a multi-core machine.
-    color: procRoot.row.cpu >= 20 ? "#ef596f" : procRoot.row.cpu >= 5 ? "#e5c07b" : procRoot.fgColor
+    color: procRoot.row.cpu >= 20 ? Pal.red : procRoot.row.cpu >= 5 ? Pal.yellow : procRoot.fgColor
     font.family: "JetBrains Mono"
     font.pixelSize: 13
   }

@@ -31,6 +31,17 @@ end
 local S, settings_err = Settings.load()
 if settings_err then print("settings.toml: " .. settings_err .. " (using built-in defaults)") end
 
+-- The active theme's colors (home/theme/default.nix), split into its own
+-- file (looks.lua) so a theme switch only ever replaces that one file,
+-- never this one -- see looks.lua's own comment for why. Same defensive
+-- load as Settings above: a missing file falls back to literal One Dark
+-- values rather than taking the session down.
+local have_looks, Looks = pcall(require, "looks")
+if not have_looks then
+    print("looks.lua not loadable (" .. tostring(Looks) .. "); using built-in defaults")
+    Looks = { blue = "61afef", yellow = "e5c07b", overlay1 = "5c6370", base = "282c34", surface2 = "404754" }
+end
+
 local default_scale = Settings.get(S, "display.scale", 1)
 
 -- One hl.monitor() rule from a [monitors.*] table. output "" is the wildcard.
@@ -91,10 +102,10 @@ hl.config({
         gaps_out    = { top = 8, right = 12, bottom = 12, left = 12 },
         border_size = 2,
         col = {
-            -- Blue -> yellow gradient on focus (theme/onedark.nix); muted
-            -- comment-grey when idle. Red is reserved for errors.
-            active_border   = { colors = { "rgba(@blue@ee)", "rgba(@yellow@ee)" }, angle = 45 },
-            inactive_border = "rgba(@comment@aa)",
+            -- Blue -> yellow gradient on focus (home/theme/default.nix); muted
+            -- overlay1-grey when idle. Red is reserved for errors.
+            active_border   = { colors = { "rgba(" .. Looks.blue .. "ee)", "rgba(" .. Looks.yellow .. "ee)" }, angle = 45 },
+            inactive_border = "rgba(" .. Looks.overlay1 .. "aa)",
         },
     },
 
@@ -119,7 +130,7 @@ local okMisc, errMisc = pcall(hl.config, { misc = {
     disable_hyprland_logo    = true,
     disable_splash_rendering = true,
     force_default_wallpaper  = 0,
-    background_color         = "rgb(282c34)",
+    background_color         = "rgb(" .. Looks.base .. ")",
 } })
 if not okMisc then print("misc (startup look): " .. tostring(errMisc)) end
 
@@ -529,7 +540,7 @@ hl.window_rule({
     center       = true,
     rounding     = 16,
     border_size  = 1,
-    border_color = "rgb(404754)",
+    border_color = "rgb(" .. Looks.surface2 .. ")",
     dim_around   = true,
 })
 
@@ -544,7 +555,7 @@ hl.window_rule({
     center       = true,
     rounding     = 16,
     border_size  = 1,
-    border_color = "rgb(404754)",
+    border_color = "rgb(" .. Looks.surface2 .. ")",
     dim_around   = true,
 })
 

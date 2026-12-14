@@ -16,8 +16,8 @@ Singleton {
   // Repeating class titles take classPalette in order of how often they occur
   // (ties by title), so the main classes keep distinct, stable colors; one-off
   // class entries share orange. Yellow is left out: it's the google feed's.
-  readonly property var calColors: ({ work: Pal.blue, personal: Pal.purple, health: Pal.green, google: Pal.yellow, "class": Pal.red })
-  readonly property var classPalette: [Pal.red, Pal.blue, Pal.green, Pal.purple, Pal.cyan, Pal.orange]
+  readonly property var calColors: ({ work: Pal.blue, personal: Pal.mauve, health: Pal.green, google: Pal.yellow, "class": Pal.red })
+  readonly property var classPalette: [Pal.red, Pal.blue, Pal.green, Pal.mauve, Pal.teal, Pal.peach]
   function titleKey(t) { return String(t || "").trim().toLowerCase(); }
   readonly property var classColors: {
     const n = {};
@@ -29,7 +29,7 @@ Singleton {
   }
   function colorOf(e) {
     if (!e) return Pal.blue;
-    if (e.cal === "class") return classColors[titleKey(e.title)] || Pal.orange;
+    if (e.cal === "class") return classColors[titleKey(e.title)] || Pal.peach;
     return calColors[e.cal] || Pal.blue;
   }
 

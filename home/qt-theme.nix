@@ -6,104 +6,17 @@
 }:
 
 let
-  theme = import ./theme/onedark.nix;
-
-  # QPalette color roles in colorScheme = "#ff" + hex, matching qt6ct's
-  # own #AARRGGBB format (verified against a real bundled scheme,
-  # colors/darker.conf, shipped by the qt6ct package itself).
-  argb = hex: "#ff" + (lib.removePrefix "#" hex);
-
-  # Order is QPalette::ColorRole's own declared order (Qt6's qpalette.h),
-  # which is what qt6ct iterates when reading/writing these lists. This
-  # build predates Qt 6.6's added `Accent` role (qt6ct's own shipped scheme
-  # files only have 21 entries, not 22), so it's left out here too.
-  roles = [
-    "WindowText"
-    "Button"
-    "Light"
-    "Midlight"
-    "Dark"
-    "Mid"
-    "Text"
-    "BrightText"
-    "ButtonText"
-    "Base"
-    "Window"
-    "Shadow"
-    "Highlight"
-    "HighlightedText"
-    "Link"
-    "LinkVisited"
-    "AlternateBase"
-    "NoRole"
-    "ToolTipBase"
-    "ToolTipText"
-    "PlaceholderText"
-  ];
-
-  active = {
-    WindowText = theme.fg;
-    Button = theme.surface;
-    Light = theme.surface;
-    Midlight = theme.surface;
-    Dark = theme.bg;
-    Mid = theme.comment;
-    Text = theme.fg;
-    BrightText = theme.fg;
-    ButtonText = theme.fg;
-    Base = theme.bg;
-    Window = theme.bg;
-    Shadow = theme.bg;
-    Highlight = tones.track;
-    HighlightedText = theme.blue;
-    Link = theme.blue;
-    LinkVisited = theme.purple;
-    AlternateBase = theme.surface;
-    NoRole = theme.fg;
-    ToolTipBase = theme.surface;
-    ToolTipText = theme.fg;
-    PlaceholderText = theme.comment;
-  };
-
-  # Same as active, just dimmed on the roles that actually read as
-  # "disabled" in a real UI (text/highlight-ish roles) -- structural/base
-  # roles (Base, Window, Button, ...) stay the same so disabled widgets
-  # don't get a different background, only greyed-out content.
-  disabled = active // {
-    WindowText = theme.comment;
-    Text = theme.comment;
-    ButtonText = theme.comment;
-    Highlight = theme.comment;
-    HighlightedText = theme.comment;
-    Link = theme.comment;
-    LinkVisited = theme.comment;
-    NoRole = theme.comment;
-    ToolTipText = theme.comment;
-    PlaceholderText = theme.comment;
-  };
-
-  inactive = active;
-
-  renderRow = set: lib.concatStringsSep ", " (map (r: argb set.${r}) roles);
+  shared = import ./theme/default.nix;
+  inherit (shared) theme;
+  inherit (shared.qt) qssVars;
+  qtFormat = import ./theme/qt-format.nix { inherit lib; };
 
   colorSchemePath = "${config.xdg.configHome}/qt6ct/colors/coelos-onedark.conf";
   styleSheetPath = "${config.xdg.configHome}/qt6ct/qss/coelos.qss";
 
-  # Tones of the Quickshell modals that onedark.nix doesn't name; mirrors
-  # home/quickshell/widgets/Pal.qml.
-  tones = {
-    card = theme.bg;
-    deep = "#1e2127";
-    raised = "#2c313c";
-    edge = "#2f343e";
-    track = "#353b45";
-    faint = theme.surface;
-    muted = theme.comment;
-    dim = "#7f848e";
-    inherit (theme) fg blue;
-  };
-  styleSheet = builtins.replaceStrings (map (n: "@${n}@") (builtins.attrNames tones)) (
-    builtins.attrValues tones
+  qssNames = builtins.attrNames qssVars;
+  styleSheet = builtins.replaceStrings (map (n: "@${n}@") qssNames) (
+    map (n: qssVars.${n}) qssNames
   ) (builtins.readFile ./theme/qt.qss);
 
   # KDE apps (Dolphin) colour their views from kdeglobals, not the Qt palette.
@@ -116,22 +29,22 @@ let
     BackgroundNormal = rgb background;
     BackgroundAlternate = rgb background;
     ForegroundNormal = rgb foreground;
-    ForegroundInactive = rgb tones.dim;
+    ForegroundInactive = rgb theme.overlay2;
     ForegroundActive = rgb theme.blue;
     ForegroundLink = rgb theme.blue;
-    ForegroundVisited = rgb theme.purple;
-    ForegroundNegative = rgb theme.error;
+    ForegroundVisited = rgb theme.mauve;
+    ForegroundNegative = rgb theme.maroon;
     ForegroundNeutral = rgb theme.yellow;
     ForegroundPositive = rgb theme.green;
     DecorationFocus = rgb theme.blue;
     DecorationHover = rgb theme.blue;
   };
   kdeGlobals =
-    lib.genAttrs [ "View" "Window" "Header" "Complementary" "Tooltip" ] (_: kdeColors tones.card tones.fg)
+    lib.genAttrs [ "View" "Window" "Header" "Complementary" "Tooltip" ] (_: kdeColors theme.base theme.subtext1)
     // {
-      Button = kdeColors tones.edge tones.fg;
-      Selection = kdeColors tones.track theme.blue // {
-        ForegroundInactive = rgb tones.fg;
+      Button = kdeColors theme.surface1 theme.subtext1;
+      Selection = kdeColors theme.track theme.blue // {
+        ForegroundInactive = rgb theme.subtext1;
       };
     };
   # Set key by key: KDE apps write their own settings into the same file.
@@ -168,7 +81,7 @@ in
   # actually makes it discoverable -- see that file's comment.
   #
   # Papirus-Dark, the icon theme qt6ct.conf names below (Dolphin's file and folder
-  # icons), is installed by home/theme.nix along with the GTK settings.
+  # icons), is installed by home/gtk-theme.nix along with the GTK settings.
   home.packages = [
     pkgs.kdePackages.qt6ct
   ];
@@ -193,11 +106,6 @@ in
 
     "qt6ct/qss/coelos.qss".text = styleSheet;
 
-    "qt6ct/colors/coelos-onedark.conf".text = ''
-      [ColorScheme]
-      active_colors=${renderRow active}
-      disabled_colors=${renderRow disabled}
-      inactive_colors=${renderRow inactive}
-    '';
+    "qt6ct/colors/coelos-onedark.conf".text = qtFormat.colorSchemeFile shared.qt;
   };
 }

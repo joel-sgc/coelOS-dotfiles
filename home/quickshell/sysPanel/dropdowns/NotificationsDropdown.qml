@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 
 import "../Phosphor.js" as Phosphor
+import "../../widgets"
 
 // ===== NOTIFICATIONS DROPDOWN =====
 // Ported from "example/Quickshell Bar.dc.html"'s notifications mock
@@ -20,14 +21,14 @@ import "../Phosphor.js" as Phosphor
 Item {
   id: dropdownRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
   // Mockup text tiers: primary #d7dae0 (summaries), secondary #7f848e
   // (bodies); fgColor/mutedColor stay for icons/labels.
-  property color textColor: "#d7dae0"
-  property color bodyColor: "#7f848e"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color textColor: Pal.text
+  property color bodyColor: Pal.overlay2
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   property bool popupOpen: false
   property var backend: null
 
@@ -118,7 +119,7 @@ Item {
   readonly property string spinner: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[spin % 10]
   property string busyText: ""
   property string doneText: ""
-  property color doneColor: "#89ca78"
+  property color doneColor: Pal.green
   Timer { interval: 90; repeat: true; running: dropdownRoot.busyText.length > 0; onTriggered: dropdownRoot.spin++ }
   // Guard so a busy state whose completion never arrives can't spin forever.
   Timer { id: busyGuard; interval: 4000; onTriggered: dropdownRoot.busyText = "" }
@@ -784,7 +785,7 @@ Item {
           // instead of a guessed constant.
           implicitHeight: compactCol.implicitHeight + 18
           radius: Globals.eyeCandyOff ? 0 : 4
-          color: dropdownRoot.current && dropdownRoot.current.id === modelData.id ? "#2f343e" : (compactMouse.containsMouse ? "#2f343e" : "transparent")
+          color: dropdownRoot.current && dropdownRoot.current.id === modelData.id ? Pal.surface1 : (compactMouse.containsMouse ? Pal.surface1 : "transparent")
           border.width: 1
           // Same precedence as NotificationRow.qml's own card border:
           // critical always red, else selected gets blue, else a

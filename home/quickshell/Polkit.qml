@@ -52,7 +52,7 @@ Scope {
     if (/udisks2/i.test(a)) return { glyph: "hard-drives", tone: Pal.green, via: "udisksd" };
     if (/systemd1|login1|timedate1|hostname1|locale1/i.test(a)) {
       const m = /org\.freedesktop\.([a-z]+)/i.exec(a);
-      return { glyph: "gear-six", tone: Pal.purple, via: m ? m[1] : "systemd" };
+      return { glyph: "gear-six", tone: Pal.mauve, via: m ? m[1] : "systemd" };
     }
     const parts = a.split(".");
     return { glyph: "lock-simple", tone: Pal.blue, via: parts.length > 2 ? parts[2] : "polkit" };

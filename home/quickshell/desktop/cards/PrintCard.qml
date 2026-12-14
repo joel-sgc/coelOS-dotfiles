@@ -15,15 +15,15 @@ CardFrame {
   readonly property var pr: Printer
 
   readonly property string st: pr.shown
-  readonly property var stColor: ({ idle: Pal.muted, heating: Pal.orange, printing: Pal.cyan, paused: Pal.orange,
-                                    finished: Pal.green, failed: Pal.red, offline: Pal.muted })
-  readonly property color tc: stColor[st] || Pal.muted
+  readonly property var stColor: ({ idle: Pal.overlay1, heating: Pal.peach, printing: Pal.teal, paused: Pal.peach,
+                                    finished: Pal.green, failed: Pal.red, offline: Pal.overlay1 })
+  readonly property color tc: stColor[st] || Pal.overlay1
   readonly property bool big: size === "L"
 
   title: "printer"
   sub: pr.name.toLowerCase()
   icon: "printer"
-  tint: st === "idle" ? Pal.fg : tc
+  tint: st === "idle" ? Pal.subtext1 : tc
   minimized: size === "M"
   summary: !pr.configured && !pr.mock ? "not set up · coel-bambu-setup"
     : ({ idle: "ready", heating: "heating · " + Math.round(pr.nozzle) + "/" + Math.round(pr.nozzleTarget) + "°",
@@ -56,7 +56,7 @@ CardFrame {
       Timer { id: disarm; interval: 3000; onTriggered: parent.armed = false }
     }
     IslandButton { visible: card.ended; icon: "broom"; text: "cleared the plate"; onClicked: card.pr.clearPlate() }
-    IslandButton { visible: card.big; icon: "arrow-square-out"; text: "Bambu Studio"; tint: Pal.muted; onClicked: card.pr.openStudio() }
+    IslandButton { visible: card.big; icon: "arrow-square-out"; text: "Bambu Studio"; tint: Pal.overlay1; onClicked: card.pr.openStudio() }
   }
 
   // ===== small =====
@@ -67,7 +67,7 @@ CardFrame {
     spacing: 8
     RowLayout {
       spacing: 12
-      PhIcon { name: "printer"; color: Pal.muted; font.pixelSize: 30 }
+      PhIcon { name: "printer"; color: Pal.overlay1; font.pixelSize: 30 }
       ColumnLayout {
         spacing: 0
         Mono { text: card.pr.configured || card.pr.mock ? "ready" : "not set up" }
@@ -75,7 +75,7 @@ CardFrame {
           text: card.pr.configured || card.pr.mock
             ? "bed " + Math.round(card.pr.bed) + "° · nozzle " + Math.round(card.pr.nozzle) + "°" + (card.pr.amsTotal ? " · ams " + card.pr.amsLoaded + "/" + card.pr.amsTotal : "")
             : "run coel-bambu-setup"
-          color: Pal.muted
+          color: Pal.overlay1
         }
       }
     }
@@ -83,7 +83,7 @@ CardFrame {
       visible: card.pr.shortFile !== ""
       Layout.fillWidth: true
       text: "last: " + card.pr.shortFile + (card.pr.oldEnd ? " · " + card.pr.status : "") + (card.pr.lastWhen ? " · " + card.pr.lastWhen : "")
-      color: Pal.muted
+      color: Pal.overlay1
       elide: Text.ElideRight
     }
   }
@@ -100,12 +100,12 @@ CardFrame {
         readonly property real b: card.pr[modelData[2]]
         Layout.fillWidth: true
         spacing: 8
-        Mono { Layout.preferredWidth: 52; text: parent.modelData[0]; color: Pal.muted }
-        TBar { Layout.fillWidth: true; value: parent.b > 0 ? parent.a / parent.b * 100 : 0; fill: Pal.orange }
+        Mono { Layout.preferredWidth: 52; text: parent.modelData[0]; color: Pal.overlay1 }
+        TBar { Layout.fillWidth: true; value: parent.b > 0 ? parent.a / parent.b * 100 : 0; fill: Pal.peach }
         Mono { Layout.preferredWidth: 74; horizontalAlignment: Text.AlignRight; text: Math.round(parent.a) + "/" + Math.round(parent.b) + "°" }
       }
     }
-    Mono { Layout.fillWidth: true; text: "starting " + card.pr.shortFile; color: Pal.muted; elide: Text.ElideRight }
+    Mono { Layout.fillWidth: true; text: "starting " + card.pr.shortFile; color: Pal.overlay1; elide: Text.ElideRight }
   }
   // printing / paused / finished / failed / offline
   ColumnLayout {
@@ -132,7 +132,7 @@ CardFrame {
         Mono { Layout.fillWidth: true; text: card.pr.shortFile; elide: Text.ElideRight }
         Mono {
           Layout.fillWidth: true
-          color: Pal.muted
+          color: Pal.overlay1
           elide: Text.ElideRight
           text: ({ printing: card.pr.etaText + " · " + card.pr.fmtDur(card.pr.remainingMin),
                    paused: (card.pr.fault ? "paused by the printer" : "paused") + " · layer " + card.pr.layer,
@@ -176,14 +176,14 @@ CardFrame {
         Mono {
           Layout.fillWidth: true
           font.pixelSize: 16; font.weight: Font.Medium
-          color: card.alarm ? Pal.red : Pal.fg
+          color: card.alarm ? Pal.red : Pal.subtext1
           elide: Text.ElideRight
           text: card.st === "finished" ? card.pr.shortFile + " · finished" + (card.pr.elapsedText ? " in " + card.pr.elapsedText : "")
             : card.alarm ? card.pr.errorText : card.pr.shortFile
         }
         Mono {
           Layout.fillWidth: true
-          color: Pal.muted
+          color: Pal.overlay1
           elide: Text.ElideRight
           text: card.st === "heating" ? "heating · nozzle " + card.pr.nozzleText + " · bed " + card.pr.bedText
             : card.st === "finished" ? "plate is " + Math.round(card.pr.bed) + "°"
@@ -202,13 +202,13 @@ CardFrame {
         columns: 4
         columnSpacing: 10
         rowSpacing: 1
-        Mono { text: "nozzle"; color: Pal.muted }
+        Mono { text: "nozzle"; color: Pal.overlay1 }
         Mono { Layout.fillWidth: true; text: card.pr.nozzleText }
-        Mono { text: "bed"; color: Pal.muted }
+        Mono { text: "bed"; color: Pal.overlay1 }
         Mono { Layout.fillWidth: true; text: card.pr.bedText }
-        Mono { text: "fan"; color: Pal.muted }
+        Mono { text: "fan"; color: Pal.overlay1 }
         Mono { Layout.fillWidth: true; text: card.pr.fan + "%" }
-        Mono { text: "speed"; color: Pal.muted }
+        Mono { text: "speed"; color: Pal.overlay1 }
         Mono { Layout.fillWidth: true; text: card.pr.speed }
       }
     }

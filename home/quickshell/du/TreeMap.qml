@@ -7,7 +7,7 @@ import "Du.js" as D
 // The current folder as space: its biggest children and one "N more" tile.
 Rectangle {
   id: map
-  color: Pal.deep
+  color: Pal.crust
   radius: Globals.eyeCandyOff ? 0 : 6
   clip: true
 
@@ -16,7 +16,7 @@ Rectangle {
     Rectangle {
       id: tile
       required property var modelData
-      readonly property color tint: modelData.more ? Pal.faint : Pal[D.colorName(modelData.cat || "other")]
+      readonly property color tint: modelData.more ? Pal.surface2 : Pal[D.colorName(modelData.cat || "other")]
       readonly property bool on: !modelData.more && DiskUsage.sel === modelData.name
       readonly property bool small: width < 68 || height < 34
       x: modelData.x + 1

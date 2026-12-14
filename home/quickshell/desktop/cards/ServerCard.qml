@@ -14,7 +14,7 @@ CardFrame {
 
   title: "server"
   sub: sd.name
-  dot: sd.failed ? Pal.red : sd.loaded ? (sd.healthy ? Pal.green : Pal.yellow) : Pal.muted
+  dot: sd.failed ? Pal.red : sd.loaded ? (sd.healthy ? Pal.green : Pal.yellow) : Pal.overlay1
   summary: sd.loaded ? sd.state + " · cpu " + sd.cpuPct + "%" : sd.state
   minimized: size === "M"
 
@@ -29,7 +29,7 @@ CardFrame {
     Repeater {
       model: [
         { label: "cpu", icon: "cpu", color: Pal.blue, key: "cpuPct" },
-        { label: "ram", icon: "memory", color: Pal.purple, key: "ramPct" },
+        { label: "ram", icon: "memory", color: Pal.mauve, key: "ramPct" },
         { label: "disk", icon: "hard-drives", color: Pal.green, key: "diskPct" },
       ]
       RowLayout {
@@ -38,7 +38,7 @@ CardFrame {
         Layout.fillWidth: true
         spacing: 6
         PhIcon { Layout.preferredWidth: 16; name: parent.modelData.icon; color: parent.modelData.color; font.pixelSize: 13 }
-        Mono { Layout.preferredWidth: 36; text: parent.modelData.label; color: Pal.muted }
+        Mono { Layout.preferredWidth: 36; text: parent.modelData.label; color: Pal.overlay1 }
         TBar { Layout.fillWidth: true; value: parent.v; fill: parent.v >= 90 ? Pal.red : parent.v >= 70 ? Pal.yellow : parent.modelData.color }
         Mono { Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight; text: card.sd.loaded ? parent.v + "%" : "--" }
       }
@@ -48,7 +48,7 @@ CardFrame {
     Layout.fillWidth: true
     Layout.topMargin: 8
     text: card.sd.loaded ? "up " + card.sd.uptimeText + " · load " + card.sd.load + " · " + card.sd.state : card.sd.state
-    color: Pal.muted
+    color: Pal.overlay1
     elide: Text.ElideRight
   }
 }

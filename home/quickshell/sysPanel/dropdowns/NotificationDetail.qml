@@ -3,6 +3,7 @@ import "../.."
 import QtQuick.Layouts
 
 import "../Phosphor.js" as Phosphor
+import "../../widgets"
 
 // Right-hand detail pane for NotificationsDropdown.qml's split view --
 // same data/actions as NotificationRow.qml, just laid out bigger, plus the
@@ -59,7 +60,7 @@ Item {
 
       Rectangle {
         width: 38; height: 38; radius: Globals.eyeCandyOff ? 0 : 8
-        color: "#21252b"
+        color: Pal.mantle
         border.width: 1
         border.color: nRoot.hoverColor
         clip: true
@@ -123,7 +124,7 @@ Item {
       Layout.fillWidth: true
       height: 160
       radius: Globals.eyeCandyOff ? 0 : 4
-      color: "#21252b"
+      color: Pal.mantle
       border.width: 1
       border.color: nRoot.hoverColor
       clip: true

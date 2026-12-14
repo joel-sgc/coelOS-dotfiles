@@ -7,6 +7,7 @@ import Quickshell.Networking
 import "../Phosphor.js" as Phosphor
 import "../components"
 import "../../services"
+import "../../widgets"
 
 // ===== NETWORK DROPDOWN =====
 // Phase 4b: real data/actions, replacing phase 4a's hardcoded layout.
@@ -56,10 +57,10 @@ import "../../services"
 Item {
   id: dropdownRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   // Set by Panel.qml from the containing Popup's `open` -- drives wifi
   // scanning so this isn't burning power scanning while nobody's
   // actually looking at the dropdown (it's eagerly instantiated the
@@ -1122,7 +1123,7 @@ Item {
         Text {
           readonly property bool connectingAny: dropdownRoot.currentEntry === null && dropdownRoot.allNetworks.some(e => e.connecting)
           text: dropdownRoot.hsOn ? "◉ hotspot" : connectingAny ? "… connecting" : dropdownRoot.currentEntry ? "● online" : "○ offline"
-          color: dropdownRoot.hsOn ? "#d19a66" : connectingAny ? dropdownRoot.colors[2] : dropdownRoot.currentEntry ? dropdownRoot.colors[3] : dropdownRoot.mutedColor
+          color: dropdownRoot.hsOn ? Pal.peach : connectingAny ? dropdownRoot.colors[2] : dropdownRoot.currentEntry ? dropdownRoot.colors[3] : dropdownRoot.mutedColor
           font.family: "JetBrains Mono"
           font.pixelSize: 13
         }
@@ -1348,7 +1349,7 @@ Item {
             width: parent.width
             height: 22
             radius: Globals.eyeCandyOff ? 0 : 2
-            color: sel ? "#2f343e" : (netMouse.containsMouse ? "#2f343e" : "transparent")
+            color: sel ? Pal.surface1 : (netMouse.containsMouse ? Pal.surface1 : "transparent")
 
             MouseArea {
               id: netMouse
@@ -1488,7 +1489,7 @@ Item {
           width: parent.width
           implicitHeight: gpRow.implicitHeight + 4
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: (dropdownRoot.section === "vpn" && dropdownRoot.vpnSel === 0) ? "#2f343e" : "transparent"
+          color: (dropdownRoot.section === "vpn" && dropdownRoot.vpnSel === 0) ? Pal.surface1 : "transparent"
           RowLayout {
             id: gpRow
             anchors.left: parent.left
@@ -1517,7 +1518,7 @@ Item {
           width: parent.width
           implicitHeight: tsRow.implicitHeight + 4
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: (dropdownRoot.section === "vpn" && dropdownRoot.vpnSel === 1) ? "#2f343e" : "transparent"
+          color: (dropdownRoot.section === "vpn" && dropdownRoot.vpnSel === 1) ? Pal.surface1 : "transparent"
           RowLayout {
             id: tsRow
             anchors.left: parent.left
@@ -1567,7 +1568,7 @@ Item {
           color: dropdownRoot.colors[2]
           font.family: "JetBrains Mono"
           font.pixelSize: 13
-          Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+          Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
         }
 
         ColumnLayout {
@@ -1816,7 +1817,7 @@ Item {
               implicitHeight: 22
               radius: Globals.eyeCandyOff ? 0 : 2
               color: dropdownRoot.colors[0]
-              Text { id: saveLabel; anchors.centerIn: parent; text: dropdownRoot.draft && dropdownRoot.draft.mode === "connect" ? "< connect >" : "< save >"; color: "#282c34"; font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+              Text { id: saveLabel; anchors.centerIn: parent; text: dropdownRoot.draft && dropdownRoot.draft.mode === "connect" ? "< connect >" : "< save >"; color: Pal.base; font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: 13 }
               MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dropdownRoot.saveDraft() }
             }
             Rectangle {
@@ -1863,10 +1864,10 @@ Item {
           leftPadding: 6
           rightPadding: 6
           text: "hotspot"
-          color: "#d19a66"
+          color: Pal.peach
           font.family: "JetBrains Mono"
           font.pixelSize: 13
-          Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+          Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
         }
         Item {
           // Row doesn't allow anchored children (it positions them via
@@ -1879,7 +1880,7 @@ Item {
           y: -9
           implicitWidth: hsStatusRow.implicitWidth + 12
           implicitHeight: hsStatusRow.implicitHeight
-          Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+          Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
           Row {
             id: hsStatusRow
             anchors.centerIn: parent
@@ -1915,7 +1916,7 @@ Item {
             fgColor: dropdownRoot.fgColor
             labelColor: dropdownRoot.mutedColor
             hoverColor: dropdownRoot.hoverColor
-            accentColor: "#d19a66"
+            accentColor: Pal.peach
             onValueEdited: (v) => dropdownRoot.hs = Object.assign({}, dropdownRoot.hs, { ssid: v })
           }
           FormField {
@@ -1927,7 +1928,7 @@ Item {
             fgColor: dropdownRoot.fgColor
             labelColor: dropdownRoot.mutedColor
             hoverColor: dropdownRoot.hoverColor
-            accentColor: "#d19a66"
+            accentColor: Pal.peach
             onValueEdited: (v) => dropdownRoot.hs = Object.assign({}, dropdownRoot.hs, { pass: v })
             onToggleVisibility: dropdownRoot.hs = Object.assign({}, dropdownRoot.hs, { show: !dropdownRoot.hs.show })
           }
@@ -1947,7 +1948,7 @@ Item {
             Row {
               id: hiddenRow
               spacing: 6
-              Text { text: dropdownRoot.hs.hidden ? "[x]" : "[ ]"; color: dropdownRoot.hs.hidden ? "#d19a66" : dropdownRoot.mutedColor; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+              Text { text: dropdownRoot.hs.hidden ? "[x]" : "[ ]"; color: dropdownRoot.hs.hidden ? Pal.peach : dropdownRoot.mutedColor; font.family: "JetBrains Mono"; font.pixelSize: 13 }
               Text { text: "hidden network"; color: dropdownRoot.hsOn ? dropdownRoot.mutedColor : dropdownRoot.fgColor; font.family: "JetBrains Mono"; font.pixelSize: 13 }
             }
             MouseArea {
@@ -1983,12 +1984,12 @@ Item {
               implicitHeight: 22
               radius: Globals.eyeCandyOff ? 0 : 2
               opacity: dropdownRoot.hs.busy ? 0.6 : 1
-              color: dropdownRoot.hsOn ? dropdownRoot.colors[1] : "#d19a66"
+              color: dropdownRoot.hsOn ? dropdownRoot.colors[1] : Pal.peach
               Text {
                 id: hsBtnLabel
                 anchors.centerIn: parent
                 text: dropdownRoot.hs.busy ? "< …working >" : dropdownRoot.hsOn ? "< stop hotspot >" : "< start hotspot >"
-                color: "#282c34"
+                color: Pal.base
                 font.family: "JetBrains Mono"
                 font.weight: Font.DemiBold
                 font.pixelSize: 13
@@ -2141,7 +2142,7 @@ Item {
 
     Rectangle {
       anchors.fill: parent
-      color: "#1e2127"
+      color: Pal.crust
       opacity: 0.82
     }
 
@@ -2149,7 +2150,7 @@ Item {
       anchors.centerIn: parent
       width: Math.min(320, parent.width - 32)
       height: mfaModalCol.implicitHeight + 28
-      color: "#282c34"
+      color: Pal.base
       radius: Globals.eyeCandyOff ? 0 : 2
       border.width: 1
       border.color: dropdownRoot.colors[2]
@@ -2163,7 +2164,7 @@ Item {
         color: dropdownRoot.colors[2]
         font.family: "JetBrains Mono"
         font.pixelSize: 13
-        Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+        Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
       }
 
       Column {
@@ -2202,7 +2203,7 @@ Item {
         Rectangle {
           width: parent.width
           implicitHeight: 26
-          color: "#1e2127"
+          color: Pal.crust
           radius: Globals.eyeCandyOff ? 0 : 2
           border.width: 1
           border.color: mfaInput.activeFocus ? dropdownRoot.colors[2] : dropdownRoot.hoverColor
@@ -2263,14 +2264,14 @@ Item {
     Timer { interval: 80; repeat: true; running: connModal.visible && !connModal.failed && !connModal.ok; onTriggered: connModal.spin++ }
     readonly property string spinner: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[spin % 10]
 
-    Rectangle { anchors.fill: parent; color: "#1e2127"; opacity: 0.82 }
+    Rectangle { anchors.fill: parent; color: Pal.crust; opacity: 0.82 }
     MouseArea { anchors.fill: parent }
 
     Rectangle {
       anchors.centerIn: parent
       width: Math.min(340, parent.width - 32)
       height: connCol.implicitHeight + 28
-      color: "#282c34"
+      color: Pal.base
       radius: Globals.eyeCandyOff ? 0 : 2
       border.width: 1
       border.color: connModal.accent
@@ -2280,14 +2281,14 @@ Item {
         text: connModal.failed ? "✗ connection failed" : connModal.ok ? "✓ connected" : "connecting"
         color: connModal.accent
         font.family: "JetBrains Mono"; font.pixelSize: 13
-        Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+        Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
       }
       Text {
         anchors.right: parent.right; anchors.rightMargin: 8; y: -9; leftPadding: 6; rightPadding: 6
         text: dropdownRoot.ifaceName
         color: dropdownRoot.mutedColor
         font.family: "JetBrains Mono"; font.pixelSize: 13
-        Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+        Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
       }
 
       Column {
@@ -2329,7 +2330,7 @@ Item {
               Text {
                 Layout.fillWidth: true
                 text: dropdownRoot.connLabels[modelData]
-                color: bad ? dropdownRoot.colors[1] : done ? "#7f848e" : isCur ? dropdownRoot.fgColor : dropdownRoot.mutedColor
+                color: bad ? dropdownRoot.colors[1] : done ? Pal.overlay2 : isCur ? dropdownRoot.fgColor : dropdownRoot.mutedColor
                 font.family: "JetBrains Mono"; font.pixelSize: 13
                 wrapMode: Text.WordWrap
               }

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../widgets"
 
 // ===== BULLET DIVIDER =====
 // "•" separator between the bar's right-side panel-item chips (bluetooth/

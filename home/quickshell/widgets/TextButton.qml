@@ -8,7 +8,7 @@ Rectangle {
 
   signal clicked()
   property int hPad: 6
-  property color hoverColor: Pal.faint
+  property color hoverColor: Pal.surface2
   default property alias content: row.data
   readonly property bool hovered: area.containsMouse
 

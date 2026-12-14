@@ -26,7 +26,7 @@ Item {
   opacity: props ? 1 : 0
   Behavior on opacity { NumberAnimation { duration: props ? 200 : 140 } }
 
-  Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+  Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onClicked: dialog.browser.closeProps(); onWheel: wheel => wheel.accepted = true }
 
   // ---- the numbers worth showing ----
@@ -66,8 +66,8 @@ Item {
     width: Math.min(560, parent.width - 40)
     height: Math.min(parent.height - 40, column.implicitHeight + 36)
     radius: 16
-    color: Pal.card
-    border { width: 1; color: Pal.faint }
+    color: Pal.base
+    border { width: 1; color: Pal.surface2 }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
 
     ColumnLayout {
@@ -83,11 +83,11 @@ Item {
         Mono {
           Layout.fillWidth: true
           text: "─ " + (!dialog.ready || !dialog.first ? "" : dialog.one ? dialog.first.name : F.plural(dialog.items.length, "item")) + " ─"
-          color: Pal.muted
+          color: Pal.overlay1
           elide: Text.ElideMiddle
           textFormat: Text.PlainText
         }
-        Mono { text: "[esc]"; color: Pal.muted }
+        Mono { text: "[esc]"; color: Pal.overlay1 }
       }
 
       // ---- facts ----
@@ -101,7 +101,7 @@ Item {
             required property var modelData
             width: parent.width
             height: Math.max(label.height, value.height)
-            Mono { id: label; text: fact.modelData[0]; color: Pal.muted }
+            Mono { id: label; text: fact.modelData[0]; color: Pal.overlay1 }
             Selectable {
               id: value
               x: 100
@@ -114,7 +114,7 @@ Item {
         }
       }
 
-      Rectangle { Layout.fillWidth: true; height: 1; color: Pal.edge; visible: dialog.local }
+      Rectangle { Layout.fillWidth: true; height: 1; color: Pal.surface1; visible: dialog.local }
 
       // ---- permissions ----
       ColumnLayout {
@@ -124,11 +124,11 @@ Item {
 
         RowLayout {
           spacing: 10
-          Mono { text: "permissions"; color: Pal.muted; Layout.fillWidth: true }
+          Mono { text: "permissions"; color: Pal.overlay1; Layout.fillWidth: true }
           Mono {
             textFormat: Text.PlainText
             text: dialog.shared.length === 1 ? F.modeOctal(dialog.shared[0].mode) + " · " + F.modeString(dialog.shared[0].mode) : "several items"
-            color: Pal.muted
+            color: Pal.overlay1
           }
         }
 
@@ -138,9 +138,9 @@ Item {
           columnSpacing: 22
           rowSpacing: 6
           Item { width: 70; height: 1 }
-          Mono { text: "read"; color: Pal.muted }
-          Mono { text: "write"; color: Pal.muted }
-          Mono { text: "run"; color: Pal.muted }
+          Mono { text: "read"; color: Pal.overlay1 }
+          Mono { text: "write"; color: Pal.overlay1 }
+          Mono { text: "run"; color: Pal.overlay1 }
 
           Repeater {
             model: F.PERMISSIONS
@@ -164,8 +164,8 @@ Item {
                     anchors.centerIn: parent
                     width: 18; height: 18
                     radius: 4
-                    color: box.state === 0 ? "transparent" : "#2261afef"
-                    border { width: 1; color: !dialog.canChange ? Pal.edge : box.state === 0 ? Pal.faint : Pal.blue }
+                    color: box.state === 0 ? "transparent" : Qt.alpha(Pal.blue, 0.13)
+                    border { width: 1; color: !dialog.canChange ? Pal.surface1 : box.state === 0 ? Pal.surface2 : Pal.blue }
                     opacity: dialog.canChange ? 1 : 0.55
                     Mono {
                       anchors.centerIn: parent
@@ -197,8 +197,8 @@ Item {
               anchors.centerIn: parent
               width: 18; height: 18
               radius: 4
-              color: parent.state === 0 ? "transparent" : "#2261afef"
-              border { width: 1; color: !dialog.canChange ? Pal.edge : parent.state === 0 ? Pal.faint : Pal.blue }
+              color: parent.state === 0 ? "transparent" : Qt.alpha(Pal.blue, 0.13)
+              border { width: 1; color: !dialog.canChange ? Pal.surface1 : parent.state === 0 ? Pal.surface2 : Pal.blue }
               opacity: dialog.canChange ? 1 : 0.55
               Mono { anchors.centerIn: parent; text: parent.parent.state === 1 ? "✓" : parent.parent.state === 2 ? "–" : ""; color: Pal.blue; font.pixelSize: 13 }
             }
@@ -222,8 +222,8 @@ Item {
               anchors.centerIn: parent
               width: 18; height: 18
               radius: 4
-              color: dialog.props && dialog.props.inside ? "#2261afef" : "transparent"
-              border { width: 1; color: dialog.props && dialog.props.inside ? Pal.blue : Pal.faint }
+              color: dialog.props && dialog.props.inside ? Qt.alpha(Pal.blue, 0.13) : "transparent"
+              border { width: 1; color: dialog.props && dialog.props.inside ? Pal.blue : Pal.surface2 }
               Mono { anchors.centerIn: parent; text: dialog.props && dialog.props.inside ? "✓" : ""; color: Pal.blue; font.pixelSize: 13 }
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dialog.browser.setInside(!(dialog.props && dialog.props.inside)) }
@@ -235,7 +235,7 @@ Item {
           visible: !dialog.canChange
           Layout.fillWidth: true
           wrapMode: Text.Wrap
-          color: Pal.muted
+          color: Pal.overlay1
           textFormat: Text.PlainText
           text: !dialog.local || !dialog.first ? "" : "not yours to change" + (dialog.one ? " · owned by " + dialog.first.owner : "")
         }

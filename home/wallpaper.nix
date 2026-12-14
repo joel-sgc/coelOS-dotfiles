@@ -39,7 +39,7 @@ in
 {
   # `coel-random-wallpaper` picks a random image from the vendored set
   # (assets/wallpapers); hyprland.lua runs it once per session. Theming stays
-  # static (home/theme.nix), not derived from the wallpaper.
+  # static (home/theme/), not derived from the wallpaper.
   home.file.${wallpaperDir}.source = ../assets/wallpapers;
 
   home.packages = [

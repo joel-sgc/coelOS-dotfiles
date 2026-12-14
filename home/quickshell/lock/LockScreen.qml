@@ -1,5 +1,6 @@
 import QtQuick
 import "./components"
+import "../widgets"
 
 // ===== LOCK SCREEN LAYOUT =====
 // Pure layout: places the 4 corner regions of the "1a Corner" mockup
@@ -11,14 +12,14 @@ import "./components"
 Item {
   id: root
 
-  property color bgColor: "#282c34"
-  property color fgColor: "#abb2bf"
-  property color brightColor: "#d7dae0"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property color inputBg: "#1e2127"
-  property color rowBg: "#2f343e"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color bgColor: Pal.base
+  property color fgColor: Pal.subtext1
+  property color brightColor: Pal.text
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property color inputBg: Pal.crust
+  property color rowBg: Pal.surface1
+  property var colors: [Pal.primary, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
 
   property string ssid: "home-5g"
   // "staying awake: ..." shown at the top centre; empty hides it (the login screen sets it).
@@ -42,7 +43,7 @@ Item {
   property string pw: ""
   property bool showPw: false
   property string authState: "idle"
-  property var statusLine: ({ icon: "", text: "", color: "#5c6370" })
+  property var statusLine: ({ icon: "", text: "", color: Pal.overlay1 })
   property bool capsOn: false
   property string armedPower: ""
   property var powerActions: []

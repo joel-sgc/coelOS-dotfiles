@@ -17,16 +17,16 @@ Rectangle {
   readonly property var info: item && browser.preview && browser.preview.uri === item.uri ? browser.preview : null
   readonly property string type: info ? info.type : ""
   readonly property var look: item ? F.kind(item) : null
-  readonly property color sunk: "#21252b"
+  readonly property color sunk: Pal.mantle
 
-  color: Pal.card
+  color: Pal.base
   MouseArea { anchors.fill: parent; onClicked: pane.touched(); onWheel: wheel => wheel.accepted = true }
 
-  Rectangle { visible: pane.edge; anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: 1; color: Pal.edge }
+  Rectangle { visible: pane.edge; anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: 1; color: Pal.surface1 }
   Mono {
     visible: !pane.item
     anchors.centerIn: parent
-    color: Pal.muted
+    color: Pal.overlay1
     text: "nothing selected"
   }
 
@@ -41,7 +41,7 @@ Rectangle {
       PhIcon {
         name: pane.look ? pane.look.icon : "file"
         fill: !!pane.item && pane.item.dir
-        color: pane.look ? Pal[pane.look.color] : Pal.dim
+        color: pane.look ? Pal[pane.look.color] : Pal.overlay2
         font.pixelSize: 18
       }
       Selectable {
@@ -85,7 +85,7 @@ Rectangle {
           width: length.width + 12
           height: length.height + 2
           radius: 4
-          color: "#cc21252b"
+          color: Qt.alpha(Pal.mantle, 0.8)
           Mono { id: length; anchors.centerIn: parent; font.pixelSize: 11; text: pane.type === "video" ? F.duration(pane.info.seconds) : "" }
         }
       }
@@ -114,7 +114,7 @@ Rectangle {
           browser: pane.browser
           keyTarget: pane.keyTarget
           wrapMode: TextEdit.NoWrap
-          color: pane.info && pane.info.lines && !pane.info.lines.length ? Pal.muted : Pal.fg
+          color: pane.info && pane.info.lines && !pane.info.lines.length ? Pal.overlay1 : Pal.subtext1
           text: !block.text ? "" : pane.info.lines.length ? pane.info.lines.join("\n") : "empty file"
         }
 
@@ -124,7 +124,7 @@ Rectangle {
           x: block.framed ? 10 : 0
           y: block.framed ? 10 : 0
           width: parent.width - 2 * x
-          Mono { visible: pane.type === "folder" && block.names.length === 0; text: "empty"; color: Pal.muted }
+          Mono { visible: pane.type === "folder" && block.names.length === 0; text: "empty"; color: Pal.overlay1 }
           Repeater {
             // no more than can be seen
             model: block.names.slice(0, Math.max(1, Math.floor((visual.limit - 40) / 26)))
@@ -147,7 +147,7 @@ Rectangle {
                 id: bytes
                 visible: pane.type === "folder" && !line.modelData.dir
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                color: Pal.muted
+                color: Pal.overlay1
                 text: visible ? F.size(line.modelData.size) : ""
               }
             }
@@ -155,7 +155,7 @@ Rectangle {
           Mono {
             readonly property int hidden: !pane.info || !pane.info.items ? 0 : pane.info.count - Math.min(block.names.length, Math.max(1, Math.floor((visual.limit - 40) / 26)))
             visible: hidden > 0
-            color: Pal.muted
+            color: Pal.overlay1
             text: visible ? "+ " + hidden + (pane.info.more ? " or more" : " more") : ""
           }
         }
@@ -167,7 +167,7 @@ Rectangle {
         anchors.centerIn: parent
         name: pane.look ? pane.look.icon : "file"
         fill: !!pane.item && pane.item.dir
-        color: pane.look ? Pal[pane.look.color] : Pal.dim
+        color: pane.look ? Pal[pane.look.color] : Pal.overlay2
         font.pixelSize: 56
       }
     }
@@ -184,7 +184,7 @@ Rectangle {
           required property var modelData
           width: facts.width
           height: value.height
-          Mono { text: fact.modelData[0]; color: Pal.muted }
+          Mono { text: fact.modelData[0]; color: Pal.overlay1 }
           Selectable {
             id: value
             x: 96
@@ -192,7 +192,7 @@ Rectangle {
             browser: pane.browser
             keyTarget: pane.keyTarget
             text: fact.modelData[1].replace(/[\r\n\t]/g, " ")
-            color: fact.modelData[2] ? Pal[fact.modelData[2]] : Pal.fg
+            color: fact.modelData[2] ? Pal[fact.modelData[2]] : Pal.subtext1
           }
         }
       }
@@ -209,13 +209,13 @@ Rectangle {
         property string icon
         property string label
         property string key
-        property color tint: Pal.fg
+        property color tint: Pal.subtext1
         signal clicked()
         width: content.implicitWidth + 20
         height: 24
         radius: 5
-        color: over.containsMouse ? Pal.faint : "transparent"
-        border { width: 1; color: Pal.faint }
+        color: over.containsMouse ? Pal.surface2 : "transparent"
+        border { width: 1; color: Pal.surface2 }
         Row {
           id: content
           anchors.centerIn: parent

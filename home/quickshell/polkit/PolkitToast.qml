@@ -15,7 +15,7 @@ PanelWindow {
   property string sub: ""
   property bool shown: false
 
-  readonly property color tone: kind === "ok" ? Pal.green : kind === "fail" ? Pal.red : Pal.dim
+  readonly property color tone: kind === "ok" ? Pal.green : kind === "fail" ? Pal.red : Pal.overlay2
   readonly property string glyph: kind === "ok" ? "lock-simple-open" : kind === "fail" ? "warning" : "x-circle"
 
   visible: shown
@@ -34,9 +34,9 @@ PanelWindow {
     width: parent.width
     implicitHeight: row.implicitHeight + 20
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: Pal.faint
+    border.color: Pal.surface2
 
     RowLayout {
       id: row
@@ -47,7 +47,7 @@ PanelWindow {
         Layout.fillWidth: true
         spacing: 0
         Mono { Layout.fillWidth: true; text: win.title; color: win.tone; elide: Text.ElideRight }
-        Mono { Layout.fillWidth: true; text: "polkit · " + win.sub; color: Pal.muted; elide: Text.ElideRight }
+        Mono { Layout.fillWidth: true; text: "polkit · " + win.sub; color: Pal.overlay1; elide: Text.ElideRight }
       }
     }
   }

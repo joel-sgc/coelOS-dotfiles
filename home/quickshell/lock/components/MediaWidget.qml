@@ -2,6 +2,7 @@ import QtQuick
 import "../.."
 import QtQuick.Layouts
 import "../../sysPanel/Phosphor.js" as Phosphor
+import "../../widgets"
 
 // ===== MEDIA WIDGET =====
 // Top-left transport controls in the "1a Corner" mockup. Fed by Lock.qml's
@@ -16,10 +17,10 @@ import "../../sysPanel/Phosphor.js" as Phosphor
 RowLayout {
   id: root
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property color accentColor: "#61afef"
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property color accentColor: Pal.primary
 
   property bool playing: true
   property string title: ""

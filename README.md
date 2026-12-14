@@ -412,7 +412,7 @@ Launcher entries are tidied declaratively: noise is hidden, broken entries are f
 
 ## Theming
 
-A single static One Dark variant, based on [tal7aouy's theme](https://github.com/tal7aouy/theme), defined in [onedark.nix](home/theme/onedark.nix). Colours deliberately do not follow the wallpaper.
+One Dark by default (based on [tal7aouy's theme](https://github.com/tal7aouy/theme), defined in [onedark.nix](home/theme/palettes/onedark.nix)), with Catppuccin Mocha and Everforest also available in [home/theme/palettes](home/theme/palettes). `settings.toml`'s `[theme]` table picks which one `home/theme/default.nix` resolves at build time. `coel-theme-switch <name>` applies a palette instantly (panel, lock screen, GTK/Qt apps, Ghostty, the login screen) without a rebuild; Plymouth and the TTY still need one. Colours deliberately do not follow the wallpaper.
 
 | Swatch | Role | Hex |
 |:---:|---|---|

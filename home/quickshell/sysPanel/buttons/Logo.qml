@@ -3,6 +3,7 @@ import QtQuick.Effects
 import "../.."
 import Quickshell
 import Quickshell.Widgets
+import "../../widgets"
 
 // ===== LOGO =====
 // A proper chip like the bar's other buttons now (28x28, radius 6, hover
@@ -24,7 +25,7 @@ Item {
   // The SVG is plain white; this recolors it. Any color works (it multiplies
   // nothing -- the effect replaces the RGB and keeps the icon's alpha, so the
   // shape stays crisp). Set it to "transparent" to show the SVG as-is.
-  property color tint: "#61afef"
+  property color tint: Pal.blue
 
   implicitWidth: 28
   implicitHeight: 28

@@ -6,6 +6,7 @@ import QtQuick
 
 import "./launcher"
 import "./services"
+import "./widgets"
 
 // ===== LAUNCHER =====
 // Full-screen "Spotlight" overlay -- the rofi replacement for coel-main-menu.
@@ -25,11 +26,11 @@ Scope {
   property bool open: false
   onOpenChanged: if (open) Sounds.play("launcher")
   property var activeScreen: null
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property color bgColor: "#282c34"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property color bgColor: Pal.base
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   // The one process-wide NotificationsBackend instance (threaded in from
   // shell.qml, same as Panel.qml's own `notifications` prop) -- only
   // consumed by LauncherPanel's TogglesBackend, to repoint its "Do not
@@ -132,7 +133,7 @@ Scope {
         // matching the mock's own scrim behavior.
         Rectangle {
           anchors.fill: parent
-          color: "#18181b"
+          color: Pal.scrim
           opacity: winRoot.shown ? 0.55 : 0
           Behavior on opacity { NumberAnimation { duration: Globals.eyeCandyOff ? 0 : 120 } }
 

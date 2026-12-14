@@ -12,7 +12,7 @@ Rectangle {
 
   implicitHeight: 24
   radius: 4
-  color: "#21252b"
+  color: Pal.mantle
   border { width: 1; color: Pal.blue }
 
   TextInput {
@@ -20,9 +20,9 @@ Rectangle {
     anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
     verticalAlignment: TextInput.AlignVCenter
     font { family: Pal.mono; pixelSize: field.size }
-    color: Pal.fg
+    color: Pal.subtext1
     selectionColor: Pal.blue
-    selectedTextColor: Pal.card
+    selectedTextColor: Pal.base
     clip: true
     // The list is read again now and then, which rebuilds this field: carry on where it was.
     text: field.browser.renameDraft !== "" ? field.browser.renameDraft : field.original

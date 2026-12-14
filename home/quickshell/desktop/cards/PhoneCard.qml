@@ -16,7 +16,7 @@ CardFrame {
 
   title: "phone"
   sub: ph.name.toLowerCase()
-  dot: ph.reachable ? Pal.green : Pal.muted
+  dot: ph.reachable ? Pal.green : Pal.overlay1
   minimized: size === "M"
   summary: ph.summary
 
@@ -26,7 +26,7 @@ CardFrame {
     return false;
   }
 
-  readonly property color battColor: ph.battery < 0 ? Pal.muted : ph.battery <= 15 ? Pal.red : ph.battery <= 30 ? Pal.orange : Pal.green
+  readonly property color battColor: ph.battery < 0 ? Pal.overlay1 : ph.battery <= 15 ? Pal.red : ph.battery <= 30 ? Pal.peach : Pal.green
 
   // Notifications (e.g. emails) carry real newlines; Text still breaks on
   // those even with wrapMode left at NoWrap, so collapse to one line first
@@ -36,8 +36,8 @@ CardFrame {
   RowLayout {
     Layout.fillWidth: true
     spacing: 6
-    PhIcon { Layout.preferredWidth: 16; name: "device-mobile"; color: Pal.fg; font.pixelSize: 14 }
-    Mono { Layout.preferredWidth: 60; text: "battery"; color: Pal.muted }
+    PhIcon { Layout.preferredWidth: 16; name: "device-mobile"; color: Pal.subtext1; font.pixelSize: 14 }
+    Mono { Layout.preferredWidth: 60; text: "battery"; color: Pal.overlay1 }
     TBar { Layout.fillWidth: true; value: Math.max(0, card.ph.battery); fill: card.battColor }
     Mono {
       Layout.preferredWidth: 52
@@ -55,10 +55,10 @@ CardFrame {
       Mono {
         Layout.fillWidth: true
         text: !card.ph.reachable ? "not connected" : card.ph.notification ? card.oneLine(card.ph.notification.title || card.ph.notification.app) : "nothing new"
-        color: card.ph.notification && card.ph.reachable ? Pal.blue : Pal.muted
+        color: card.ph.notification && card.ph.reachable ? Pal.blue : Pal.overlay1
         elide: Text.ElideRight
       }
-      Mono { visible: !!card.ph.notification && card.ph.reachable; text: card.ph.ago; color: Pal.muted }
+      Mono { visible: !!card.ph.notification && card.ph.reachable; text: card.ph.ago; color: Pal.overlay1 }
     }
     Mono {
       visible: !!card.ph.notification && card.ph.reachable

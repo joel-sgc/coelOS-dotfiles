@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../widgets"
 
 // ===== FORM FIELD =====
 // The "130px label | editor" row NetworkDropdown.qml's edit/hotspot forms
@@ -17,10 +18,10 @@ RowLayout {
   id: fieldRoot
 
   property string label: ""
-  property color labelColor: "#5c6370"
-  property color fgColor: "#abb2bf"
-  property color accentColor: "#61afef"
-  property color hoverColor: "#404754"
+  property color labelColor: Pal.overlay1
+  property color fgColor: Pal.subtext1
+  property color accentColor: Pal.blue
+  property color hoverColor: Pal.surface2
   property int labelWidth: 130
 
   // "text" | "password" | "cycle"
@@ -38,7 +39,7 @@ RowLayout {
   // rate/quantum rows use this for the computed latency ("1024 · 21.3
   // ms"), color-coded separately from the cycle value itself.
   property string trailingNote: ""
-  property color trailingNoteColor: "#5c6370"
+  property color trailingNoteColor: Pal.overlay1
   signal valueEdited(string newValue)
   signal cycled()
   signal toggleVisibility()
@@ -67,7 +68,7 @@ RowLayout {
 
     Rectangle {
       anchors.fill: parent
-      color: textInput.activeFocus ? "#2c313c" : "#1e2127"
+      color: textInput.activeFocus ? Pal.surface0 : Pal.crust
     }
     Rectangle {
       anchors.bottom: parent.bottom

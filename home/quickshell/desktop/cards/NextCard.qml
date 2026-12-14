@@ -30,7 +30,7 @@ CardFrame {
   title: "next up"
   sub: kind === "day" ? cd.selLabel : kind === "class" ? "in class" : kind === "winddown" ? "wind-down"
     : Qt.formatDate(new Date(nd.now), "dddd").toLowerCase()
-  tint: kind === "class" ? Pal.yellow : kind === "winddown" ? Pal.purple : Pal.fg
+  tint: kind === "class" ? Pal.yellow : kind === "winddown" ? Pal.mauve : Pal.subtext1
   summary: kind === "day" ? cd.selLabel + " · " + dayEvents.length + (dayEvents.length === 1 ? " event" : " events")
     : nd.summaryFor(kind === "class" ? "class" : kind === "winddown" ? "winddown" : "")
   minimized: size === "M"
@@ -41,14 +41,14 @@ CardFrame {
   }
 
   rightData: [
-    TextButton { onClicked: card.cd.shift(-1); Mono { text: "‹"; color: Pal.muted } },
+    TextButton { onClicked: card.cd.shift(-1); Mono { text: "‹"; color: Pal.overlay1 } },
     TextButton {
       visible: !card.cd.viewingToday
       onClicked: card.cd.goToday()
       Mono { text: "t"; color: Pal.yellow }
-      Mono { text: "today"; color: Pal.muted }
+      Mono { text: "today"; color: Pal.overlay1 }
     },
-    TextButton { onClicked: card.cd.shift(1); Mono { text: "›"; color: Pal.muted } }
+    TextButton { onClicked: card.cd.shift(1); Mono { text: "›"; color: Pal.overlay1 } }
   ]
 
   function span(e) { return nd.hhmm(e.start) + " – " + nd.hhmm(e.end) + (e.where ? " · " + e.where : ""); }
@@ -57,7 +57,7 @@ CardFrame {
   component Big: RowLayout {   // label / title / sub on the left, number + unit on the right
     property string label: ""
     property string head: ""
-    property color headColor: Pal.fg
+    property color headColor: Pal.subtext1
     property string detail: ""
     property string num: ""
     property string unit: ""
@@ -68,20 +68,20 @@ CardFrame {
     ColumnLayout {
       Layout.fillWidth: true
       spacing: 2
-      Mono { text: parent.parent.label; color: Pal.muted }
+      Mono { text: parent.parent.label; color: Pal.overlay1 }
       Mono {
         Layout.fillWidth: true
         text: parent.parent.head; color: parent.parent.headColor
         font.pixelSize: card.big ? 34 : 22; font.weight: Font.Medium; font.letterSpacing: -0.6
         elide: Text.ElideRight
       }
-      Mono { Layout.fillWidth: true; visible: text !== ""; text: parent.parent.detail; color: Pal.muted; elide: Text.ElideRight }
+      Mono { Layout.fillWidth: true; visible: text !== ""; text: parent.parent.detail; color: Pal.overlay1; elide: Text.ElideRight }
     }
     Row {
       Layout.alignment: Qt.AlignBottom | Qt.AlignRight
       visible: parent.num !== ""
       Mono { text: parent.parent.num; color: parent.parent.numColor; font.pixelSize: card.big ? 40 : 26; font.weight: Font.Medium }
-      Mono { anchors.baseline: parent.children[0].baseline; text: parent.parent.unit; color: Pal.muted }
+      Mono { anchors.baseline: parent.children[0].baseline; text: parent.parent.unit; color: Pal.overlay1 }
     }
     PhIcon { Layout.alignment: Qt.AlignBottom | Qt.AlignRight; visible: parent.glyph !== ""; name: parent.glyph || "coffee"; color: Pal.green; font.pixelSize: 40 }
   }
@@ -90,7 +90,7 @@ CardFrame {
     property var rows: []
     Layout.fillWidth: true
     spacing: 0
-    Mono { visible: parent.rows.length === 0; text: "nothing"; color: Pal.muted }
+    Mono { visible: parent.rows.length === 0; text: "nothing"; color: Pal.overlay1 }
     Repeater {
       model: parent.rows.length
       RowLayout {
@@ -99,11 +99,11 @@ CardFrame {
         Layout.fillWidth: true
         Layout.preferredHeight: 22
         spacing: 8
-        Mono { Layout.preferredWidth: 58; text: parent.r.when || ""; color: parent.r.whenColor || Pal.fg }
-        PhIcon { Layout.preferredWidth: 14; name: parent.r.icon || "calendar-blank"; color: parent.r.iconColor || Pal.fg; font.pixelSize: 13 }
+        Mono { Layout.preferredWidth: 58; text: parent.r.when || ""; color: parent.r.whenColor || Pal.subtext1 }
+        PhIcon { Layout.preferredWidth: 14; name: parent.r.icon || "calendar-blank"; color: parent.r.iconColor || Pal.subtext1; font.pixelSize: 13 }
         Mono { Layout.fillWidth: true; text: parent.r.title || ""; elide: Text.ElideRight }
-        Mono { visible: !!parent.r.meta; text: parent.r.meta || ""; color: Pal.muted }
-        Mono { visible: !!parent.r.tag; text: "#" + (parent.r.tag || ""); color: Pal.muted; font.pixelSize: 11 }
+        Mono { visible: !!parent.r.meta; text: parent.r.meta || ""; color: Pal.overlay1 }
+        Mono { visible: !!parent.r.tag; text: "#" + (parent.r.tag || ""); color: Pal.overlay1; font.pixelSize: 11 }
       }
     }
   }
@@ -113,7 +113,7 @@ CardFrame {
     visible: card.full && card.kind === "morning"
     label: card.nd.next ? (card.nd.current ? "after " + card.nd.current.title : "next") : "today"
     head: card.nd.next && card.nd.daysFrom(card.nd.next.start) === 0 ? card.nd.next.title : "Nothing else today"
-    headColor: card.nd.next && card.nd.daysFrom(card.nd.next.start) === 0 ? Pal.fg : Pal.muted
+    headColor: card.nd.next && card.nd.daysFrom(card.nd.next.start) === 0 ? Pal.subtext1 : Pal.overlay1
     detail: card.nd.next ? (card.nd.daysFrom(card.nd.next.start) === 0 ? card.span(card.nd.next)
       : "next: " + card.nd.dayWord(card.nd.next.start) + " " + card.nd.hhmm(card.nd.next.start) + " · " + card.nd.next.title) : ""
     num: card.nd.next && card.nd.daysFrom(card.nd.next.start) === 0 ? card.nd.untilNext.n : ""
@@ -166,9 +166,9 @@ CardFrame {
       Layout.fillWidth: true
       spacing: 18
       Mono { visible: WeatherData.loaded; text: WeatherData.cv(WeatherData.tempC) + "° " + WeatherData.label(WeatherData.code); color: Pal.yellow }
-      Mono { visible: WeatherData.loaded; text: "· high " + WeatherData.cv(WeatherData.hiC) + "°"; color: Pal.muted }
+      Mono { visible: WeatherData.loaded; text: "· high " + WeatherData.cv(WeatherData.hiC) + "°"; color: Pal.overlay1 }
       Mono { text: KanbanData.doneCount + "/" + KanbanData.total + " done"; color: Pal.green }
-      Mono { text: "on the kanban"; color: Pal.muted }
+      Mono { text: "on the kanban"; color: Pal.overlay1 }
     }
   }
 
@@ -181,7 +181,7 @@ CardFrame {
     detail: card.nd.current ? card.span(card.nd.current) : ""
     num: String(card.nd.classLeftMin)
     unit: " min left"
-    numColor: Pal.fg
+    numColor: Pal.subtext1
   }
   TBar {
     visible: card.kind === "class" && card.size !== "M"
@@ -195,9 +195,9 @@ CardFrame {
     visible: card.kind === "class" && card.size !== "M"
     Layout.fillWidth: true
     Layout.topMargin: 4
-    Mono { text: card.nd.current ? card.nd.hhmm(card.nd.current.start) : ""; color: Pal.muted; font.pixelSize: 11 }
+    Mono { text: card.nd.current ? card.nd.hhmm(card.nd.current.start) : ""; color: Pal.overlay1; font.pixelSize: 11 }
     Item { Layout.fillWidth: true }
-    Mono { text: card.nd.current ? card.nd.hhmm(card.nd.current.end) : ""; color: Pal.muted; font.pixelSize: 11 }
+    Mono { text: card.nd.current ? card.nd.hhmm(card.nd.current.end) : ""; color: Pal.overlay1; font.pixelSize: 11 }
   }
   Box {
     visible: card.kind === "class" && card.size !== "M"
@@ -213,11 +213,11 @@ CardFrame {
     visible: card.big && card.kind === "winddown"
     label: card.nd.lateNight ? "later today, first thing" : "tomorrow, first thing"
     head: card.nd.tomorrowFirst ? card.nd.tomorrowFirst.title : (card.nd.lateNight ? "Nothing today" : "Nothing tomorrow")
-    headColor: card.nd.tomorrowFirst ? Pal.fg : Pal.muted
+    headColor: card.nd.tomorrowFirst ? Pal.subtext1 : Pal.overlay1
     detail: card.nd.tomorrowFirst ? card.span(card.nd.tomorrowFirst) : ""
     num: card.nd.tomorrowFirst ? card.nd.untilText(card.nd.tomorrowFirst.start).n : ""
     unit: card.nd.tomorrowFirst ? card.nd.untilText(card.nd.tomorrowFirst.start).unit : ""
-    numColor: Pal.purple
+    numColor: Pal.mauve
   }
   Box {
     visible: card.big && card.kind === "winddown"
@@ -226,7 +226,7 @@ CardFrame {
     padTop: 12; padSide: 4; padBottom: 6
     legend: "left open"
     rightLegend: card.nd.leftOpen.length + " · move to tomorrow >"
-    Mono { visible: card.nd.leftOpen.length === 0; Layout.leftMargin: 6; text: "nothing open"; color: Pal.muted }
+    Mono { visible: card.nd.leftOpen.length === 0; Layout.leftMargin: 6; text: "nothing open"; color: Pal.overlay1 }
     Repeater {
       model: card.nd.leftOpen.length
       RowLayout {
@@ -236,9 +236,9 @@ CardFrame {
         Layout.leftMargin: 6; Layout.rightMargin: 6
         Layout.preferredHeight: 22
         spacing: 4
-        Mono { Layout.preferredWidth: 24; text: parent.lo.col === 1 ? "[~]" : "[ ]"; color: parent.lo.col === 1 ? Pal.yellow : Pal.muted }
+        Mono { Layout.preferredWidth: 24; text: parent.lo.col === 1 ? "[~]" : "[ ]"; color: parent.lo.col === 1 ? Pal.yellow : Pal.overlay1 }
         Mono { Layout.fillWidth: true; text: parent.lo.c.title || ""; elide: Text.ElideRight }
-        Mono { visible: !!parent.lo.c.tag; text: "#" + (parent.lo.c.tag || ""); color: Pal.muted; font.pixelSize: 11 }
+        Mono { visible: !!parent.lo.c.tag; text: "#" + (parent.lo.c.tag || ""); color: Pal.overlay1; font.pixelSize: 11 }
       }
     }
   }
@@ -254,7 +254,7 @@ CardFrame {
         model: Math.min(8, PomodoroData.doneToday)
         Rectangle { width: 8; height: 8; radius: 4; color: Pal.red }
       }
-      Mono { Layout.leftMargin: 4; text: PomodoroData.doneToday + " pomodoros · " + PomodoroData.todayText.split(" · ")[1]; color: Pal.muted }
+      Mono { Layout.leftMargin: 4; text: PomodoroData.doneToday + " pomodoros · " + PomodoroData.todayText.split(" · ")[1]; color: Pal.overlay1 }
     }
     Mono { Layout.fillWidth: true; Layout.topMargin: 6; text: card.nd.todayLine; elide: Text.ElideRight }
   }
@@ -264,7 +264,7 @@ CardFrame {
     visible: card.kind === "day" && card.size !== "M"
     label: card.cd.selLabel
     head: card.dayEvents.length ? card.dayEvents[0].title : "Nothing scheduled"
-    headColor: card.dayEvents.length ? Pal.fg : Pal.muted
+    headColor: card.dayEvents.length ? Pal.subtext1 : Pal.overlay1
     detail: card.dayEvents.length ? card.span(card.dayEvents[0]) + (card.dayEvents.length > 1 ? " · first of " + card.dayEvents.length : "")
       : (card.nd.duesOn(card.cd.selKey).length ? card.nd.duesOn(card.cd.selKey).length + " due" : "")
     num: card.cd.selOffset > 0 ? String(card.cd.selOffset) : ""
@@ -299,13 +299,13 @@ CardFrame {
       spacing: 10
       PhIcon {
         name: card.kind === "free" ? "coffee" : card.kind === "winddown" ? "moon-stars" : (card.nd.next && card.nd.next.isClass ? "chalkboard-teacher" : "calendar-blank")
-        color: card.kind === "free" ? Pal.green : card.kind === "winddown" ? Pal.purple : (card.nd.next ? card.nd.next.color : Pal.blue)
+        color: card.kind === "free" ? Pal.green : card.kind === "winddown" ? Pal.mauve : (card.nd.next ? card.nd.next.color : Pal.blue)
         font.pixelSize: 15
       }
       Mono {
         text: card.kind === "free" ? "free day" : card.kind === "winddown" ? (card.nd.tomorrowFirst ? card.nd.hhmm(card.nd.tomorrowFirst.start) : "tomorrow")
           : (card.nd.next ? card.nd.untilNext.n + card.nd.untilNext.unit.trim().charAt(0) : "done")
-        color: card.kind === "free" ? Pal.green : card.kind === "winddown" ? Pal.purple : (card.nd.next ? card.nd.next.color : Pal.muted)
+        color: card.kind === "free" ? Pal.green : card.kind === "winddown" ? Pal.mauve : (card.nd.next ? card.nd.next.color : Pal.overlay1)
         font.pixelSize: 20; font.weight: Font.Medium
       }
       Mono {
@@ -313,13 +313,13 @@ CardFrame {
         text: card.kind === "free" ? "· nothing on the calendar"
           : card.kind === "winddown" ? (card.nd.tomorrowFirst ? card.nd.tomorrowFirst.title : "nothing tomorrow")
           : (card.nd.next ? card.nd.next.title + (card.nd.next.where ? " · " + card.nd.next.where : "") : "nothing else today")
-        color: card.kind === "free" ? Pal.muted : Pal.fg
+        color: card.kind === "free" ? Pal.overlay1 : Pal.subtext1
         elide: Text.ElideRight
       }
     }
     Mono {
       Layout.fillWidth: true
-      color: Pal.muted
+      color: Pal.overlay1
       elide: Text.ElideRight
       text: {
         const nd = card.nd, due = nd.dues.find(d => nd.daysFrom(d.at) <= 0);

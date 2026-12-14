@@ -11,6 +11,7 @@ import "../island"
 import "../island/sources"
 import "../desktop/data"
 import "../services"
+import "../widgets"
 
 // One PanelWindow per screen, same Variants-over-Quickshell.screens pattern
 // as Border.qml (which already did this) -- Panel used to be a single bare
@@ -35,16 +36,16 @@ import "../services"
 Scope {
   id: panelScope
 
-  property var bgColor: "#282c34"
-  property var fgColor: "#abb2bf"
-  property var mutedColor: "#5c6370"
-  property var hoverColor: "#404754"
+  property var bgColor: Pal.base
+  property var fgColor: Pal.subtext1
+  property var mutedColor: Pal.overlay1
+  property var hoverColor: Pal.surface2
   property var colors: [
-    "#61afef",  // Blue
-    "#ef596f",  // Red
-    "#e5c07b",  // Yellow
-    "#89ca78",  // Green
-    "#d55fde"   // Purple
+    Pal.blue,  // Blue
+    Pal.red,  // Red
+    Pal.yellow,  // Yellow
+    Pal.green,  // Green
+    Pal.mauve   // Purple
   ]
   property int barHeight: 36
   // The one process-wide NotificationsBackend instance (Notifications.qml,
@@ -119,7 +120,7 @@ Scope {
   // The greeting, when it lands on windows: one 5 s glance (desktop/Greeting.qml).
   Connections {
     target: DeskState
-    function onGreetGlance(parts) { island.glance({ id: "greeting", ms: 5000, accent: "#e5c07b", force: true, parts: parts }); }
+    function onGreetGlance(parts) { island.glance({ id: "greeting", ms: 5000, accent: Pal.yellow, force: true, parts: parts }); }
   }
   PrinterSource { id: printerSource; engine: island }
   AssistantSource { id: assistantSource; engine: island }

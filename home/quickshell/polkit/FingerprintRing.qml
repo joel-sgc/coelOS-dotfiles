@@ -12,7 +12,7 @@ Item {
   property real thickness: 3
   property real progress: 0          // 0..1 of the colored arc
   property color arcColor: Pal.blue
-  property color glyphColor: Pal.dim
+  property color glyphColor: Pal.overlay2
   property bool halo: false
   property int glyphSize: 40
   signal clicked()
@@ -23,7 +23,7 @@ Item {
   Rectangle {
     anchors.centerIn: parent
     width: ring.diameter + 12; height: width; radius: Globals.eyeCandyOff ? 0 : width / 2
-    color: Qt.rgba(97 / 255, 175 / 255, 239 / 255, 0.08)
+    color: Qt.alpha(Pal.blue, 0.08)
     visible: ring.halo
   }
 
@@ -32,7 +32,7 @@ Item {
     layer.enabled: true
     layer.samples: 4
     ShapePath {
-      strokeColor: "#3e4451"
+      strokeColor: Pal.surface2
       fillColor: "transparent"
       strokeWidth: ring.thickness
       PathAngleArc {

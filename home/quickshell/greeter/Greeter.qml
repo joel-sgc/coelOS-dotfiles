@@ -5,6 +5,7 @@ import Quickshell.Io
 import "./backends"
 import "../lock"
 import ".."
+import "../widgets"
 
 // ===== GREETER =====
 // Login screen sharing the lock screen's own visual chrome -- reuses
@@ -49,13 +50,13 @@ Scope {
   function triggerShake() { shakeSeq++; }
 
   readonly property var statusLine: backend.msg || (backend.resumeTarget ? {
-    icon: "", color: "#5c6370",
+    icon: "", color: Pal.overlay1,
     text: (backend.selectedPasswordless ? "press enter to resume it (" : "password resumes it (")
       + (backend.resumeTarget.tty || "running") + ")",
   } : backend.selectedPasswordless ? {
-    icon: "", text: "no password needed \u2014 press enter", color: "#5c6370",
+    icon: "", text: "no password needed \u2014 press enter", color: Pal.overlay1,
   } : {
-    icon: "", text: "choose a user and session", color: "#5c6370",
+    icon: "", text: "choose a user and session", color: Pal.overlay1,
   })
 
   property string armedPower: ""
@@ -173,9 +174,9 @@ Scope {
       anchors.fill: parent
       gradient: Gradient {
         orientation: Gradient.Vertical
-        GradientStop { position: 0.0; color: "#2c313a" }
-        GradientStop { position: 0.55; color: "#23272e" }
-        GradientStop { position: 1.0; color: "#1c1f24" }
+        GradientStop { position: 0.0; color: Pal.glowTop }
+        GradientStop { position: 0.55; color: Pal.glowMid }
+        GradientStop { position: 1.0; color: Pal.glowDeep }
       }
     }
 
@@ -214,8 +215,27 @@ Scope {
     // wordmark centred on flat #282c34 on screen until we draw. Our first frame is
     // that exact picture; then the flat background dissolves into the greeter and
     // the wordmark glides into its place on the auth card. Same 730x160 artwork.
+    //
+    // Only for the boot that actually had a Plymouth frame to continue from
+    // (COEL_GREETER_BOOT, set by modules/greeter.nix's launcher only on this
+    // boot's very first launch) -- confirmed live this was replaying on
+    // every single lock/login with nothing to continue from, each time
+    // showing the logo in whatever color the cage splash backdrop (a
+    // separate asset, briefly out of sync right after a theme switch) had
+    // it in before correcting.
     Item {
       id: intro
+      // Read once per process (COEL_GREETER_BOOT never changes after launch)
+      // -- true only for the one greeter instance that actually started
+      // right after Plymouth handed off; every later instance (returning
+      // from a lock, or any login after the first) has no boot splash to
+      // continue to or from.
+      readonly property bool isBootSession: Quickshell.env("COEL_GREETER_BOOT") === "1"
+      // Still starts true (covering the screen) even off the boot session --
+      // confirmed live that skipping it exposed a bare, UI-less frame of the
+      // raw background gradient while the rest of the component tree was
+      // still constructing. Only the Plymouth-style wordmark choreography
+      // (below) is boot-only; the plain cover itself always is.
       property bool running: true
       readonly property bool candy: !Globals.eyeCandyOff
       x: win.targetScreen ? win.targetScreen.x : 0
@@ -224,7 +244,7 @@ Scope {
       height: win.targetScreen ? win.targetScreen.height : 1080
       visible: running
 
-      Rectangle { id: flat; anchors.fill: parent; color: "#282c34" }
+      Rectangle { id: flat; anchors.fill: parent; color: Pal.base }
       // No pointer on the splash: after a login this frame stays frozen on
       // screen while the session starts, cursor and all.
       MouseArea {
@@ -235,6 +255,8 @@ Scope {
       }
       Image {
         id: mark
+        // No logo off the boot session -- just the plain flat cover above.
+        visible: intro.isBootSession
         source: Qt.resolvedUrl("../assets/coelos-wordmark.png")
         // Plymouth: x = W/2 - w/2, y = H/2 - h/2
         width: 730; height: 160
@@ -247,6 +269,15 @@ Scope {
       // up (frozen) until the compositor draws, so it should look like a splash,
       // not a stuck login form. desktop/SessionIntro.qml opens on the same picture.
       function outro() {
+        // Only the boot session gets the wordmark choreography -- confirmed
+        // live that every later authentication (returning from a lock,
+        // mainly) still played the full fly-out animation, a brief flash of
+        // the CoelOS logo with no boot to justify it. The plain cover
+        // (flat, no mark) still goes back up either way: proceed() can
+        // restart this whole process (a fresh theme having been picked up
+        // in the meantime), and that transition needs the same masking the
+        // initial load gets, just with nothing animated.
+        if (!isBootSession) { running = true; backend.proceed(); return; }
         const t = lockScreen.authWordmark;
         if (!candy || !t) { flat.opacity = 1; mark.opacity = 1; placeCentred(); running = true; backend.proceed(); return; }
         const p = t.mapToItem(intro, 0, 0);
@@ -277,14 +308,20 @@ Scope {
       }
 
       function land() {
+        // No wordmark was ever shown off the boot session (mark.visible
+        // above), so there's nothing to animate landing -- just drop the
+        // plain cover.
+        if (!isBootSession) { running = false; return; }
         const t = lockScreen.authWordmark;
         if (!t || !candy) { running = false; return; }
         const p = t.mapToItem(intro, 0, 0);
         glide.toX = p.x; glide.toY = p.y; glide.toW = t.width; glide.toH = t.height;
         glide.start();
       }
-      // Wait for the greeter to lay out (and Plymouth's frame to be gone), then go.
-      Timer { running: true; interval: 350; onTriggered: intro.land() }
+      // Wait for the greeter to lay out (and, on the boot session, for
+      // Plymouth's frame to be gone), then go. Off the boot session there's
+      // no Plymouth frame to wait out, just the component tree settling.
+      Timer { running: true; interval: intro.isBootSession ? 350 : 0; onTriggered: intro.land() }
       // Tell boot that the login screen is on screen, so Plymouth (which has
       // already handed the display over) can exit (modules/boot-splash.nix).
       // Outside greetd the directory doesn't exist and this does nothing.

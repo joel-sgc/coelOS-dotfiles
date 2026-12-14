@@ -13,7 +13,7 @@
 {
   imports = [
     ./quickshell.nix
-    ./theme.nix
+    ./gtk-theme.nix
     ./cursor.nix
     ./qt-theme.nix
     ./ghostty.nix

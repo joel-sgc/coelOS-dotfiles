@@ -32,14 +32,14 @@ CardFrame {
     property bool on: false
     property color tintOn: Pal.blue
     text: on ? "(•)" : "( )"
-    color: on ? tintOn : Pal.muted
+    color: on ? tintOn : Pal.overlay1
   }
 
   Rectangle {
     Layout.fillWidth: true
     implicitHeight: autoRow.implicitHeight + 6
     radius: 2
-    color: autoArea.containsMouse ? Pal.edge : "transparent"
+    color: autoArea.containsMouse ? Pal.surface1 : "transparent"
     RowLayout {
       id: autoRow
       anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
@@ -49,13 +49,13 @@ CardFrame {
       Mono {
         Layout.fillWidth: true
         text: "· " + Modes.labelOf(Modes.inferred) + (Modes.whyOf(Modes.inferred) ? ", because " + Modes.whyOf(Modes.inferred) : "")
-        color: Pal.muted
+        color: Pal.overlay1
         elide: Text.ElideRight
       }
     }
     MouseArea { id: autoArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Modes.set("auto") }
   }
-  Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 6; implicitHeight: 1; color: Pal.faint }
+  Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 6; implicitHeight: 1; color: Pal.surface2 }
 
   Repeater {
     model: Modes.order
@@ -67,7 +67,7 @@ CardFrame {
       Layout.fillWidth: true
       implicitHeight: mrow.implicitHeight + 6
       radius: 2
-      color: on ? Pal.faint : area.containsMouse ? Pal.edge : "transparent"
+      color: on ? Pal.surface2 : area.containsMouse ? Pal.surface1 : "transparent"
       Row {
         id: mrow
         anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
@@ -75,7 +75,7 @@ CardFrame {
         Radio { width: 28; on: modeRow.on; tintOn: Modes.info[modeRow.modelData].color }
         PhIcon { width: 18; name: Modes.info[modeRow.modelData].icon; color: Modes.info[modeRow.modelData].color; font.pixelSize: 13 }
         Mono { width: 92; text: Modes.info[modeRow.modelData].label }
-        Mono { visible: Modes.inferred === modeRow.modelData; text: "← auto picks this now"; color: Pal.muted }
+        Mono { visible: Modes.inferred === modeRow.modelData; text: "← auto picks this now"; color: Pal.overlay1 }
       }
       Mono {
         anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 8 }
@@ -100,7 +100,7 @@ CardFrame {
           required property var modelData
           spacing: 6
           Radio { on: Modes.keep === parent.modelData[0] }
-          Mono { text: parent.modelData[1]; color: Modes.keep === parent.modelData[0] ? Pal.fg : Pal.muted }
+          Mono { text: parent.modelData[1]; color: Modes.keep === parent.modelData[0] ? Pal.subtext1 : Pal.overlay1 }
           HoverHandler { cursorShape: Qt.PointingHandCursor }
           TapHandler { onTapped: Modes.keep = parent.modelData[0] }
         }

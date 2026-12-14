@@ -4,6 +4,7 @@ import "../../services"
 import ".."
 import "../Parts.js" as P
 import "../Job.js" as Job
+import "../../widgets"
 
 // The job's log, followed live while the card shows it.
 Column {
@@ -30,7 +31,7 @@ Column {
     width: parent.width
     height: 280
     radius: 5
-    color: "#21252b"
+    color: Pal.mantle
     ListView {
       id: view
       anchors.fill: parent

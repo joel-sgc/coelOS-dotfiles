@@ -22,9 +22,9 @@ Rectangle {
 
   implicitHeight: col.implicitHeight + 16
   radius: Globals.eyeCandyOff ? 0 : 8
-  color: selected ? Pal.edge : "transparent"
+  color: selected ? Pal.surface1 : "transparent"
   border.width: 1
-  border.color: selected ? Pal.blue : focusedCard ? Pal.muted : (area.containsMouse ? Pal.muted : "#3e4451")
+  border.color: selected ? Pal.blue : focusedCard ? Pal.overlay1 : (area.containsMouse ? Pal.overlay1 : Pal.surface2)
 
   ColumnLayout {
     id: col
@@ -39,20 +39,20 @@ Rectangle {
     RowLayout {
       Layout.fillWidth: true
       spacing: 6
-      Mono { text: card.selected ? "(•)" : "( )"; color: card.selected ? Pal.blue : Pal.muted }
+      Mono { text: card.selected ? "(•)" : "( )"; color: card.selected ? Pal.blue : Pal.overlay1 }
       Mono {
         Layout.fillWidth: true
         text: card.name
-        color: card.selected ? Pal.fg : Pal.dim
+        color: card.selected ? Pal.subtext1 : Pal.overlay2
         elide: Text.ElideRight
       }
-      Mono { visible: card.tag !== ""; text: card.tag; font.pixelSize: 11; color: Pal.muted }
+      Mono { visible: card.tag !== ""; text: card.tag; font.pixelSize: 11; color: Pal.overlay1 }
     }
     Mono {
       Layout.fillWidth: true
       text: card.detail
       font.pixelSize: 11
-      color: Pal.muted
+      color: Pal.overlay1
       wrapMode: Text.Wrap
       maximumLineCount: card.detailLines
       elide: Text.ElideRight

@@ -1,5 +1,6 @@
 import QtQuick
 import "../../sysPanel/Phosphor.js" as Phosphor
+import "../../widgets"
 
 // A one-line notice that the machine is being kept awake, and by whom -- shown
 // on the login screen, because that is where the idle dimming and the suspend
@@ -8,7 +9,7 @@ Row {
   id: root
 
   property string text: ""
-  property color color: "#e5c07b"
+  property color color: Pal.yellow
 
   visible: text !== ""
   spacing: 8

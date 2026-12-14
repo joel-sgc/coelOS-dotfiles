@@ -27,7 +27,7 @@ Item {
       color: e.color || Pal.blue
     }
   }
-  Rectangle { visible: tl.now > 0; x: tl.fx(tl.now) - 1; y: 2; width: 2; height: 20; radius: 1; color: Pal.fg }
+  Rectangle { visible: tl.now > 0; x: tl.fx(tl.now) - 1; y: 2; width: 2; height: 20; radius: 1; color: Pal.subtext1 }
   Repeater {
     model: [7, 10, 13, 16, 19, 22]
     Mono {
@@ -36,7 +36,7 @@ Item {
       y: 22
       text: String(modelData).padStart(2, "0")
       font.pixelSize: 10
-      color: Pal.muted
+      color: Pal.overlay1
     }
   }
 }

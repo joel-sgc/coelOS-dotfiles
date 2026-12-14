@@ -30,6 +30,20 @@
 # screen (Nov 27 2026, back when the session hosts still switched VTs).
 let
   plymouth = "${config.boot.plymouth.package}/bin/plymouth";
+
+  # The boot splash is baked into the initrd image at build time -- there's
+  # no runtime-writable path early boot consults, so it can only ever be
+  # "correct as of the last rebuild", never instant-switched. What this
+  # derivation fixes: a plain rebuild used to leave it on whatever colors
+  # scripts/recolor-plymouth-theme.sh last baked in by hand; now it's
+  # re-recolored from the active theme (home/theme/default.nix) every time,
+  # so it can never silently drift from settings.toml's active theme.
+  theme = (import ../home/theme/default.nix).theme;
+  strip = lib.removePrefix "#";
+  byte = hex: i: toString (lib.fromHexString (builtins.substring i 2 (strip hex)));
+  baseR = byte theme.base 0;
+  baseG = byte theme.base 2;
+  baseB = byte theme.base 4;
 in
 {
   boot.plymouth = {
@@ -40,13 +54,52 @@ in
         pname = "coelos-plymouth-theme";
         version = "1.0";
         src = ../assets/plymouth-theme;
+        nativeBuildInputs = [
+          pkgs.imagemagick
+          pkgs.gawk
+        ];
 
         installPhase = ''
           mkdir -p $out/share/plymouth/themes/coelos
           cp * $out/share/plymouth/themes/coelos/
+          cd $out/share/plymouth/themes/coelos
 
-          sed -i "s@^ImageDir=.*@ImageDir=$out/share/plymouth/themes/coelos@" $out/share/plymouth/themes/coelos/coelos.plymouth
-          sed -i "s@^ScriptFile=.*@ScriptFile=$out/share/plymouth/themes/coelos/coelos.script@" $out/share/plymouth/themes/coelos/coelos.plymouth
+          sed -i "s@^ImageDir=.*@ImageDir=$out/share/plymouth/themes/coelos@" coelos.plymouth
+          sed -i "s@^ScriptFile=.*@ScriptFile=$out/share/plymouth/themes/coelos/coelos.script@" coelos.plymouth
+          sed -i "s@^ConsoleLogBackgroundColor=.*@ConsoleLogBackgroundColor=0x${strip theme.base}@" coelos.plymouth
+
+          # Window.SetBackground{Top,Bottom}Color want 0-1 floats, 3 decimal
+          # places to match the file's existing precision.
+          rf=$(awk "BEGIN{printf \"%.3f\", ${baseR}/255}")
+          gf=$(awk "BEGIN{printf \"%.3f\", ${baseG}/255}")
+          bf=$(awk "BEGIN{printf \"%.3f\", ${baseB}/255}")
+          sed -i "s@^Window.SetBackgroundTopColor(.*);@Window.SetBackgroundTopColor($rf, $gf, $bf);@" coelos.script
+          sed -i "s@^Window.SetBackgroundBottomColor(.*);@Window.SetBackgroundBottomColor($rf, $gf, $bf);@" coelos.script
+
+          # These PNGs are flat single-color shapes -- all their real detail
+          # (antialiasing, rounded corners) lives in the alpha channel, not
+          # RGB variation (same technique and finding as
+          # scripts/recolor-plymouth-theme.sh, which this supersedes as the
+          # path a rebuild actually takes; that script is still useful for
+          # manually previewing an arbitrary one-off palette).
+          recolor() {
+            local f="$1" color="$2" dim
+            dim=$(identify -format '%wx%h' "$f")
+            magick "$f" -alpha extract _alpha.png
+            magick -size "$dim" xc:"$color" _solid.png
+            magick _solid.png _alpha.png -alpha off -compose CopyOpacity -composite "$f"
+            rm -f _alpha.png _solid.png
+          }
+          for f in bullet.png entry.png lock.png progress_bar.png; do
+            recolor "$f" "${theme.yellow}"
+          done
+          recolor progress_box.png "${theme.surface2}"
+          # primary, not blue: the theme's signature hue (onedark's is
+          # blue, but everforest's is green and mocha's is mauve) -- same
+          # convention the login/lock screen's wordmark and backdrop use
+          # (home/theme/wordmark.nix, modules/greeter.nix's cageSplash),
+          # so the logo reads the same color everywhere it appears.
+          recolor logo.png "${theme.primary}"
         '';
       })
     ];

@@ -30,7 +30,7 @@ Item {
     dialog.browser.answerAsk({ user: user.text, domain: domain.text, password: password.text, anonymous: false, save: remember ? 1 : 0 });
   }
 
-  Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.5) }
+  Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.5) }
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
 
   component Field: Rectangle {
@@ -42,17 +42,17 @@ Item {
     Layout.fillWidth: true
     implicitHeight: 32
     radius: 6
-    color: input.activeFocus ? Pal.raised : "#21252b"
-    border { width: 1; color: input.activeFocus ? Pal.blue : Pal.faint }
-    Mono { x: 10; anchors.verticalCenter: parent.verticalCenter; text: box.label; color: Pal.muted; width: 78 }
+    color: input.activeFocus ? Pal.surface0 : Pal.mantle
+    border { width: 1; color: input.activeFocus ? Pal.blue : Pal.surface2 }
+    Mono { x: 10; anchors.verticalCenter: parent.verticalCenter; text: box.label; color: Pal.overlay1; width: 78 }
     TextInput {
       id: input
       anchors { fill: parent; leftMargin: 92; rightMargin: 10 }
       verticalAlignment: TextInput.AlignVCenter
       font { family: Pal.mono; pixelSize: 13 }
-      color: Pal.fg
+      color: Pal.subtext1
       selectionColor: Pal.blue
-      selectedTextColor: Pal.card
+      selectedTextColor: Pal.base
       clip: true
       Keys.onEscapePressed: dialog.browser.stopConnect()
       onAccepted: box.accepted()
@@ -65,8 +65,8 @@ Item {
     width: Math.min(480, parent.width - 40)
     height: column.implicitHeight + 34
     radius: 16
-    color: Pal.card
-    border { width: 1; color: Pal.faint }
+    color: Pal.base
+    border { width: 1; color: Pal.surface2 }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true }
 
     ColumnLayout {
@@ -78,7 +78,7 @@ Item {
         spacing: 10
         PhIcon { name: dialog.login ? "lock-simple" : "warning"; color: dialog.login ? Pal.blue : Pal.yellow; font.pixelSize: 16 }
         Mono { text: dialog.browser.connecting ? dialog.browser.connecting.label : ""; font.weight: Font.Medium; Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText }
-        Mono { text: "[esc]"; color: Pal.muted }
+        Mono { text: "[esc]"; color: Pal.overlay1 }
       }
       Mono {
         Layout.fillWidth: true
@@ -97,11 +97,11 @@ Item {
         Rectangle {
           width: 16; height: 16; radius: 4
           color: dialog.remember ? Pal.blue : "transparent"
-          border { width: 1; color: dialog.remember ? Pal.blue : Pal.faint }
-          PhIcon { anchors.centerIn: parent; visible: dialog.remember; name: "check"; font.pixelSize: 11; color: Pal.card }
+          border { width: 1; color: dialog.remember ? Pal.blue : Pal.surface2 }
+          PhIcon { anchors.centerIn: parent; visible: dialog.remember; name: "check"; font.pixelSize: 11; color: Pal.base }
           MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dialog.remember = !dialog.remember }
         }
-        Mono { text: "remember it for this session"; color: Pal.dim; anchors.verticalCenter: parent.verticalCenter }
+        Mono { text: "remember it for this session"; color: Pal.overlay2; anchors.verticalCenter: parent.verticalCenter }
       }
 
       RowLayout {
@@ -109,8 +109,8 @@ Item {
         Item { Layout.fillWidth: true }
         Rectangle {
           implicitWidth: cancelRow.implicitWidth + 24; implicitHeight: 26; radius: 5
-          color: cancelArea.containsMouse ? Pal.faint : "transparent"
-          border { width: 1; color: Pal.faint }
+          color: cancelArea.containsMouse ? Pal.surface2 : "transparent"
+          border { width: 1; color: Pal.surface2 }
           Row { id: cancelRow; anchors.centerIn: parent; spacing: 6; Mono { text: "cancel" } Mono { text: "esc"; color: Pal.yellow } }
           MouseArea { id: cancelArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dialog.browser.stopConnect() }
         }
@@ -118,8 +118,8 @@ Item {
         Rectangle {
           visible: dialog.login
           implicitWidth: goRow.implicitWidth + 24; implicitHeight: 26; radius: 5
-          color: goArea.containsMouse ? "#74b6fb" : Pal.blue
-          Row { id: goRow; anchors.centerIn: parent; spacing: 6; Mono { text: "connect"; color: Pal.card; font.weight: Font.Medium } Mono { text: "⏎"; color: Pal.card } }
+          color: goArea.containsMouse ? Pal.lavender : Pal.blue
+          Row { id: goRow; anchors.centerIn: parent; spacing: 6; Mono { text: "connect"; color: Pal.base; font.weight: Font.Medium } Mono { text: "⏎"; color: Pal.base } }
           MouseArea { id: goArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dialog.send() }
         }
         Repeater {
@@ -129,8 +129,8 @@ Item {
             required property var modelData
             required property int index
             implicitWidth: choiceText.implicitWidth + 24; implicitHeight: 26; radius: 5
-            color: choiceArea.containsMouse ? "#74b6fb" : index === 0 ? Pal.blue : Pal.faint
-            Mono { id: choiceText; anchors.centerIn: parent; text: modelData.text; textFormat: Text.PlainText; color: index === 0 ? Pal.card : Pal.fg; font.weight: Font.Medium }
+            color: choiceArea.containsMouse ? Pal.lavender : index === 0 ? Pal.blue : Pal.surface2
+            Mono { id: choiceText; anchors.centerIn: parent; text: modelData.text; textFormat: Text.PlainText; color: index === 0 ? Pal.base : Pal.subtext1; font.weight: Font.Medium }
             MouseArea { id: choiceArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dialog.browser.answerAsk({ choice: parent.modelData.at }) }
           }
         }

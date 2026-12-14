@@ -67,9 +67,9 @@ PanelWindow {
 
   readonly property var types: [
     { id: "ed25519", note: "fast · small · recommended", bits: null, color: Pal.green },
-    { id: "ed25519-sk", note: "hardware key · touch to use", bits: null, color: Pal.cyan },
+    { id: "ed25519-sk", note: "hardware key · touch to use", bits: null, color: Pal.teal },
     { id: "ecdsa", note: "nist curves", bits: [256, 384, 521], color: Pal.yellow },
-    { id: "rsa", note: "legacy compatibility", bits: [4096, 3072, 2048], color: Pal.orange },
+    { id: "rsa", note: "legacy compatibility", bits: [4096, 3072, 2048], color: Pal.peach },
   ]
   function curType() { return types.find(t => t.id === root.type); }
   function curBits() { const t = curType(); return t.bits ? (root.bits || t.bits[0]) : 0; }
@@ -100,7 +100,7 @@ PanelWindow {
   readonly property bool formOk: Object.keys(errs).length === 0
   readonly property bool nameExists: root.existingNames.indexOf(deriveName()) >= 0
 
-  function logPush(text, color) { root.log = root.log.concat([{ text, color: color || Pal.dim }]); }
+  function logPush(text, color) { root.log = root.log.concat([{ text, color: color || Pal.overlay2 }]); }
   function logOk(text) { root.log = root.log.concat([{ text, color: Pal.green, mark: "✓" }]); }
   function logErr(text) { root.log = root.log.concat([{ text, color: Pal.red, mark: "✗" }]); }
 
@@ -227,7 +227,7 @@ PanelWindow {
     });
     if (root.agent) {
       if (root.pass) {
-        steps.push({ run: () => { root.logPush("skipped ssh-add — passphrase-protected, run `ssh-add " + path + "` yourself", Pal.orange); runQueue(); } });
+        steps.push({ run: () => { root.logPush("skipped ssh-add — passphrase-protected, run `ssh-add " + path + "` yourself", Pal.peach); runQueue(); } });
       } else {
         steps.push({
           run: () => {
@@ -316,7 +316,7 @@ PanelWindow {
 
   Rectangle {
     anchors.fill: parent
-    color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62)
+    color: Qt.alpha(Pal.scrim, 0.62)
     MouseArea { anchors.fill: parent; onClicked: root.close() }
   }
 
@@ -327,9 +327,9 @@ PanelWindow {
     y: Math.max(24, (root.height - height) / 2)
     height: dialogCol.implicitHeight + 20
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: root.phase === "done" ? Pal.green : Pal.faint
+    border.color: root.phase === "done" ? Pal.green : Pal.surface2
     Behavior on border.color { ColorAnimation { duration: Globals.eyeCandyOff ? 0 : 200 } }
 
     MouseArea { anchors.fill: parent }
@@ -345,12 +345,12 @@ PanelWindow {
         spacing: 8
         PhIcon { name: "key"; font.pixelSize: 15; color: Pal.blue }
         Mono { text: "new ssh key"; font.weight: Font.Medium; color: Pal.blue }
-        Mono { text: "─ ssh-keygen ─"; color: Pal.muted }
+        Mono { text: "─ ssh-keygen ─"; color: Pal.overlay1 }
         Item { Layout.fillWidth: true }
         TextButton {
           enabled: !root.busy
           onClicked: root.close()
-          Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.muted }
+          Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.overlay1 }
         }
       }
 
@@ -375,8 +375,8 @@ PanelWindow {
                 required property var modelData
                 readonly property bool picked: root.type === modelData.id
                 onClicked: { root.type = modelData.id; root.bits = 0; }
-                Mono { text: picked ? "(•)" : "( )"; color: picked ? modelData.color : Pal.muted }
-                Mono { text: modelData.id; color: picked ? Pal.fg : Pal.dim }
+                Mono { text: picked ? "(•)" : "( )"; color: picked ? modelData.color : Pal.overlay1 }
+                Mono { text: modelData.id; color: picked ? Pal.subtext1 : Pal.overlay2 }
               }
             }
           }
@@ -385,16 +385,16 @@ PanelWindow {
             Layout.fillWidth: true
             Layout.topMargin: 6
             spacing: 2
-            Mono { text: "bits"; color: Pal.muted; Layout.alignment: Qt.AlignVCenter }
+            Mono { text: "bits"; color: Pal.overlay1; Layout.alignment: Qt.AlignVCenter }
             Repeater {
               model: root.curType().bits || []
               delegate: TextButton {
                 required property var modelData
                 readonly property bool picked: root.curBits() === modelData
                 onClicked: root.bits = modelData
-                Mono { text: picked ? "(•)" : "( )"; color: picked ? Pal.blue : Pal.muted }
-                Mono { text: String(modelData); color: picked ? Pal.fg : Pal.dim }
-                Mono { visible: modelData === 2048; text: "weak"; color: Pal.orange }
+                Mono { text: picked ? "(•)" : "( )"; color: picked ? Pal.blue : Pal.overlay1 }
+                Mono { text: String(modelData); color: picked ? Pal.subtext1 : Pal.overlay2 }
+                Mono { visible: modelData === 2048; text: "weak"; color: Pal.peach }
               }
             }
           }
@@ -405,15 +405,15 @@ PanelWindow {
             spacing: 2
             TextButton {
               onClicked: root.resident = !root.resident
-              Mono { text: root.resident ? "[x]" : "[ ]"; color: root.resident ? Pal.green : Pal.muted }
-              Mono { text: "resident"; color: Pal.fg }
-              Mono { text: "stored on the key"; color: Pal.muted }
+              Mono { text: root.resident ? "[x]" : "[ ]"; color: root.resident ? Pal.green : Pal.overlay1 }
+              Mono { text: "resident"; color: Pal.subtext1 }
+              Mono { text: "stored on the key"; color: Pal.overlay1 }
             }
             TextButton {
               onClicked: root.verify = !root.verify
-              Mono { text: root.verify ? "[x]" : "[ ]"; color: root.verify ? Pal.green : Pal.muted }
-              Mono { text: "verify-required"; color: Pal.fg }
-              Mono { text: "pin + touch"; color: Pal.muted }
+              Mono { text: root.verify ? "[x]" : "[ ]"; color: root.verify ? Pal.green : Pal.overlay1 }
+              Mono { text: "verify-required"; color: Pal.subtext1 }
+              Mono { text: "pin + touch"; color: Pal.overlay1 }
             }
           }
         }
@@ -424,29 +424,29 @@ PanelWindow {
           padTop: 14; padSide: 10; padBottom: 10
           legend: "file"
           rightLegend: root.errs.name || (root.nameExists ? "exists · will overwrite" : "new file")
-          rightColor: root.errs.name ? Pal.red : (root.nameExists ? Pal.orange : Pal.muted)
+          rightColor: root.errs.name ? Pal.red : (root.nameExists ? Pal.peach : Pal.overlay1)
 
           GridLayout {
             Layout.fillWidth: true
             columns: 2
             columnSpacing: 10
             rowSpacing: 6
-            Mono { text: "name"; color: Pal.muted }
+            Mono { text: "name"; color: Pal.overlay1 }
             RowLayout {
               Layout.fillWidth: true
               spacing: 0
-              Mono { text: root.sshDir; color: Pal.muted }
+              Mono { text: root.sshDir; color: Pal.overlay1 }
               Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: nameInput.implicitHeight + 6
-                color: nameInput.activeFocus ? Pal.raised : Pal.deep
-                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: (root.tried && root.errs.name) ? Pal.red : (nameInput.activeFocus ? Pal.blue : Pal.faint) }
+                color: nameInput.activeFocus ? Pal.surface0 : Pal.crust
+                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: (root.tried && root.errs.name) ? Pal.red : (nameInput.activeFocus ? Pal.blue : Pal.surface2) }
                 TextInput {
                   id: nameInput
                   anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                   verticalAlignment: TextInput.AlignVCenter
                   font.family: Pal.mono; font.pixelSize: 12
-                  color: Pal.fg
+                  color: Pal.subtext1
                   clip: true
                   onTextChanged: { root.name = text; if (!root.settingNameField) root.nameTouched = true; }
                   KeyNavigation.tab: commentInput
@@ -455,18 +455,18 @@ PanelWindow {
                 }
               }
             }
-            Mono { text: "comment"; color: Pal.muted }
+            Mono { text: "comment"; color: Pal.overlay1 }
             Rectangle {
               Layout.fillWidth: true
               Layout.preferredHeight: commentInput.implicitHeight + 6
-              color: commentInput.activeFocus ? Pal.raised : Pal.deep
-              Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: commentInput.activeFocus ? Pal.blue : Pal.faint }
+              color: commentInput.activeFocus ? Pal.surface0 : Pal.crust
+              Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: commentInput.activeFocus ? Pal.blue : Pal.surface2 }
               TextInput {
                 id: commentInput
                 anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                 verticalAlignment: TextInput.AlignVCenter
                 font.family: Pal.mono; font.pixelSize: 12
-                color: Pal.fg
+                color: Pal.subtext1
                 text: root.comment
                 clip: true
                 onTextChanged: root.comment = text
@@ -484,25 +484,25 @@ PanelWindow {
           padTop: 14; padSide: 10; padBottom: 10
           legend: "passphrase"
           rightLegend: !root.pass ? "no passphrase" : root.pass.length < 8 ? "weak" : root.pass.length < 14 ? "fair" : "strong"
-          rightColor: !root.pass ? Pal.orange : root.pass.length < 8 ? Pal.red : root.pass.length < 14 ? Pal.yellow : Pal.green
+          rightColor: !root.pass ? Pal.peach : root.pass.length < 8 ? Pal.red : root.pass.length < 14 ? Pal.yellow : Pal.green
 
           GridLayout {
             Layout.fillWidth: true
             columns: 3
             columnSpacing: 10
             rowSpacing: 6
-            Mono { text: "enter"; color: Pal.muted }
+            Mono { text: "enter"; color: Pal.overlay1 }
             Rectangle {
               Layout.fillWidth: true
               Layout.preferredHeight: passInput.implicitHeight + 6
-              color: passInput.activeFocus ? Pal.raised : Pal.deep
-              Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: passInput.activeFocus ? Pal.blue : Pal.faint }
+              color: passInput.activeFocus ? Pal.surface0 : Pal.crust
+              Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: passInput.activeFocus ? Pal.blue : Pal.surface2 }
               TextInput {
                 id: passInput
                 anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                 verticalAlignment: TextInput.AlignVCenter
                 font.family: Pal.mono; font.pixelSize: 12
-                color: Pal.fg
+                color: Pal.subtext1
                 echoMode: root.showPass ? TextInput.Normal : TextInput.Password
                 passwordCharacter: "•"
                 clip: true
@@ -511,25 +511,25 @@ PanelWindow {
                 Keys.onReturnPressed: root.generate()
                 Keys.onPressed: (e) => { if (e.key === Qt.Key_Escape) { root.close(); e.accepted = true; } }
               }
-              Mono { visible: passInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: "empty for none"; color: Pal.muted }
+              Mono { visible: passInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: "empty for none"; color: Pal.overlay1 }
             }
             TextButton {
               onClicked: { root.showPass = !root.showPass; passInput.forceActiveFocus(); }
-              Mono { text: root.showPass ? "[hide]" : "[show]"; color: Pal.muted }
+              Mono { text: root.showPass ? "[hide]" : "[show]"; color: Pal.overlay1 }
             }
-            Mono { text: "confirm"; color: Pal.muted }
+            Mono { text: "confirm"; color: Pal.overlay1 }
             Rectangle {
               Layout.fillWidth: true
               Layout.columnSpan: 2
               Layout.preferredHeight: pass2Input.implicitHeight + 6
-              color: pass2Input.activeFocus ? Pal.raised : Pal.deep
-              Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: (root.tried && root.errs.pass) ? Pal.red : (pass2Input.activeFocus ? Pal.blue : Pal.faint) }
+              color: pass2Input.activeFocus ? Pal.surface0 : Pal.crust
+              Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: (root.tried && root.errs.pass) ? Pal.red : (pass2Input.activeFocus ? Pal.blue : Pal.surface2) }
               TextInput {
                 id: pass2Input
                 anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                 verticalAlignment: TextInput.AlignVCenter
                 font.family: Pal.mono; font.pixelSize: 12
-                color: Pal.fg
+                color: Pal.subtext1
                 echoMode: root.showPass ? TextInput.Normal : TextInput.Password
                 passwordCharacter: "•"
                 clip: true
@@ -543,15 +543,15 @@ PanelWindow {
             RowLayout {
               Layout.columnSpan: 2
               spacing: 2
-              Mono { text: "kdf rounds"; color: Pal.muted; Layout.rightMargin: 4 }
+              Mono { text: "kdf rounds"; color: Pal.overlay1; Layout.rightMargin: 4 }
               Repeater {
                 model: [16, 32, 64, 100]
                 delegate: TextButton {
                   required property var modelData
                   readonly property bool picked: root.rounds === modelData
                   onClicked: root.rounds = modelData
-                  Mono { text: picked ? "(•)" : "( )"; color: picked ? Pal.blue : Pal.muted }
-                  Mono { text: String(modelData); color: picked ? Pal.fg : Pal.dim }
+                  Mono { text: picked ? "(•)" : "( )"; color: picked ? Pal.blue : Pal.overlay1 }
+                  Mono { text: String(modelData); color: picked ? Pal.subtext1 : Pal.overlay2 }
                 }
               }
             }
@@ -575,37 +575,37 @@ PanelWindow {
             spacing: 2
             TextButton {
               onClicked: root.agent = !root.agent
-              Mono { text: root.agent ? "[x]" : "[ ]"; color: root.agent ? Pal.green : Pal.muted }
-              Mono { text: "add to ssh-agent"; color: Pal.fg }
-              Mono { text: "ssh-add"; color: Pal.muted }
+              Mono { text: root.agent ? "[x]" : "[ ]"; color: root.agent ? Pal.green : Pal.overlay1 }
+              Mono { text: "add to ssh-agent"; color: Pal.subtext1 }
+              Mono { text: "ssh-add"; color: Pal.overlay1 }
             }
             RowLayout {
               visible: root.agent
               Layout.leftMargin: 34
               spacing: 2
-              Mono { text: "lifetime"; color: Pal.muted; Layout.rightMargin: 4 }
+              Mono { text: "lifetime"; color: Pal.overlay1; Layout.rightMargin: 4 }
               Repeater {
                 model: ["until logout", "1h", "8h", "24h"]
                 delegate: TextButton {
                   required property var modelData
                   readonly property bool picked: root.life === modelData
                   onClicked: root.life = modelData
-                  Mono { text: picked ? "(•)" : "( )"; color: picked ? Pal.blue : Pal.muted }
-                  Mono { text: modelData; color: picked ? Pal.fg : Pal.dim }
+                  Mono { text: picked ? "(•)" : "( )"; color: picked ? Pal.blue : Pal.overlay1 }
+                  Mono { text: modelData; color: picked ? Pal.subtext1 : Pal.overlay2 }
                 }
               }
             }
             TextButton {
               onClicked: root.copyPub = !root.copyPub
-              Mono { text: root.copyPub ? "[x]" : "[ ]"; color: root.copyPub ? Pal.green : Pal.muted }
-              Mono { text: "copy public key"; color: Pal.fg }
-              Mono { text: "wl-copy"; color: Pal.muted }
+              Mono { text: root.copyPub ? "[x]" : "[ ]"; color: root.copyPub ? Pal.green : Pal.overlay1 }
+              Mono { text: "copy public key"; color: Pal.subtext1 }
+              Mono { text: "wl-copy"; color: Pal.overlay1 }
             }
             TextButton {
               onClicked: root.cfg = !root.cfg
-              Mono { text: root.cfg ? "[x]" : "[ ]"; color: root.cfg ? Pal.green : Pal.muted }
-              Mono { text: "add host to ~/.ssh/config"; color: Pal.fg }
-              Mono { text: "shows in @ssh"; color: Pal.muted }
+              Mono { text: root.cfg ? "[x]" : "[ ]"; color: root.cfg ? Pal.green : Pal.overlay1 }
+              Mono { text: "add host to ~/.ssh/config"; color: Pal.subtext1 }
+              Mono { text: "shows in @ssh"; color: Pal.overlay1 }
             }
             GridLayout {
               visible: root.cfg
@@ -614,71 +614,71 @@ PanelWindow {
               columns: 4
               columnSpacing: 10
               rowSpacing: 4
-              Mono { text: "alias"; color: Pal.muted }
+              Mono { text: "alias"; color: Pal.overlay1 }
               Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: aliasInput.implicitHeight + 6
-                color: aliasInput.activeFocus ? Pal.raised : Pal.deep
-                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: (root.tried && root.errs.alias) ? Pal.red : (aliasInput.activeFocus ? Pal.blue : Pal.faint) }
+                color: aliasInput.activeFocus ? Pal.surface0 : Pal.crust
+                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: (root.tried && root.errs.alias) ? Pal.red : (aliasInput.activeFocus ? Pal.blue : Pal.surface2) }
                 TextInput {
                   id: aliasInput
                   anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                   verticalAlignment: TextInput.AlignVCenter
-                  font.family: Pal.mono; font.pixelSize: 12; color: Pal.fg
+                  font.family: Pal.mono; font.pixelSize: 12; color: Pal.subtext1
                   clip: true
                   onTextChanged: root.alias = text
                   Keys.onReturnPressed: root.generate()
                   Keys.onPressed: (e) => { if (e.key === Qt.Key_Escape) { root.close(); e.accepted = true; } }
                 }
-                Mono { visible: aliasInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: "homelab"; color: Pal.muted }
+                Mono { visible: aliasInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: "homelab"; color: Pal.overlay1 }
               }
-              Mono { text: "host"; color: Pal.muted }
+              Mono { text: "host"; color: Pal.overlay1 }
               Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: hostInput.implicitHeight + 6
-                color: hostInput.activeFocus ? Pal.raised : Pal.deep
-                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: (root.tried && root.errs.host) ? Pal.red : (hostInput.activeFocus ? Pal.blue : Pal.faint) }
+                color: hostInput.activeFocus ? Pal.surface0 : Pal.crust
+                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: (root.tried && root.errs.host) ? Pal.red : (hostInput.activeFocus ? Pal.blue : Pal.surface2) }
                 TextInput {
                   id: hostInput
                   anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                   verticalAlignment: TextInput.AlignVCenter
-                  font.family: Pal.mono; font.pixelSize: 12; color: Pal.fg
+                  font.family: Pal.mono; font.pixelSize: 12; color: Pal.subtext1
                   clip: true
                   onTextChanged: root.host = text
                   Keys.onReturnPressed: root.generate()
                   Keys.onPressed: (e) => { if (e.key === Qt.Key_Escape) { root.close(); e.accepted = true; } }
                 }
-                Mono { visible: hostInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: "10.0.0.2"; color: Pal.muted }
+                Mono { visible: hostInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: "10.0.0.2"; color: Pal.overlay1 }
               }
-              Mono { text: "user"; color: Pal.muted }
+              Mono { text: "user"; color: Pal.overlay1 }
               Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: userInput.implicitHeight + 6
-                color: userInput.activeFocus ? Pal.raised : Pal.deep
-                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: userInput.activeFocus ? Pal.blue : Pal.faint }
+                color: userInput.activeFocus ? Pal.surface0 : Pal.crust
+                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: userInput.activeFocus ? Pal.blue : Pal.surface2 }
                 TextInput {
                   id: userInput
                   anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                   verticalAlignment: TextInput.AlignVCenter
-                  font.family: Pal.mono; font.pixelSize: 12; color: Pal.fg
+                  font.family: Pal.mono; font.pixelSize: 12; color: Pal.subtext1
                   clip: true
                   onTextChanged: root.user = text
                   Keys.onReturnPressed: root.generate()
                   Keys.onPressed: (e) => { if (e.key === Qt.Key_Escape) { root.close(); e.accepted = true; } }
                 }
-                Mono { visible: userInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: root.localUser; color: Pal.muted }
+                Mono { visible: userInput.text === ""; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 6 }  text: root.localUser; color: Pal.overlay1 }
               }
-              Mono { text: "port"; color: Pal.muted }
+              Mono { text: "port"; color: Pal.overlay1 }
               Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: portInput.implicitHeight + 6
-                color: portInput.activeFocus ? Pal.raised : Pal.deep
-                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: portInput.activeFocus ? Pal.blue : Pal.faint }
+                color: portInput.activeFocus ? Pal.surface0 : Pal.crust
+                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: portInput.activeFocus ? Pal.blue : Pal.surface2 }
                 TextInput {
                   id: portInput
                   anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                   verticalAlignment: TextInput.AlignVCenter
-                  font.family: Pal.mono; font.pixelSize: 12; color: Pal.fg
+                  font.family: Pal.mono; font.pixelSize: 12; color: Pal.subtext1
                   clip: true
                   text: root.port
                   onTextChanged: root.port = text
@@ -710,7 +710,7 @@ PanelWindow {
               Layout.fillWidth: true
               spacing: 8
               Mono { text: modelData.mark || "·"; color: modelData.color }
-              Mono { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.text; color: modelData.mark ? Pal.dim : Pal.fg }
+              Mono { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.text; color: modelData.mark ? Pal.overlay2 : Pal.subtext1 }
             }
           }
         }
@@ -725,17 +725,17 @@ PanelWindow {
           Layout.fillWidth: true
           Layout.topMargin: 8
           padTop: 14; padSide: 10; padBottom: 10
-          legend: "key"; rightLegend: root.resFingerprint; rightColor: Pal.dim
+          legend: "key"; rightLegend: root.resFingerprint; rightColor: Pal.overlay2
 
           GridLayout {
             Layout.fillWidth: true
             columns: 2
             columnSpacing: 10
             rowSpacing: 2
-            Mono { text: "private"; color: Pal.muted }
-            Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: root.resPath; color: Pal.fg }
-            Mono { text: "public"; color: Pal.muted }
-            Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: root.resPath + ".pub"; color: Pal.fg }
+            Mono { text: "private"; color: Pal.overlay1 }
+            Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: root.resPath; color: Pal.subtext1 }
+            Mono { text: "public"; color: Pal.overlay1 }
+            Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: root.resPath + ".pub"; color: Pal.subtext1 }
           }
         }
         Box {
@@ -746,14 +746,14 @@ PanelWindow {
           rightData: [
             TextButton {
               onClicked: root.copyPubNow()
-              Mono { text: root.resCopied ? "[copied ✓]" : "[copy]"; color: root.resCopied ? Pal.green : Pal.muted }
+              Mono { text: root.resCopied ? "[copied ✓]" : "[copy]"; color: root.resCopied ? Pal.green : Pal.overlay1 }
             }
           ]
 
           Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(84, pubText.implicitHeight + 12)
-            color: Pal.deep
+            color: Pal.crust
             Flickable {
               anchors.fill: parent
               anchors.margins: 6
@@ -777,21 +777,21 @@ PanelWindow {
           visible: root.phase !== "run"
           hPad: 10
           onClicked: root.close()
-          Mono { text: root.phase === "done" ? "< close >" : "< cancel >"; color: parent.parent.hovered ? Pal.fg : Pal.dim }
+          Mono { text: root.phase === "done" ? "< close >" : "< cancel >"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay2 }
         }
         Rectangle {
           visible: root.phase !== "run"
           Layout.preferredWidth: primaryText.implicitWidth + 20
           Layout.preferredHeight: primaryText.implicitHeight
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: root.phase === "done" ? Pal.blue : (!root.formOk ? Pal.muted : (root.nameExists ? Pal.orange : Pal.green))
+          color: root.phase === "done" ? Pal.blue : (!root.formOk ? Pal.overlay1 : (root.nameExists ? Pal.peach : Pal.green))
           opacity: root.phase === "done" || root.formOk ? 1 : 0.5
           Mono {
             id: primaryText
             anchors.centerIn: parent
             text: root.phase === "done" ? "done" : (root.nameExists ? "overwrite" : "generate")
             font.weight: Font.Medium
-            color: Pal.card
+            color: Pal.base
           }
           MouseArea {
             anchors.fill: parent

@@ -143,7 +143,7 @@ Scope {
       // ---- scrim ----
       Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.45)
+        color: Qt.alpha(Pal.scrim, 0.45)
         opacity: dialog.opacity
         MouseArea { anchors.fill: parent; onClicked: DiskUsage.close() }
       }
@@ -156,9 +156,9 @@ Scope {
         x: Math.round((win.width - width) / 2)
         y: Math.max(48, Math.round((win.height - height) / 2))
         radius: Globals.eyeCandyOff ? 0 : 16
-        color: Pal.card
+        color: Pal.base
         border.width: 1
-        border.color: Pal.faint
+        border.color: Pal.surface2
         clip: true
 
         opacity: win.shown ? 1 : 0
@@ -184,7 +184,7 @@ Scope {
             }
             Mono {
               textFormat: Text.PlainText
-              color: Pal.muted
+              color: Pal.overlay1
               text: "─ " + (DiskUsage.phase === "pick" ? (DiskUsage.custom ? "a folder" : "what to scan")
                 : DiskUsage.phase === "scan" ? D.tilde(DiskUsage.scanPath, DiskUsage.home)
                 : DiskUsage.tab === "cleanup" ? "where space can come back"
@@ -200,20 +200,20 @@ Scope {
                 implicitWidth: tabRow.implicitWidth + 18
                 implicitHeight: 24
                 radius: Globals.eyeCandyOff ? 0 : 5
-                color: on ? Pal.edge : "transparent"
+                color: on ? Pal.surface1 : "transparent"
                 Row {
                   id: tabRow
                   anchors.centerIn: parent
                   spacing: 6
-                  Mono { text: tabChip.modelData[0]; color: tabChip.on ? Pal.fg : Pal.muted }
-                  Mono { text: tabChip.modelData[1]; color: tabChip.on ? Pal.yellow : Pal.faint }
+                  Mono { text: tabChip.modelData[0]; color: tabChip.on ? Pal.subtext1 : Pal.overlay1 }
+                  Mono { text: tabChip.modelData[1]; color: tabChip.on ? Pal.yellow : Pal.surface2 }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: DiskUsage.setTab(tabChip.modelData[0]) }
               }
             }
             Mono {
               text: "[×]"
-              color: Pal.muted
+              color: Pal.overlay1
               MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: DiskUsage.close() }
             }
           }
@@ -233,14 +233,14 @@ Scope {
           width: Math.min(toastRow.implicitWidth + 32, parent.width - 40)
           height: 34
           radius: Globals.eyeCandyOff ? 0 : 10
-          color: Pal.card
+          color: Pal.base
           border.width: 1
-          border.color: Pal.faint
+          border.color: Pal.surface2
           RowLayout {
             id: toastRow
             anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
             spacing: 10
-            PhIcon { name: DiskUsage.toast ? DiskUsage.toast.icon : "info"; color: DiskUsage.toast ? Pal[DiskUsage.toast.color] : Pal.fg; font.pixelSize: 14 }
+            PhIcon { name: DiskUsage.toast ? DiskUsage.toast.icon : "info"; color: DiskUsage.toast ? Pal[DiskUsage.toast.color] : Pal.subtext1; font.pixelSize: 14 }
             Mono { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: DiskUsage.toast ? DiskUsage.toast.text : "" }
           }
         }

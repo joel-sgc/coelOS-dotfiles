@@ -23,7 +23,7 @@ Item {
 
   function apply() { if (plan && plan.ok) browser.bulkApply(plan.rows); }
 
-  Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+  Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onClicked: dialog.browser.bulkClose(); onWheel: wheel => wheel.accepted = true }
 
   Rectangle {
@@ -31,8 +31,8 @@ Item {
     width: Math.min(640, parent.width - 40)
     height: Math.min(parent.height - 40, column.implicitHeight + 32)
     radius: 16
-    color: Pal.card
-    border { width: 1; color: Pal.faint }
+    color: Pal.base
+    border { width: 1; color: Pal.surface2 }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
 
     ColumnLayout {
@@ -44,8 +44,8 @@ Item {
         spacing: 10
         PhIcon { name: "pencil-simple"; color: Pal.blue; font.pixelSize: 16 }
         Mono { text: "rename"; color: Pal.blue; font.weight: Font.Medium }
-        Mono { Layout.fillWidth: true; text: "─ " + (dialog.bulk ? F.plural(dialog.bulk.entries.length, "item") : "") + " ─"; color: Pal.muted }
-        Mono { text: "[esc]"; color: Pal.muted }
+        Mono { Layout.fillWidth: true; text: "─ " + (dialog.bulk ? F.plural(dialog.bulk.entries.length, "item") : "") + " ─"; color: Pal.overlay1 }
+        Mono { text: "[esc]"; color: Pal.overlay1 }
       }
 
       // find and replace
@@ -55,21 +55,21 @@ Item {
         rowSpacing: 8
         Layout.fillWidth: true
 
-        Mono { text: "find"; color: Pal.muted }
+        Mono { text: "find"; color: Pal.overlay1 }
         Rectangle {
           Layout.fillWidth: true
           implicitHeight: 30
           radius: 4
-          color: find.activeFocus ? Pal.raised : "#21252b"
-          border { width: 1; color: find.activeFocus ? Pal.blue : Pal.faint }
+          color: find.activeFocus ? Pal.surface0 : Pal.mantle
+          border { width: 1; color: find.activeFocus ? Pal.blue : Pal.surface2 }
           TextInput {
             id: find
             anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
             verticalAlignment: TextInput.AlignVCenter
             font { family: Pal.mono; pixelSize: 13 }
-            color: dialog.plan && dialog.plan.problem === "that isn’t a valid pattern" ? Pal.red : Pal.fg
+            color: dialog.plan && dialog.plan.problem === "that isn’t a valid pattern" ? Pal.red : Pal.subtext1
             selectionColor: Pal.blue
-            selectedTextColor: Pal.card
+            selectedTextColor: Pal.base
             clip: true
             Keys.onEscapePressed: dialog.browser.bulkClose()
             Keys.onTabPressed: replace.forceActiveFocus()
@@ -77,21 +77,21 @@ Item {
           }
         }
 
-        Mono { text: "replace"; color: Pal.muted }
+        Mono { text: "replace"; color: Pal.overlay1 }
         Rectangle {
           Layout.fillWidth: true
           implicitHeight: 30
           radius: 4
-          color: replace.activeFocus ? Pal.raised : "#21252b"
-          border { width: 1; color: replace.activeFocus ? Pal.blue : Pal.faint }
+          color: replace.activeFocus ? Pal.surface0 : Pal.mantle
+          border { width: 1; color: replace.activeFocus ? Pal.blue : Pal.surface2 }
           TextInput {
             id: replace
             anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
             verticalAlignment: TextInput.AlignVCenter
             font { family: Pal.mono; pixelSize: 13 }
-            color: Pal.fg
+            color: Pal.subtext1
             selectionColor: Pal.blue
-            selectedTextColor: Pal.card
+            selectedTextColor: Pal.base
             clip: true
             Keys.onEscapePressed: dialog.browser.bulkClose()
             Keys.onTabPressed: find.forceActiveFocus()
@@ -105,7 +105,7 @@ Item {
         Layout.fillWidth: true
         implicitHeight: Math.min(10, list.count) * 26 + 16
         radius: 6
-        color: "#21252b"
+        color: Pal.mantle
         clip: true
         ListView {
           id: list
@@ -117,7 +117,7 @@ Item {
             required property var modelData
             width: list.width
             height: 26
-            readonly property color tone: modelData.state === "change" ? Pal.green : modelData.state === "same" ? Pal.muted : Pal.red
+            readonly property color tone: modelData.state === "change" ? Pal.green : modelData.state === "same" ? Pal.overlay1 : Pal.red
             Mono {
               id: oldName
               width: parent.width * 0.44
@@ -125,10 +125,10 @@ Item {
               elide: Text.ElideMiddle
               textFormat: Text.PlainText
               text: row.modelData.old
-              color: Pal.muted
+              color: Pal.overlay1
               font.pixelSize: 12
             }
-            Mono { x: parent.width * 0.44 + 4; anchors.verticalCenter: parent.verticalCenter; text: "→"; color: Pal.muted }
+            Mono { x: parent.width * 0.44 + 4; anchors.verticalCenter: parent.verticalCenter; text: "→"; color: Pal.overlay1 }
             Mono {
               x: parent.width * 0.44 + 26
               width: parent.width - x
@@ -149,13 +149,13 @@ Item {
           Layout.fillWidth: true
           textFormat: Text.PlainText
           wrapMode: Text.Wrap
-          color: dialog.plan && dialog.plan.ok ? Pal.muted : (dialog.plan && dialog.plan.problem === "some names can’t be used" || dialog.plan && dialog.plan.problem === "that isn’t a valid pattern" ? Pal.red : Pal.muted)
+          color: dialog.plan && dialog.plan.ok ? Pal.overlay1 : (dialog.plan && dialog.plan.problem === "some names can’t be used" || dialog.plan && dialog.plan.problem === "that isn’t a valid pattern" ? Pal.red : Pal.overlay1)
           text: !dialog.plan ? "" : dialog.plan.ok ? F.plural(dialog.plan.changes, "name") + " change · " + (dialog.plan.rows.length - dialog.plan.changes) + " stay" : dialog.plan.problem
         }
         Rectangle {
           implicitWidth: cancelRow.implicitWidth + 24; implicitHeight: 24; radius: 5
-          color: cancelArea.containsMouse ? Pal.faint : "transparent"
-          border { width: 1; color: Pal.faint }
+          color: cancelArea.containsMouse ? Pal.surface2 : "transparent"
+          border { width: 1; color: Pal.surface2 }
           Row { id: cancelRow; anchors.centerIn: parent; spacing: 6; Mono { text: "cancel" } Mono { text: "esc"; color: Pal.yellow } }
           MouseArea { id: cancelArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dialog.browser.bulkClose() }
         }
@@ -167,8 +167,8 @@ Item {
             id: goRow
             anchors.centerIn: parent
             spacing: 6
-            Mono { text: dialog.plan && dialog.plan.ok ? "rename " + dialog.plan.changes : "rename"; color: Pal.card; font.weight: Font.Medium }
-            Mono { text: "⏎"; color: Pal.card }
+            Mono { text: dialog.plan && dialog.plan.ok ? "rename " + dialog.plan.changes : "rename"; color: Pal.base; font.weight: Font.Medium }
+            Mono { text: "⏎"; color: Pal.base }
           }
           MouseArea { anchors.fill: parent; enabled: dialog.plan && dialog.plan.ok; cursorShape: Qt.PointingHandCursor; onClicked: dialog.apply() }
         }
@@ -177,7 +177,7 @@ Item {
       Mono {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        color: "#4b5263"
+        color: Pal.overlay0
         font.pixelSize: 11
         text: "find is a pattern (regular expression) · in replace, $1 is the first group, {n} numbers the items that match, {n:02} pads to two digits"
       }

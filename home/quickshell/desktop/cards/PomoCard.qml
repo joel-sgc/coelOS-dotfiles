@@ -16,14 +16,14 @@ CardFrame {
 
   title: "pomodoro"
   sub: pd.modeName
-  tint: size === "L" ? pd.modeColor : Pal.fg
+  tint: size === "L" ? pd.modeColor : Pal.subtext1
   summary: pd.summary
   minimized: size === "M"
 
   function handleKey(e) { return pd.handleKey(e); }
 
   rightData: [
-    Mono { visible: card.size === "L"; text: "session " + card.pd.session + " of 4"; color: Pal.muted }
+    Mono { visible: card.size === "L"; text: "session " + card.pd.session + " of 4"; color: Pal.overlay1 }
   ]
 
   readonly property string timeText: pd.fmt(pd.secsLeft)
@@ -34,9 +34,9 @@ CardFrame {
     spacing: 6
     Repeater {
       model: 4
-      Rectangle { required property int index; width: 8; height: 8; radius: 4; color: index < card.pd.filled ? Pal.red : Pal.faint }
+      Rectangle { required property int index; width: 8; height: 8; radius: 4; color: index < card.pd.filled ? Pal.red : Pal.surface2 }
     }
-    Mono { Layout.leftMargin: 4; text: card.pd.todayText; color: Pal.muted }
+    Mono { Layout.leftMargin: 4; text: card.pd.todayText; color: Pal.overlay1 }
   }
 
   // ----- large -----
@@ -68,23 +68,23 @@ CardFrame {
         Mono {
           Layout.fillWidth: true
           text: card.pd.task ? card.pd.task.title : "nothing picked"
-          color: card.pd.task ? Pal.fg : Pal.muted
+          color: card.pd.task ? Pal.subtext1 : Pal.overlay1
           font.pixelSize: 17; font.weight: Font.Medium
           elide: Text.ElideRight
         }
         RowLayout {
           visible: !!card.pd.task
           spacing: 10
-          Mono { visible: !!(card.pd.task && card.pd.task.tag); text: "#" + (card.pd.task ? card.pd.task.tag : ""); color: Pal.muted; font.pixelSize: 11 }
-          Mono { text: "◷ " + (card.pd.task ? (card.pd.task.pomos || 0) : 0) + " pomodoros"; color: Pal.muted }
-          Mono { text: "· from kanban"; color: Pal.muted }
+          Mono { visible: !!(card.pd.task && card.pd.task.tag); text: "#" + (card.pd.task ? card.pd.task.tag : ""); color: Pal.overlay1; font.pixelSize: 11 }
+          Mono { text: "◷ " + (card.pd.task ? (card.pd.task.pomos || 0) : 0) + " pomodoros"; color: Pal.overlay1 }
+          Mono { text: "· from kanban"; color: Pal.overlay1 }
         }
       }
       RowLayout {
         spacing: 6
         IslandButton { text: card.pd.btnLabel + " ␣"; onClicked: card.pd.toggle() }
         IslandButton { text: "skip s"; onClicked: card.pd.advance(false) }
-        IslandButton { text: "reset r"; tint: Pal.muted; onClicked: card.pd.reset() }
+        IslandButton { text: "reset r"; tint: Pal.overlay1; onClicked: card.pd.reset() }
       }
       Dots {}
     }
@@ -106,7 +106,7 @@ CardFrame {
       Layout.fillWidth: true
       spacing: 3
       Mono { text: card.stateText + (card.pd.mode === "focus" ? " · session " + card.pd.session + " of 4" : ""); color: card.pd.modeColor }
-      Mono { Layout.fillWidth: true; text: card.pd.task ? card.pd.task.title : "nothing picked · t"; color: card.pd.task ? Pal.fg : Pal.muted; elide: Text.ElideRight }
+      Mono { Layout.fillWidth: true; text: card.pd.task ? card.pd.task.title : "nothing picked · t"; color: card.pd.task ? Pal.subtext1 : Pal.overlay1; elide: Text.ElideRight }
       Dots {}
     }
   }

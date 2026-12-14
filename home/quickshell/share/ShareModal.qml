@@ -102,7 +102,7 @@ Scope {
     // ---- scrim ----
     Rectangle {
       anchors.fill: parent
-      color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62)
+      color: Qt.alpha(Pal.scrim, 0.62)
       opacity: dialog.opacity
       MouseArea { anchors.fill: parent; onClicked: ShareHub.close() }
     }
@@ -115,9 +115,9 @@ Scope {
       x: Math.round((win.width - width) / 2)
       y: Math.max(16, Math.round((win.height - height) / 2))
       radius: Globals.eyeCandyOff ? 0 : 16
-      color: Pal.card
+      color: Pal.base
       border.width: 1
-      border.color: Pal.faint
+      border.color: Pal.surface2
 
       opacity: win.shown ? 1 : 0
       scale: win.shown || !win.candy ? 1 : 0.97
@@ -150,7 +150,7 @@ Scope {
             Mono { text: "share"; color: Pal.blue; font.weight: Font.Medium }
             Mono {
               textFormat: Text.PlainText
-              color: Pal.muted
+              color: Pal.overlay1
               text: "─ " + (ShareHub.tab === "receive" ? "receiving" : ShareHub.payload ? ShareHub.payload.title : "") + " ─"
             }
             Mono { visible: ShareHub.demo; text: "demo · nothing is sent"; color: Pal.yellow; font.pixelSize: 11 }
@@ -163,7 +163,7 @@ Scope {
                 implicitWidth: tabRow.implicitWidth + 16
                 implicitHeight: 22
                 radius: Globals.eyeCandyOff ? 0 : 5
-                color: on ? Pal.edge : "transparent"
+                color: on ? Pal.surface1 : "transparent"
                 Row {
                   id: tabRow
                   anchors.centerIn: parent
@@ -172,15 +172,15 @@ Scope {
                     visible: modelData[0] === "receive"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 5; height: 5; radius: 2.5
-                    color: ["airdrop", "quickshare", "localsend"].some(n => ShareHub.visibility[n] !== "off") ? Pal.green : "#4b5263"
+                    color: ["airdrop", "quickshare", "localsend"].some(n => ShareHub.visibility[n] !== "off") ? Pal.green : Pal.overlay0
                   }
-                  Mono { text: modelData[0]; color: parent.parent.on ? Pal.fg : Pal.muted }
-                  Mono { text: modelData[1]; color: parent.parent.on ? Pal.yellow : "#4b5263" }
+                  Mono { text: modelData[0]; color: parent.parent.on ? Pal.subtext1 : Pal.overlay1 }
+                  Mono { text: modelData[1]; color: parent.parent.on ? Pal.yellow : Pal.overlay0 }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ShareHub.tab = parent.modelData[0] }
               }
             }
-            TextButton { hPad: 4; onClicked: ShareHub.close(); Mono { text: "[×]"; color: Pal.muted } }
+            TextButton { hPad: 4; onClicked: ShareHub.close(); Mono { text: "[×]"; color: Pal.overlay1 } }
           }
 
           // Loaded only while up, so tiles fade in again on the next open.
@@ -212,7 +212,7 @@ Scope {
                 // `c` takes the first; the others are a click away.
                 Mono { visible: fixRow.index === 0; text: "c"; color: Pal.yellow }
                 Mono { text: fixRow.modelData.label; textFormat: Text.PlainText }
-                Mono { visible: text !== ""; text: fixRow.modelData.note ? "· " + fixRow.modelData.note : ""; color: Pal.muted }
+                Mono { visible: text !== ""; text: fixRow.modelData.note ? "· " + fixRow.modelData.note : ""; color: Pal.overlay1 }
               }
               MouseArea {
                 id: fixArea

@@ -6,35 +6,12 @@
 }:
 
 let
-  theme = import ./theme/onedark.nix;
-  strip = lib.removePrefix "#";
+  shared = import ./theme/default.nix;
+  inherit (shared) hyprland;
 
-  # Restarts the panel (F4, and the login autostart below -- both go through
-  # this script so the pidfile always exists). Kills the previous instance by
-  # PID, not by command line: Quickshell rewrites its own argv after startup
-  # (confirmed live -- a running instance's /proc/<pid>/cmdline no longer
-  # carries the `-c <path>` it was launched with), so a `pkill -f` pattern
-  # stops matching once the panel's been up for a bit, silently leaving the
-  # old instance running and starting a second one next to it. Two instances
-  # fight over the one Polkit.qml AuthenticationAgent a session may register
-  # (Quickshell.Services.Polkit allows only one); when either dies, polkit is
-  # left with no live agent and every pkexec call -- coel-job's rebuild/purge
-  # included -- fails instantly with "not authorized", no prompt. `exec`
-  # keeps the PID the pidfile just recorded, so this is accurate even though
-  # argv isn't.
-  restartQuickshell = pkgs.writeShellScript "restart-quickshell" ''
-    pidfile="$XDG_RUNTIME_DIR/coel-quickshell.pid"
-    if old=$(cat "$pidfile" 2>/dev/null) && [ -n "$old" ]; then
-      kill "$old" 2>/dev/null
-      for _ in $(seq 1 20); do
-        kill -0 "$old" 2>/dev/null || break
-        sleep 0.1
-      done
-      kill -9 "$old" 2>/dev/null
-    fi
-    echo $$ > "$pidfile"
-    QML_DISABLE_DISK_CACHE=1 exec ${pkgs.quickshell}/bin/quickshell -c ~/.nixos/home/quickshell
-  '';
+  # F4 and the login autostart below both go through this (home/quickshell-restart.nix),
+  # so the pidfile always exists.
+  restartQuickshell = import ./quickshell-restart.nix { inherit pkgs; };
 
   # Restarts the panel when NetworkManager restarts (scripts/coel-netwatch.sh
   # says why). Hyprland spawns the restart, so the new panel belongs to the
@@ -43,7 +20,7 @@ let
     ${pkgs.glib.bin}/bin/gdbus monitor --system --dest org.freedesktop.NetworkManager \
       --object-path /org/freedesktop/NetworkManager |
       ${pkgs.bash}/bin/bash ${../scripts/coel-netwatch.sh} \
-        hyprctl dispatch 'hl.dsp.exec_cmd("${restartQuickshell}")'
+        hyprctl dispatch 'hl.dsp.exec_cmd("${restartQuickshell}/bin/coel-restart-quickshell")'
   '';
 in
 {
@@ -113,7 +90,10 @@ in
   # file never reaches here, so "gtk" in the `default` list above would be
   # a no-op. (xdg-desktop-portal-hyprland needs no such entry -- the
   # Hyprland module adds it on its own.)
-  home.packages = [ pkgs.xdg-desktop-portal-gtk ];
+  home.packages = [
+    pkgs.xdg-desktop-portal-gtk
+    restartQuickshell
+  ];
 
   # The workspace grid logic that hyprland.lua requires (a plain module, with unit
   # tests in tests/hyprland/grid_test.lua). Lives next to hyprland.lua.
@@ -122,6 +102,15 @@ in
   # Loader for the runtime-editable settings.toml (repo root); see
   # home/settings.nix for the matching `coel-settings` CLI.
   xdg.configFile."hypr/settings.lua".source = ./hyprland/settings.lua;
+
+  # The active theme's colors only (home/theme/layers/hyprland.nix) -- kept
+  # separate from hyprland.lua itself so coel-theme-switch only ever
+  # replaces this one small file, never the real config (see looks.lua's
+  # own comment for why that matters).
+  xdg.configFile."hypr/looks.lua".text = lib.replaceStrings
+    [ "@blue@" "@yellow@" "@overlay1@" "@base@" "@surface2@" ]
+    [ hyprland.blue hyprland.yellow hyprland.overlay1 hyprland.base hyprland.surface2 ]
+    (builtins.readFile ./hyprland/looks.lua);
 
   # Start every rebuild with an empty compiled-QML cache, so a stale compile can
   # never survive an edit; the first login after a rebuild recompiles once, the
@@ -155,18 +144,12 @@ in
           "@systemd@"
           "@profileDir@"
           "@restartQuickshell@"
-          "@blue@"
-          "@yellow@"
-          "@comment@"
         ]
         [
           "${pkgs.quickshell}"
           "${pkgs.systemd}"
           "${config.home.profileDirectory}"
-          "${restartQuickshell}"
-          (strip theme.blue)
-          (strip theme.yellow)
-          (strip theme.comment)
+          "${restartQuickshell}/bin/coel-restart-quickshell"
         ]
         (builtins.readFile ./hyprland/hyprland.lua);
   };

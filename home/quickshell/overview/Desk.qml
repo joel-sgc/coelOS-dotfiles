@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Wayland
+import "../widgets"
 
 // One whole desktop at its real size (screenW x screenH): the wallpaper, and each
 // window of the workspace where it really sits. It is shown small by scaling the
@@ -19,7 +20,7 @@ Item {
   height: screenH
   transformOrigin: Item.TopLeft
 
-  Rectangle { anchors.fill: parent; color: "#21252b" }
+  Rectangle { anchors.fill: parent; color: Pal.mantle }
 
   Image {
     anchors.fill: parent
@@ -35,9 +36,9 @@ Item {
     anchors.centerIn: parent
     visible: desk.spec !== null && desk.spec.windows.length === 0
     spacing: 24
-    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "+"; color: "#3e4451"
+    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "+"; color: Pal.surface2
            font.family: "JetBrains Mono"; font.pixelSize: 260 }
-    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "empty workspace"; color: "#5c6370"
+    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "empty workspace"; color: Pal.overlay1
            font.family: "JetBrains Mono"; font.pixelSize: 40 }
   }
 
@@ -57,14 +58,14 @@ Item {
 
       // Shown until its picture arrives (and if one never does): a clearly visible
       // box with the app's name, sized for a desktop that is displayed small.
-      Rectangle { anchors.fill: parent; color: "#323945"; border.width: 4; border.color: "#6b7385" }
+      Rectangle { anchors.fill: parent; color: Pal.track; border.width: 4; border.color: Pal.ring }
       Text {
         anchors.centerIn: parent
         width: parent.width - 40
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: win.modelData.name || win.modelData.cls || win.modelData.title
-        color: "#abb2bf"
+        color: Pal.subtext1
         font.family: "JetBrains Mono"
         font.pixelSize: 84
         visible: !picture.hasContent
@@ -84,7 +85,7 @@ Item {
         color: "transparent"
         visible: win.hit
         border.width: 12
-        border.color: "#e5c07b"
+        border.color: Pal.yellow
       }
     }
   }

@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Networking
 import "../Phosphor.js" as Phosphor
 import "../components"
+import "../../widgets"
 
 // ===== SYSTEM DROPDOWN =====
 // Phase 6a: layout matching the design mock, state fully hardcoded.
@@ -29,10 +30,10 @@ import "../components"
 Item {
   id: dropdownRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   property bool popupOpen: false
 
   signal closeRequested()
@@ -747,7 +748,7 @@ Item {
             font.family: "JetBrains Mono"
             font.pixelSize: 13
             Text { anchors.left: parent.right; text: dropdownRoot.cpuTotal + "%"; color: dropdownRoot.colors[3]; font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: 13 }
-            Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+            Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
           }
           Text {
             anchors.top: parent.top
@@ -757,7 +758,7 @@ Item {
             color: dropdownRoot.mutedColor
             font.family: "JetBrains Mono"
             font.pixelSize: 11
-            Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+            Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
           }
         }
 
@@ -849,7 +850,7 @@ Item {
           Item {
             width: parent.width
             height: 8
-            Rectangle { anchors.fill: parent; radius: Globals.eyeCandyOff ? 0 : 1; color: "#353b45" }
+            Rectangle { anchors.fill: parent; radius: Globals.eyeCandyOff ? 0 : 1; color: Pal.track }
             Rectangle {
               anchors.left: parent.left
               anchors.top: parent.top
@@ -865,7 +866,7 @@ Item {
               anchors.bottom: parent.bottom
               width: parent.width * (dropdownRoot.memCacheGb / dropdownRoot.memTotalGb)
               radius: Globals.eyeCandyOff ? 0 : 1
-              color: "#2bbac5"
+              color: Pal.teal
               opacity: 0.55
             }
           }
@@ -878,7 +879,7 @@ Item {
             model: {
               const rows = [
                 { k: "used", pct: Math.round(dropdownRoot.memUsedGb / dropdownRoot.memTotalGb * 100), v: dropdownRoot.memUsedGb.toFixed(1) + "G", color: dropdownRoot.colors[0] },
-                { k: "cached", pct: Math.round(dropdownRoot.memCacheGb / dropdownRoot.memTotalGb * 100), v: dropdownRoot.memCacheGb.toFixed(1) + "G", color: "#2bbac5" },
+                { k: "cached", pct: Math.round(dropdownRoot.memCacheGb / dropdownRoot.memTotalGb * 100), v: dropdownRoot.memCacheGb.toFixed(1) + "G", color: Pal.teal },
                 { k: "avail", pct: Math.round(dropdownRoot.memAvailGb / dropdownRoot.memTotalGb * 100), v: dropdownRoot.memAvailGb.toFixed(1) + "G", color: dropdownRoot.colors[3] },
               ];
               if (dropdownRoot.swapTotalGb > 0) {
@@ -938,7 +939,7 @@ Item {
         Section {
           Layout.fillWidth: true
           label: "net ─ " + dropdownRoot.netIface
-          labelColor: "#2bbac5"
+          labelColor: Pal.teal
           paddingTop: 14
           paddingBottom: 8
           paddingSide: 12
@@ -954,7 +955,7 @@ Item {
 
           RowLayout {
             width: parent.width
-            Text { text: "↓"; color: "#2bbac5"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+            Text { text: "↓"; color: Pal.teal; font.family: "JetBrains Mono"; font.pixelSize: 12 }
             Text { text: dropdownRoot.netDownRate.toFixed(1) + " MB/s"; color: dropdownRoot.fgColor; font.family: "JetBrains Mono"; font.pixelSize: 12 }
             Item { Layout.fillWidth: true }
             Text { text: "rx " + dropdownRoot.netRxTotal; color: dropdownRoot.mutedColor; font.family: "JetBrains Mono"; font.pixelSize: 12 }
@@ -962,7 +963,7 @@ Item {
           Item {
             width: parent.width
             height: 26
-            Sparkline { anchors.fill: parent; values: dropdownRoot.netDownHistory; barColor: "#2bbac5"; minOpacity: 0.35; maxOpacity: 1 }
+            Sparkline { anchors.fill: parent; values: dropdownRoot.netDownHistory; barColor: Pal.teal; minOpacity: 0.35; maxOpacity: 1 }
           }
           RowLayout {
             width: parent.width
@@ -990,7 +991,7 @@ Item {
         radius: Globals.eyeCandyOff ? 0 : 2
         color: "transparent"
         border.width: 1
-        border.color: "#4b5263"
+        border.color: Pal.overlay0
 
         Text {
           x: 8
@@ -1001,7 +1002,7 @@ Item {
           color: dropdownRoot.colors[0]
           font.family: "JetBrains Mono"
           font.pixelSize: 13
-          Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+          Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
         }
         Text {
           anchors.right: parent.right
@@ -1014,7 +1015,7 @@ Item {
           color: dropdownRoot.mutedColor
           font.family: "JetBrains Mono"
           font.pixelSize: 12
-          Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+          Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
           MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: (mouse) => { dropdownRoot.releaseSearch(); if (mouse.modifiers & Qt.ShiftModifier) dropdownRoot.sortDesc = !dropdownRoot.sortDesc; else dropdownRoot.cycleSort(); } }
         }
 
@@ -1033,7 +1034,7 @@ Item {
             Rectangle {
               Layout.fillWidth: true
               implicitHeight: 20
-              color: searchInput.activeFocus ? "#2c313c" : "#1e2127"
+              color: searchInput.activeFocus ? Pal.surface0 : Pal.crust
               Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: searchInput.activeFocus ? dropdownRoot.colors[2] : dropdownRoot.hoverColor }
               TextInput {
                 id: searchInput
@@ -1197,7 +1198,7 @@ Item {
     visible: dropdownRoot.pendingKill !== null
     anchors.fill: parent
     radius: Globals.eyeCandyOff ? 0 : 12
-    color: "#1e2127"
+    color: Pal.crust
     opacity: 0.82
 
     MouseArea { anchors.fill: parent }
@@ -1208,7 +1209,7 @@ Item {
     width: Math.min(380, parent.width - 32)
     implicitHeight: killModalCol.implicitHeight + 28
     radius: Globals.eyeCandyOff ? 0 : 2
-    color: "#282c34"
+    color: Pal.base
     border.width: 1
     border.color: dropdownRoot.colors[1]
 
@@ -1221,7 +1222,7 @@ Item {
       color: dropdownRoot.colors[1]
       font.family: "JetBrains Mono"
       font.pixelSize: 13
-      Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+      Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
     }
 
     Column {
@@ -1252,7 +1253,7 @@ Item {
           implicitHeight: 22
           radius: Globals.eyeCandyOff ? 0 : 2
           color: dropdownRoot.colors[2]
-          Text { id: termLabel; anchors.centerIn: parent; text: "< y SIGTERM >"; color: "#282c34"; font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+          Text { id: termLabel; anchors.centerIn: parent; text: "< y SIGTERM >"; color: Pal.base; font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: 13 }
           MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dropdownRoot.confirmKill("TERM") }
         }
         Rectangle {
@@ -1260,7 +1261,7 @@ Item {
           implicitHeight: 22
           radius: Globals.eyeCandyOff ? 0 : 2
           color: dropdownRoot.colors[1]
-          Text { id: killLabel2; anchors.centerIn: parent; text: "< K SIGKILL >"; color: "#282c34"; font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+          Text { id: killLabel2; anchors.centerIn: parent; text: "< K SIGKILL >"; color: Pal.base; font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: 13 }
           MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dropdownRoot.confirmKill("KILL") }
         }
         Rectangle {

@@ -19,15 +19,15 @@ Rectangle {
   implicitHeight: text.implicitHeight
   radius: Globals.eyeCandyOff ? 0 : 2
   border.width: 1
-  border.color: selected ? accent : Pal.faint
-  color: selected || (area.containsMouse && !dimmed) ? Pal.edge : "transparent"
+  border.color: selected ? accent : Pal.surface2
+  color: selected || (area.containsMouse && !dimmed) ? Pal.surface1 : "transparent"
   opacity: dimmed ? 0.35 : 1
 
   Mono {
     id: text
     anchors.centerIn: parent
     text: chip.label
-    color: chip.selected ? Pal.fg : Pal.dim
+    color: chip.selected ? Pal.subtext1 : Pal.overlay2
   }
   MouseArea {
     id: area

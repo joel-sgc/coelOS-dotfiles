@@ -32,7 +32,7 @@ Column {
         text: parent.e.start <= card.nd.now ? "now" : parent.mins < 60 ? "in " + parent.mins + " min"
           : card.nd.daysFrom(parent.e.start) === 0 ? card.nd.hhmm(parent.e.start)
           : card.nd.dayWord(parent.e.start) + " " + card.nd.hhmm(parent.e.start)
-        color: parent.index === 0 ? Pal.yellow : parent.mins > 24 * 60 ? Pal.muted : Pal.fg
+        color: parent.index === 0 ? Pal.yellow : parent.mins > 24 * 60 ? Pal.overlay1 : Pal.subtext1
       }
       Column {
         Layout.fillWidth: true
@@ -40,10 +40,10 @@ Column {
         Mono {
           width: parent.width
           text: card.nd.hhmm(parent.parent.e.start) + " – " + card.nd.hhmm(parent.parent.e.end) + (parent.parent.e.where ? " · " + parent.parent.e.where : "")
-          color: Pal.muted; font.pixelSize: 11; elide: Text.ElideRight
+          color: Pal.overlay1; font.pixelSize: 11; elide: Text.ElideRight
         }
       }
     }
   }
-  Mono { visible: card.upcoming.length === 0; text: "nothing coming up"; color: Pal.muted }
+  Mono { visible: card.upcoming.length === 0; text: "nothing coming up"; color: Pal.overlay1 }
 }

@@ -38,8 +38,8 @@ ColumnLayout {
     padSide: 10
     padBottom: 10
     rightData: [
-      Spinner { visible: ShareHub.looking; anchors.verticalCenter: parent.verticalCenter; color: Pal.muted; size: 11 },
-      Mono { text: ShareHub.looking ? "looking" : tab.nearIds.length + " found"; color: Pal.muted }
+      Spinner { visible: ShareHub.looking; anchors.verticalCenter: parent.verticalCenter; color: Pal.overlay1; size: 11 },
+      Mono { text: ShareHub.looking ? "looking" : tab.nearIds.length + " found"; color: Pal.overlay1 }
     ]
     TileGrid {
       Layout.fillWidth: true
@@ -56,7 +56,7 @@ ColumnLayout {
       Mono {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        color: Pal.muted
+        color: Pal.overlay1
         textFormat: Text.StyledText
         text: !ShareHub.looking ? "nobody else nearby" : "looking on " + Share.ORDER.filter(t => !ShareHub.off[t])
           .map(t => "<font color='" + Share.TRANSPORTS[t].color + "'>" + Share.TRANSPORTS[t].label + "</font>").join(", ") + "…"
@@ -81,8 +81,8 @@ ColumnLayout {
           required property string modelData
           readonly property string reason: ShareHub.off[modelData] || ""
           spacing: 6
-          Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: entry.reason ? "#4b5263" : Share.TRANSPORTS[entry.modelData].color }
-          Mono { id: netName; text: Share.TRANSPORTS[entry.modelData].label; font.pixelSize: 11; color: entry.reason ? Pal.muted : Pal.fg }
+          Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: entry.reason ? Pal.overlay0 : Share.TRANSPORTS[entry.modelData].color }
+          Mono { id: netName; text: Share.TRANSPORTS[entry.modelData].label; font.pixelSize: 11; color: entry.reason ? Pal.overlay1 : Pal.subtext1 }
           Mono {
             visible: entry.reason !== ""
             width: Math.min(implicitWidth, legend.width - netName.width - 18)
@@ -90,7 +90,7 @@ ColumnLayout {
             textFormat: Text.PlainText
             text: entry.reason
             font.pixelSize: 11
-            color: Pal.muted
+            color: Pal.overlay1
           }
         }
       }
@@ -99,9 +99,9 @@ ColumnLayout {
       Layout.alignment: Qt.AlignTop
       readonly property bool receiving: ["airdrop", "quickshare", "localsend"].some(n => ShareHub.visibility[n] !== "off")
       font.pixelSize: 11
-      color: Pal.muted
+      color: Pal.overlay1
       textFormat: Text.StyledText
-      text: receiving ? "visible as <font color='" + Pal.fg + "'>CoelOS</font>" : "receiving off"
+      text: receiving ? "visible as <font color='" + Pal.subtext1 + "'>CoelOS</font>" : "receiving off"
     }
   }
 
@@ -119,7 +119,7 @@ ColumnLayout {
       Layout.fillWidth: true
       elide: Text.ElideRight
       text: "close anytime: it carries on in the pill"
-      color: Pal.muted
+      color: Pal.overlay1
     }
     TextButton {
       visible: ShareHub.sending
@@ -130,7 +130,7 @@ ColumnLayout {
     TextButton {
       visible: ShareHub.sending
       hPad: 10
-      color: Pal.faint
+      color: Pal.surface2
       onClicked: ShareHub.close()
       Mono { text: "< hide >" }
     }
@@ -140,13 +140,13 @@ ColumnLayout {
       implicitWidth: sendLabel.implicitWidth + 20
       implicitHeight: sendLabel.implicitHeight
       radius: Globals.eyeCandyOff ? 0 : 2
-      color: ready ? Pal.blue : Pal.muted
+      color: ready ? Pal.blue : Pal.overlay1
       opacity: ready ? 1 : 0.5
       Mono {
         id: sendLabel
         anchors.centerIn: parent
         textFormat: Text.PlainText
-        color: Pal.card
+        color: Pal.base
         font.weight: Font.Medium
         text: "< " + (ShareHub.picked.length > 1 ? "send to " + ShareHub.targets.length + " devices"
           : tab.selected && parent.ready ? "send to " + tab.selected.name

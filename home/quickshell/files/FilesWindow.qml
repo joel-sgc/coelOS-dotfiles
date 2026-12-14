@@ -17,7 +17,7 @@ FloatingWindow {
   title: request ? "Choose ─ " + pickTitle : "Files ─ " + (browser.uri ? F.label(browser.uri, browser.home) : "")
   implicitWidth: 1200
   implicitHeight: 800
-  color: Pal.card
+  color: Pal.base
   onVisibleChanged: if (!visible) Qt.quit()
 
   readonly property var bp: F.breakpoints(width)
@@ -522,9 +522,9 @@ FloatingWindow {
       width: dropLabel.implicitWidth + 28
       height: 30
       radius: 8
-      color: "#252930"
+      color: Pal.base
       border { width: 1; color: Pal.blue }
-      Mono { id: dropLabel; anchors.centerIn: parent; text: browser.dropText; textFormat: Text.PlainText; color: Pal.fg }
+      Mono { id: dropLabel; anchors.centerIn: parent; text: browser.dropText; textFormat: Text.PlainText; color: Pal.subtext1 }
     }
 
     PickBar {
@@ -554,7 +554,7 @@ FloatingWindow {
       z: 20
       Behavior on opacity { NumberAnimation { duration: win.looking ? 200 : 140 } }
 
-      Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+      Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
       // The modal takes every kind of mouse input: clicks close it, nothing reaches the files.
       MouseArea {
         anchors.fill: parent
@@ -571,20 +571,20 @@ FloatingWindow {
         scale: win.looking ? 1 : 0.97
         Behavior on scale { NumberAnimation { duration: win.looking ? 200 : 140; easing.type: Easing.OutCubic } }
         radius: 16
-        color: Pal.card
-        border { width: 1; color: Pal.faint }
+        color: Pal.base
+        border { width: 1; color: Pal.surface2 }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }   // clicks inside don't close it
 
         RowLayout {
           id: lookHead
           anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 18; rightMargin: 18; topMargin: 14 }
           spacing: 8
-          Mono { text: "←"; color: Pal.muted }
+          Mono { text: "←"; color: Pal.overlay1 }
           Mono { text: "quick look"; color: Pal.blue; font.weight: Font.Medium }
-          Mono { text: "→"; color: Pal.muted }
-          Mono { text: browser.current + 1 + " / " + browser.shown.length; color: Pal.muted }
+          Mono { text: "→"; color: Pal.overlay1 }
+          Mono { text: browser.current + 1 + " / " + browser.shown.length; color: Pal.overlay1 }
           Item { Layout.fillWidth: true }
-          Mono { text: "space or esc closes · ⏎ opens"; color: Pal.muted }
+          Mono { text: "space or esc closes · ⏎ opens"; color: Pal.overlay1 }
         }
         PreviewPane {
           anchors { left: parent.left; right: parent.right; top: lookHead.bottom; bottom: parent.bottom; topMargin: 2; bottomMargin: 4 }
@@ -660,8 +660,8 @@ FloatingWindow {
       width: helpColumn.width + 32
       height: helpColumn.height + 24
       radius: 16
-      color: Pal.card
-      border { width: 1; color: Pal.faint }
+      color: Pal.base
+      border { width: 1; color: Pal.surface2 }
       Column {
         id: helpColumn
         x: 16; y: 12
@@ -702,8 +702,8 @@ FloatingWindow {
       width: Math.min(toastRow.implicitWidth + 32, parent.width - 40)
       height: 38
       radius: 10
-      color: Pal.card
-      border { width: 1; color: Pal.faint }
+      color: Pal.base
+      border { width: 1; color: Pal.surface2 }
       Row {
         id: toastRow
         x: 16

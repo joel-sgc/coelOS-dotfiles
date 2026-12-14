@@ -28,7 +28,7 @@ QtObject {
   // The keep-or-revert panel is up and the outputs have settled.
   signal confirmShown()
 
-  readonly property var accents: [Pal.purple, Pal.green, Pal.yellow, Pal.cyan, Pal.orange, Pal.red]
+  readonly property var accents: [Pal.mauve, Pal.green, Pal.yellow, Pal.teal, Pal.peach, Pal.red]
   readonly property var slots: [
     ["left", "←", "extend left"], ["up", "↑", "extend up"], ["right", "→", "extend right"],
     ["mirror", "⧉", "mirror laptop"], ["off", "○", "turn off"]
@@ -284,7 +284,7 @@ QtObject {
     return out;
   }
   readonly property string canvasMeta: valid ? canvas.bw + "×" + canvas.bh + " logical" : "invalid"
-  readonly property color canvasMetaColor: valid ? Pal.muted : Pal.red
+  readonly property color canvasMetaColor: valid ? Pal.overlay1 : Pal.red
   readonly property string sideNote: {
     const offNames = [...(draft && !draft.lap ? [laptop.id] : []), ...cl.off.map(m => m.id)];
     const mir = cl.mirrored.map(m => m.id);
@@ -297,9 +297,9 @@ QtObject {
     const d = draft, ids = rowIds(), out = [];
     ids.forEach((id, ri) => {
       const m = monitors.find(x => x.id === id), p = cl.placed.find(x => x.m.id === id);
-      let pos = "off", posColor = Pal.muted;
-      if (p) { pos = p.x + "," + p.y; posColor = Pal.fg; }
-      else if (cl.mirrored.some(x => x.id === id)) { pos = "mirrors " + laptop.id; posColor = Pal.dim; }
+      let pos = "off", posColor = Pal.overlay1;
+      if (p) { pos = p.x + "," + p.y; posColor = Pal.subtext1; }
+      else if (cl.mirrored.some(x => x.id === id)) { pos = "mirrors " + laptop.id; posColor = Pal.overlay2; }
       const md = modeOf(m, d);
       let opts = [], reorder = false, arrows = null;
       if (id === laptop.id) {
@@ -342,24 +342,24 @@ QtObject {
   }
   readonly property var cmd: draft ? commands(draft).map(c => "hyprctl " + c) : []
   readonly property string diffLabel: error ? error : !valid ? "keep at least one display on" : changed ? "changed" : "matches current"
-  readonly property color diffColor: error || !valid ? Pal.red : changed ? Pal.yellow : Pal.muted
+  readonly property color diffColor: error || !valid ? Pal.red : changed ? Pal.yellow : Pal.overlay1
   readonly property string countLabel: monitors.length + " connected"
   readonly property string spinGlyph: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[spin % 10]
 
   // Applying / confirm panel.
   readonly property var cf: applying
-    ? { legend: "applying", legendColor: Pal.yellow, meta: spinGlyph, border: Pal.faint, icon: "arrows-clockwise", color: Pal.yellow,
+    ? { legend: "applying", legendColor: Pal.yellow, meta: spinGlyph, border: Pal.surface2, icon: "arrows-clockwise", color: Pal.yellow,
         title: "arranging displays…", sub: "screens may flicker for a moment", pct: 0, barColor: Pal.yellow }
     : { legend: "keep this layout?", legendColor: Pal.blue, meta: "reverting in " + left + "s", border: Pal.blue, icon: "check-circle", color: Pal.green,
         title: cur ? summary(cur) : "", sub: "if you can't see this, wait and it goes back to: " + (prev ? summary(prev) : "the last layout") + ".",
-        pct: left / revertSeconds, barColor: left <= 5 ? Pal.orange : Pal.blue }
+        pct: left / revertSeconds, barColor: left <= 5 ? Pal.peach : Pal.blue }
 
   readonly property var hints: confirming ? [["⏎", "keep"], ["esc", "revert"]]
     : applying ? []
     : [["j k", "monitor"], ["h l · 1-5", "slot"], ["[ ]", "order"], ["m", "mode"], ["⏎", "apply"], ["esc", "close"]]
   readonly property string secondaryLabel: confirming ? "revert" : "cancel"
   readonly property string primaryLabel: confirming ? "keep" : applying ? "applying " + spinGlyph : "apply"
-  readonly property color primaryBg: confirming ? Pal.green : applying ? Pal.yellow : valid && changed ? Pal.blue : Pal.muted
+  readonly property color primaryBg: confirming ? Pal.green : applying ? Pal.yellow : valid && changed ? Pal.blue : Pal.overlay1
   readonly property bool primaryDisabled: applying || !valid
   readonly property real primaryOpacity: confirming || applying || (valid && changed) ? 1 : 0.55
 

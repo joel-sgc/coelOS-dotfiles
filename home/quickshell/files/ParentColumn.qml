@@ -17,7 +17,7 @@ Item {
     if (here >= 0) view.positionViewAtIndex(here, ListView.Contain);
   }
 
-  Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Pal.edge }
+  Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Pal.surface1 }
 
   // the column's empty space is the folder above
   FolderDrop {
@@ -33,7 +33,7 @@ Item {
     visible: F.parent(pane.browser.uri) === ""
     x: 16; y: 16
     text: "/"
-    color: "#4b5263"
+    color: Pal.overlay0
   }
 
   ListView {
@@ -54,8 +54,8 @@ Item {
       Rectangle {
         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
         radius: 6
-        color: row.here || area.containsMouse ? Pal.edge : "transparent"
-        Rectangle { visible: row.here; width: 2; height: parent.height - 8; anchors.verticalCenter: parent.verticalCenter; color: "#4b5263" }
+        color: row.here || area.containsMouse ? Pal.surface1 : "transparent"
+        Rectangle { visible: row.here; width: 2; height: parent.height - 8; anchors.verticalCenter: parent.verticalCenter; color: Pal.overlay0 }
       }
       PhIcon { x: 16; anchors.verticalCenter: parent.verticalCenter; name: row.look.icon; fill: row.modelData.dir; color: Pal[row.look.color] }
       Mono {
@@ -66,14 +66,14 @@ Item {
         textFormat: Text.PlainText
         text: row.modelData.name.replace(/[\r\n\t]/g, " ")
         font.pixelSize: 13
-        color: row.here ? Pal.fg : "#9da5b4"
+        color: row.here ? Pal.subtext1 : Pal.subtext0
       }
       PhIcon {
         visible: row.modelData.dir
         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         name: "caret-right"
         font.pixelSize: 11
-        color: "#4b5263"
+        color: Pal.overlay0
       }
       Loader {
         active: row.modelData.dir && !pane.browser.inTrash

@@ -53,7 +53,7 @@ Item {
     width: row.width + 22
     height: 30
     radius: 8
-    color: "#252930"
+    color: Pal.base
     border { width: 1; color: Pal.blue }
     Row {
       id: row

@@ -117,7 +117,7 @@ PanelWindow {
   // ----- scrim -----
   Rectangle {
     anchors.fill: parent
-    color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62)
+    color: Qt.alpha(Pal.scrim, 0.62)
     MouseArea { anchors.fill: parent; onClicked: if (be.phase === "pick") be.close() }
   }
 
@@ -130,9 +130,9 @@ PanelWindow {
     y: Math.max(24, (root.height - height) / 2)
     height: dialogCol.implicitHeight + 20
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: be.confirming ? Pal.blue : (root.castMode && cast.phase === "live") ? Pal.green : Pal.faint
+    border.color: be.confirming ? Pal.blue : (root.castMode && cast.phase === "live") ? Pal.green : Pal.surface2
     Behavior on border.color { ColorAnimation { duration: Globals.eyeCandyOff ? 0 : 200 } }
 
     MouseArea { anchors.fill: parent }
@@ -149,11 +149,11 @@ PanelWindow {
         spacing: 8
         PhIcon { name: "monitor"; font.pixelSize: 15; color: Pal.blue }
         Mono { text: "displays"; font.weight: Font.Medium; color: Pal.blue }
-        Mono { text: "─ hyprctl ─"; color: Pal.muted }
-        Mono { Layout.fillWidth: true; text: root.tab === "cast" && be.phase === "pick" ? "wireless" : be.countLabel; color: Pal.dim; elide: Text.ElideRight }
+        Mono { text: "─ hyprctl ─"; color: Pal.overlay1 }
+        Mono { Layout.fillWidth: true; text: root.tab === "cast" && be.phase === "pick" ? "wireless" : be.countLabel; color: Pal.overlay2; elide: Text.ElideRight }
         TextButton {
           onClicked: { if (be.confirming) be.revert(false); else if (!be.applying) be.close(); }
-          Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.muted }
+          Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.overlay1 }
         }
       }
 
@@ -165,8 +165,8 @@ PanelWindow {
         spacing: 6
         Repeater {
           model: [
-            { id: "wired", icon: "plugs", label: "displays", count: String(be.monitors.length), countColor: Pal.muted },
-            { id: "cast", icon: "screencast", label: "cast", count: cast.live ? "● live" : (cast.found.length ? String(cast.found.length) : ""), countColor: cast.live ? Pal.green : Pal.muted }
+            { id: "wired", icon: "plugs", label: "displays", count: String(be.monitors.length), countColor: Pal.overlay1 },
+            { id: "cast", icon: "screencast", label: "cast", count: cast.live ? "● live" : (cast.found.length ? String(cast.found.length) : ""), countColor: cast.live ? Pal.green : Pal.overlay1 }
           ].filter(t => t.id !== "cast" || HostConfig.cast)
           delegate: Rectangle {
             id: tabBtn
@@ -177,13 +177,13 @@ PanelWindow {
             radius: Globals.eyeCandyOff ? 0 : 2
             border.width: 1
             border.color: on ? Pal.blue : "transparent"
-            color: on || tabArea.containsMouse ? Pal.edge : "transparent"
+            color: on || tabArea.containsMouse ? Pal.surface1 : "transparent"
             Row {
               id: tabRow
               anchors.centerIn: parent
               spacing: 6
-              PhIcon { name: tabBtn.modelData.icon; font.pixelSize: 13; color: tabBtn.on ? Pal.fg : Pal.dim; anchors.verticalCenter: parent.verticalCenter }
-              Mono { text: tabBtn.modelData.label; color: tabBtn.on ? Pal.fg : Pal.dim }
+              PhIcon { name: tabBtn.modelData.icon; font.pixelSize: 13; color: tabBtn.on ? Pal.subtext1 : Pal.overlay2; anchors.verticalCenter: parent.verticalCenter }
+              Mono { text: tabBtn.modelData.label; color: tabBtn.on ? Pal.subtext1 : Pal.overlay2 }
               Mono { text: tabBtn.modelData.count; color: tabBtn.modelData.countColor }
             }
             MouseArea { id: tabArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setTab(tabBtn.modelData.id) }
@@ -193,7 +193,7 @@ PanelWindow {
           spacing: 5
           leftPadding: 4
           Mono { text: "tab"; color: Pal.yellow }
-          Mono { text: "switch"; color: Pal.muted }
+          Mono { text: "switch"; color: Pal.overlay1 }
         }
       }
 
@@ -223,9 +223,9 @@ PanelWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(width * 0.36)
             radius: Globals.eyeCandyOff ? 0 : 4
-            color: Pal.deep
+            color: Pal.crust
             border.width: 1
-            border.color: Pal.faint
+            border.color: Pal.surface2
             clip: true
 
             Repeater {
@@ -266,7 +266,7 @@ PanelWindow {
                 Rectangle {
                   anchors.fill: parent
                   radius: Globals.eyeCandyOff ? 0 : 3
-                  color: Pal.card
+                  color: Pal.base
                   border.width: mon.sel ? 2 : 1
                   border.color: mon.modelData.color
                   clip: true
@@ -285,7 +285,7 @@ PanelWindow {
                       Layout.alignment: Qt.AlignHCenter
                       text: mon.g ? mon.g.sub : ""
                       font.pixelSize: 10
-                      color: Pal.muted
+                      color: Pal.overlay1
                     }
                   }
                   MouseArea {
@@ -306,7 +306,7 @@ PanelWindow {
             Layout.topMargin: 6
             wrapMode: Text.Wrap
             text: be.sideNote
-            color: Pal.muted
+            color: Pal.overlay1
           }
         }
 
@@ -316,7 +316,7 @@ PanelWindow {
           Layout.fillWidth: true
           Layout.topMargin: 12
           spacing: 4
-          Mono { text: "presets"; color: Pal.muted; rightPadding: 4 }
+          Mono { text: "presets"; color: Pal.overlay1; rightPadding: 4 }
           Repeater {
             model: be.presets
             delegate: ChipButton {
@@ -348,7 +348,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 implicitHeight: Math.max(rowLay.implicitHeight, chipRow.implicitHeight) + 12
                 radius: Globals.eyeCandyOff ? 0 : 4
-                color: modelData.sel ? Pal.raised : "transparent"
+                color: modelData.sel ? Pal.surface0 : "transparent"
 
                 MouseArea { anchors.fill: parent; onClicked: be.selectRow(rowItem.index) }
 
@@ -364,7 +364,7 @@ PanelWindow {
                     Row {
                       spacing: 6
                       Mono { text: rowItem.modelData.id; color: rowItem.modelData.color }
-                      Mono { text: rowItem.modelData.model; color: Pal.muted }
+                      Mono { text: rowItem.modelData.model; color: Pal.overlay1 }
                     }
                     Row {
                       spacing: 0
@@ -376,17 +376,17 @@ PanelWindow {
                         Mono {
                           text: rowItem.modelData.spec
                           font.pixelSize: 11
-                          color: rowItem.modelData.warn ? Pal.orange : rowItem.modelData.modeChanged ? Pal.yellow : (parent.parent.hovered && rowItem.modelData.canCycle ? Pal.fg : Pal.muted)
+                          color: rowItem.modelData.warn ? Pal.peach : rowItem.modelData.modeChanged ? Pal.yellow : (parent.parent.hovered && rowItem.modelData.canCycle ? Pal.subtext1 : Pal.overlay1)
                         }
                       }
-                      Mono { text: " · "; font.pixelSize: 11; color: Pal.muted }
+                      Mono { text: " · "; font.pixelSize: 11; color: Pal.overlay1 }
                       Mono { text: rowItem.modelData.pos; font.pixelSize: 11; color: rowItem.modelData.posColor }
-                      Mono { visible: rowItem.modelData.warn; text: "  ⚠ stretched"; font.pixelSize: 11; color: Pal.orange }
+                      Mono { visible: rowItem.modelData.warn; text: "  ⚠ stretched"; font.pixelSize: 11; color: Pal.peach }
                       TextButton {
                         visible: rowItem.modelData.warn && rowItem.modelData.canFit
                         hPad: 4
                         onClicked: be.fitMode(rowItem.modelData.id)
-                        Mono { text: "[fit]"; font.pixelSize: 11; color: parent.parent.hovered ? Pal.fg : Pal.orange }
+                        Mono { text: "[fit]"; font.pixelSize: 11; color: parent.parent.hovered ? Pal.subtext1 : Pal.peach }
                       }
                     }
                   }
@@ -419,7 +419,7 @@ PanelWindow {
                         hPad: 4
                         opacity: modelData.off ? 0.35 : 1
                         onClicked: if (!modelData.off) be.nudge(rowItem.modelData.id, modelData.delta)
-                        Mono { text: "[" + modelData.glyph + "]"; color: parent.parent.hovered ? Pal.fg : Pal.dim }
+                        Mono { text: "[" + modelData.glyph + "]"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay2 }
                       }
                     }
                   }
@@ -448,8 +448,8 @@ PanelWindow {
                 required property var modelData
                 Layout.fillWidth: true
                 spacing: 6
-                Mono { Layout.preferredWidth: 12; Layout.alignment: Qt.AlignTop; text: "$"; font.pixelSize: 11; color: Pal.muted }
-                Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: modelData; font.pixelSize: 11; color: Pal.dim }
+                Mono { Layout.preferredWidth: 12; Layout.alignment: Qt.AlignTop; text: "$"; font.pixelSize: 11; color: Pal.overlay1 }
+                Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: modelData; font.pixelSize: 11; color: Pal.overlay2 }
               }
             }
           }
@@ -475,7 +475,7 @@ PanelWindow {
             Layout.fillWidth: true
             spacing: 2
             Mono { Layout.fillWidth: true; wrapMode: Text.Wrap; text: be.cf.title }
-            Mono { Layout.fillWidth: true; wrapMode: Text.Wrap; text: be.cf.sub; color: Pal.muted }
+            Mono { Layout.fillWidth: true; wrapMode: Text.Wrap; text: be.cf.sub; color: Pal.overlay1 }
           }
         }
         Rectangle {
@@ -506,7 +506,7 @@ PanelWindow {
         TextButton {
           hPad: 10
           onClicked: root.castMode ? cast.secondary() : (be.confirming ? be.revert(false) : be.close())
-          Mono { text: "< " + (root.castMode ? cast.secondaryLabel : be.secondaryLabel) + " >"; color: parent.parent.hovered ? Pal.fg : Pal.dim }
+          Mono { text: "< " + (root.castMode ? cast.secondaryLabel : be.secondaryLabel) + " >"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay2 }
         }
         Rectangle {
           id: primaryBtn
@@ -520,7 +520,7 @@ PanelWindow {
             anchors.centerIn: parent
             text: "< " + (root.castMode ? cast.primaryLabel : be.primaryLabel) + " >"
             font.weight: Font.Medium
-            color: Pal.card
+            color: Pal.base
           }
           MouseArea {
             anchors.fill: parent
@@ -541,9 +541,9 @@ PanelWindow {
     width: pillRow.implicitWidth + 22
     height: pillRow.implicitHeight + 12
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: Pal.faint
+    border.color: Pal.surface2
     Row {
       id: pillRow
       anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
@@ -555,10 +555,10 @@ PanelWindow {
         opacity: Math.floor(cast.now / 1000) % 2 ? 0.45 : 1
         Behavior on opacity { NumberAnimation { duration: Globals.eyeCandyOff ? 0 : 300 } }
       }
-      PhIcon { anchors.verticalCenter: parent.verticalCenter; name: cast.liveDev ? cast.liveDev.icon : "screencast"; font.pixelSize: 15; color: cast.liveDev ? cast.liveDev.color : Pal.fg }
-      Mono { anchors.verticalCenter: parent.verticalCenter; text: cast.live ? (cast.live.source === "extend" ? "extending to " : "mirroring to ") : ""; color: Pal.muted }
+      PhIcon { anchors.verticalCenter: parent.verticalCenter; name: cast.liveDev ? cast.liveDev.icon : "screencast"; font.pixelSize: 15; color: cast.liveDev ? cast.liveDev.color : Pal.subtext1 }
+      Mono { anchors.verticalCenter: parent.verticalCenter; text: cast.live ? (cast.live.source === "extend" ? "extending to " : "mirroring to ") : ""; color: Pal.overlay1 }
       Mono { anchors.verticalCenter: parent.verticalCenter; text: cast.liveDev ? cast.liveDev.name : "" }
-      Mono { anchors.verticalCenter: parent.verticalCenter; text: cast.live ? cast.fmtTime(cast.now - cast.live.start) : ""; color: Pal.dim }
+      Mono { anchors.verticalCenter: parent.verticalCenter; text: cast.live ? cast.fmtTime(cast.now - cast.live.start) : ""; color: Pal.overlay2 }
       TextButton {
         anchors.verticalCenter: parent.verticalCenter
         onClicked: cast.stop()
@@ -572,18 +572,18 @@ PanelWindow {
     width: Math.min(320, parent.width - 32)
     height: toastCol.implicitHeight + 20
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: Pal.faint
+    border.color: Pal.surface2
     Row {
       anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 12 }
       spacing: 10
-      PhIcon { anchors.verticalCenter: parent.verticalCenter; name: root.toastData && root.toastData.kind === "stop" ? "stop-circle" : "screencast"; font.pixelSize: 18; color: root.toastData && root.toastData.kind === "stop" ? Pal.dim : Pal.green }
+      PhIcon { anchors.verticalCenter: parent.verticalCenter; name: root.toastData && root.toastData.kind === "stop" ? "stop-circle" : "screencast"; font.pixelSize: 18; color: root.toastData && root.toastData.kind === "stop" ? Pal.overlay2 : Pal.green }
       Column {
         id: toastCol
         width: parent.width - 30
-        Mono { width: parent.width; text: root.toastData ? root.toastData.title : ""; color: root.toastData && root.toastData.kind === "stop" ? Pal.dim : Pal.green; elide: Text.ElideRight }
-        Mono { width: parent.width; text: root.toastData ? root.toastData.sub : ""; color: Pal.muted; elide: Text.ElideRight }
+        Mono { width: parent.width; text: root.toastData ? root.toastData.title : ""; color: root.toastData && root.toastData.kind === "stop" ? Pal.overlay2 : Pal.green; elide: Text.ElideRight }
+        Mono { width: parent.width; text: root.toastData ? root.toastData.sub : ""; color: Pal.overlay1; elide: Text.ElideRight }
       }
     }
   }

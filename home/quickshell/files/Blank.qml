@@ -16,7 +16,7 @@ Column {
     anchors.horizontalCenter: parent.horizontalCenter
     name: !blank.failure ? (blank.browser.filter ? "funnel" : "folder-open") : blank.failure.code === "denied" ? "lock-simple" : "warning"
     font.pixelSize: 40
-    color: blank.failure ? Pal.orange : "#4b5263"
+    color: blank.failure ? Pal.peach : Pal.overlay0
   }
   Mono {
     width: parent.width
@@ -35,7 +35,7 @@ Column {
     horizontalAlignment: Text.AlignHCenter
     wrapMode: Text.Wrap
     textFormat: Text.PlainText
-    color: Pal.muted
+    color: Pal.overlay1
     text: blank.failure ? blank.failure.message : blank.browser.filter ? "esc clears the filter" : blank.browser.chooser && blank.browser.entries.length ? "files that don’t fit what is asked for are hidden" : blank.browser.entries.length ? "only hidden files here · . shows them" : ""
   }
 }

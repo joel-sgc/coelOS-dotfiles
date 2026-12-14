@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import "../.."
 import "../Phosphor.js" as Phosphor
 import "../components"
+import "../../widgets"
 
 // ===== ETHERNET VIEW =====
 // The "3 ethernet" tab of the network dropdown, ported from the design mock
@@ -21,9 +22,9 @@ Item {
   id: view
 
   property var be
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
   property int maxHeight: 700
 
   readonly property var v: be ? be.vals : ({ empty: true, rows: [], routes: [] })
@@ -50,13 +51,13 @@ Item {
       Section {
         width: parent.width
         label: "interfaces (" + view.v.count + ")"
-        labelColor: "#2bbac5"
+        labelColor: Pal.teal
         paddingSide: 4
         spacing: 2
         rightContent: [
           Text {
             textFormat: Text.StyledText
-            text: "[<font color=\"#e5c07b\">v</font>] +vlan"
+            text: "[<font color=\"" + Pal.yellow + "\">v</font>] +vlan"
             color: addVlanMouse.containsMouse ? view.fgColor : view.mutedColor
             font.family: view.mono
             font.pixelSize: 13
@@ -81,9 +82,9 @@ Item {
             width: parent.width
             height: 20
             radius: Globals.eyeCandyOff ? 0 : 2
-            color: modelData.sel ? "#2f343e" : (rowMouse.containsMouse ? "#2f343e" : "transparent")
+            color: modelData.sel ? Pal.surface1 : (rowMouse.containsMouse ? Pal.surface1 : "transparent")
 
-            Text { x: 4; anchors.verticalCenter: parent.verticalCenter; text: ifRow.modelData.sel ? "▌" : ""; color: "#2bbac5"; font.family: view.mono; font.pixelSize: 13 }
+            Text { x: 4; anchors.verticalCenter: parent.verticalCenter; text: ifRow.modelData.sel ? "▌" : ""; color: Pal.teal; font.family: view.mono; font.pixelSize: 13 }
             Text {
               id: ifIcon
               x: 22
@@ -111,7 +112,7 @@ Item {
               anchors.leftMargin: 6
               anchors.verticalCenter: parent.verticalCenter
               text: Phosphor.icon("globe-simple")
-              color: "#89ca78"
+              color: Pal.green
               font.family: "Phosphor"
               font.pixelSize: 12
             }
@@ -169,13 +170,13 @@ Item {
         visible: !view.v.empty
         width: parent.width
         label: view.v.empty ? "" : view.v.selName + " ─ role"
-        labelColor: view.v.empty ? "#5c6370" : view.v.roleColor
+        labelColor: view.v.empty ? Pal.overlay1 : view.v.roleColor
         paddingTop: 14
         paddingBottom: 12
         paddingSide: 12
         spacing: 6
         rightContent: [
-          Text { text: view.v.empty ? "" : view.v.state; color: view.v.empty ? "#5c6370" : view.v.stateColor; font.family: view.mono; font.pixelSize: 13 }
+          Text { text: view.v.empty ? "" : view.v.state; color: view.v.empty ? Pal.overlay1 : view.v.stateColor; font.family: view.mono; font.pixelSize: 13 }
         ]
 
         Flow {
@@ -189,12 +190,12 @@ Item {
               implicitWidth: tabRow.implicitWidth + 16
               implicitHeight: 20
               radius: Globals.eyeCandyOff ? 0 : 2
-              color: modelData.active ? view.hoverColor : (tabMouse.containsMouse ? "#2f343e" : "transparent")
+              color: modelData.active ? view.hoverColor : (tabMouse.containsMouse ? Pal.surface1 : "transparent")
               Row {
                 id: tabRow
                 anchors.centerIn: parent
                 spacing: 6
-                Text { text: tab.modelData.key; color: "#e5c07b"; font.family: view.mono; font.pixelSize: 13 }
+                Text { text: tab.modelData.key; color: Pal.yellow; font.family: view.mono; font.pixelSize: 13 }
                 Text { text: tab.modelData.label; color: tabMouse.containsMouse && !tab.modelData.active ? view.fgColor : tab.modelData.color; font.family: view.mono; font.pixelSize: 13 }
               }
               MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.modelData.pick() }
@@ -224,7 +225,7 @@ Item {
             delegate: ColumnLayout {
               id: fieldRow
               required property int index
-              readonly property var f: view.v.empty || index >= view.v.fields.length ? ({ type: "note", label: "", value: "", color: "#5c6370", indent: 0 }) : view.v.fields[index]
+              readonly property var f: view.v.empty || index >= view.v.fields.length ? ({ type: "note", label: "", value: "", color: Pal.overlay1, indent: 0 }) : view.v.fields[index]
               Layout.fillWidth: true
               spacing: 0
 
@@ -240,7 +241,7 @@ Item {
                 fgColor: view.fgColor
                 labelColor: view.mutedColor
                 hoverColor: view.hoverColor
-                accentColor: "#2bbac5"
+                accentColor: Pal.teal
                 onValueEdited: (nv) => fieldRow.f.change(nv)
                 onCycled: fieldRow.f.cycle()
                 onToggleVisibility: fieldRow.f.toggleShow()
@@ -267,7 +268,7 @@ Item {
                         spacing: 6
                         anchors.verticalCenter: parent.verticalCenter
                         Text { text: chk.modelData.box; color: chk.modelData.color; font.family: view.mono; font.pixelSize: 13 }
-                        Text { text: chk.modelData.label; color: chkMouse.containsMouse ? "#2bbac5" : view.fgColor; font.family: view.mono; font.pixelSize: 13 }
+                        Text { text: chk.modelData.label; color: chkMouse.containsMouse ? Pal.teal : view.fgColor; font.family: view.mono; font.pixelSize: 13 }
                       }
                       MouseArea { id: chkMouse; anchors.fill: parent; enabled: chk.modelData.box !== ""; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chk.modelData.toggle() }
                     }
@@ -284,7 +285,7 @@ Item {
                   Layout.fillWidth: true
                   wrapMode: Text.WordWrap
                   text: fieldRow.f.type === "note" ? fieldRow.f.value : ""
-                  color: fieldRow.f.type === "note" ? fieldRow.f.color : "#5c6370"
+                  color: fieldRow.f.type === "note" ? fieldRow.f.color : Pal.overlay1
                   font.family: view.mono
                   font.pixelSize: 12
                 }
@@ -303,9 +304,9 @@ Item {
             implicitWidth: applyLabel.implicitWidth + 20
             implicitHeight: 22
             radius: Globals.eyeCandyOff ? 0 : 2
-            color: view.v.empty ? "#404754" : view.v.applyColor
+            color: view.v.empty ? Pal.surface2 : view.v.applyColor
             opacity: !view.v.empty && view.v.applyEnabled ? 1 : 0.6
-            Text { id: applyLabel; anchors.centerIn: parent; text: view.v.empty ? "" : view.v.applyLabel; color: "#282c34"; font.family: view.mono; font.weight: Font.DemiBold; font.pixelSize: 13 }
+            Text { id: applyLabel; anchors.centerIn: parent; text: view.v.empty ? "" : view.v.applyLabel; color: Pal.base; font.family: view.mono; font.weight: Font.DemiBold; font.pixelSize: 13 }
             MouseArea { anchors.fill: parent; enabled: !view.v.empty && view.v.applyEnabled; cursorShape: Qt.PointingHandCursor; onClicked: view.v.apply() }
           }
           Rectangle {
@@ -327,7 +328,7 @@ Item {
               anchors.centerIn: parent
               spacing: 0
               Text { text: "< "; color: view.fgColor; font.family: view.mono; font.pixelSize: 13 }
-              Text { text: "t"; color: "#e5c07b"; font.family: view.mono; font.pixelSize: 13 }
+              Text { text: "t"; color: Pal.yellow; font.family: view.mono; font.pixelSize: 13 }
               Text { text: "est >"; color: view.fgColor; font.family: view.mono; font.pixelSize: 13 }
             }
             MouseArea { id: testMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: view.be.test() }
@@ -345,7 +346,7 @@ Item {
             implicitHeight: 22
             radius: Globals.eyeCandyOff ? 0 : 2
             color: delMouse.containsMouse ? view.hoverColor : "transparent"
-            Text { id: delLabel; anchors.centerIn: parent; text: "< delete vlan >"; color: "#ef596f"; font.family: view.mono; font.pixelSize: 13 }
+            Text { id: delLabel; anchors.centerIn: parent; text: "< delete vlan >"; color: Pal.red; font.family: view.mono; font.pixelSize: 13 }
             MouseArea { id: delMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: view.v.deleteVlan() }
           }
         }
@@ -355,7 +356,7 @@ Item {
           visible: !view.v.empty && view.v.hasInfo
           width: parent.width
           height: visible ? infoGrid.implicitHeight + 16 : 0
-          Rectangle { width: parent.width; y: 4; height: 1; color: "#3e4451" }
+          Rectangle { width: parent.width; y: 4; height: 1; color: Pal.surface2 }
           GridLayout {
             id: infoGrid
             y: 12
@@ -395,7 +396,7 @@ Item {
         visible: view.v.job !== null && view.v.job !== undefined
         width: parent.width
         label: view.v.job ? view.v.job.title : ""
-        labelColor: "#e5c07b"
+        labelColor: Pal.yellow
         paddingTop: 12
         paddingBottom: 8
         paddingSide: 12
@@ -439,7 +440,7 @@ Item {
         visible: !view.v.empty && view.v.serving
         width: parent.width
         label: "clients (" + (view.v.leaseCount || 0) + ")"
-        labelColor: "#d19a66"
+        labelColor: Pal.peach
         paddingSide: 4
         spacing: 2
         rightContent: [
@@ -462,8 +463,8 @@ Item {
             width: parent.width
             height: 19
             radius: Globals.eyeCandyOff ? 0 : 2
-            color: leaseMouse.containsMouse ? "#2f343e" : "transparent"
-            Text { id: leaseDot; x: 8; anchors.verticalCenter: parent.verticalCenter; text: lease.modelData.online ? "●" : "○"; color: lease.modelData.online ? "#89ca78" : view.mutedColor; font.family: view.mono; font.pixelSize: 13 }
+            color: leaseMouse.containsMouse ? Pal.surface1 : "transparent"
+            Text { id: leaseDot; x: 8; anchors.verticalCenter: parent.verticalCenter; text: lease.modelData.online ? "●" : "○"; color: lease.modelData.online ? Pal.green : view.mutedColor; font.family: view.mono; font.pixelSize: 13 }
             Text { id: leaseLeft; anchors.right: parent.right; anchors.rightMargin: 8; width: 38; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: lease.modelData.left; color: view.mutedColor; font.family: view.mono; font.pixelSize: 12 }
             Text { id: leaseMac; anchors.right: leaseLeft.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: lease.modelData.mac; color: view.mutedColor; font.family: view.mono; font.pixelSize: 12 }
             Text { id: leaseIp; anchors.right: leaseMac.left; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: lease.modelData.ip; color: view.fgColor; font.family: view.mono; font.pixelSize: 13 }
@@ -488,7 +489,7 @@ Item {
       Section {
         width: parent.width
         label: "routes"
-        labelColor: "#61afef"
+        labelColor: Pal.blue
         paddingSide: 4
         spacing: 1
         rightContent: [
@@ -502,7 +503,7 @@ Item {
             required property var modelData
             width: parent.width
             height: 17
-            Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: rt.modelData.mark; color: "#89ca78"; font.family: view.mono; font.pixelSize: 13 }
+            Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: rt.modelData.mark; color: Pal.green; font.family: view.mono; font.pixelSize: 13 }
             Text { x: 24; width: 128; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: rt.modelData.dest; color: rt.modelData.color; font.family: view.mono; font.pixelSize: 13 }
             Text { id: rtMetric; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: rt.modelData.metric; color: view.mutedColor; font.family: view.mono; font.pixelSize: 12 }
             Text {

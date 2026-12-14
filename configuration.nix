@@ -373,6 +373,10 @@
       "networkmanager"
       "wheel"
       "video"
+      # Write access to /run/qs-greeter/active-theme (modules/greeter.nix) --
+      # coel-theme-switch runs as this user and needs to flip the login
+      # screen's runtime theme pointer without a rebuild or root.
+      "greeter"
     ]
     ++ lib.optional host.features.vpn "globalprotect";
     shell = pkgs.zsh;

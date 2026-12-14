@@ -12,10 +12,10 @@ ColumnLayout {
 
   readonly property var looks: ({
     home: { icon: "house", color: Pal.blue, label: "~" },
-    root: { icon: "hard-drive", color: Pal.orange, label: "whole system" },
-    nix: { icon: "snowflake", color: Pal.cyan, label: "nix store" },
-    usb: { icon: "usb", color: Pal.dim, label: "usb" },
-    pick: { icon: "folder-open", color: Pal.dim, label: "a folder…" },
+    root: { icon: "hard-drive", color: Pal.peach, label: "whole system" },
+    nix: { icon: "snowflake", color: Pal.teal, label: "nix store" },
+    usb: { icon: "usb", color: Pal.overlay2, label: "usb" },
+    pick: { icon: "folder-open", color: Pal.overlay2, label: "a folder…" },
   })
   readonly property var cards: DiskUsage.targets.concat([{ id: "pick", path: "", last: null }])
   readonly property real now: Date.now() / 1000
@@ -41,7 +41,7 @@ ColumnLayout {
     visible: DiskUsage.missing
     Layout.fillWidth: true
     wrapMode: Text.WordWrap
-    color: Pal.orange
+    color: Pal.peach
     text: "coel-du isn’t installed yet: rebuild the system once to add it."
   }
 
@@ -66,7 +66,7 @@ ColumnLayout {
         radius: Globals.eyeCandyOff ? 0 : 12
         color: on ? Pal.track : "transparent"
         border.width: 1
-        border.color: on ? look.color : Pal.faint
+        border.color: on ? look.color : Pal.surface2
 
         Column {
           anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
@@ -81,11 +81,11 @@ ColumnLayout {
               textFormat: Text.PlainText
               font.pixelSize: 15
             }
-            Mono { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: card.index + 1; color: Pal.faint }
+            Mono { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: card.index + 1; color: Pal.surface2 }
           }
-          Mono { width: parent.width; text: view.subOf(card.modelData); textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Pal.muted }
-          Mono { visible: text !== ""; width: parent.width; text: view.lastOf(card.modelData); elide: Text.ElideRight; color: Pal.dim }
-          Mono { visible: text !== ""; width: parent.width; text: view.noteOf(card.modelData); elide: Text.ElideRight; color: card.modelData.id === "root" ? Pal.yellow : Pal.cyan }
+          Mono { width: parent.width; text: view.subOf(card.modelData); textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Pal.overlay1 }
+          Mono { visible: text !== ""; width: parent.width; text: view.lastOf(card.modelData); elide: Text.ElideRight; color: Pal.overlay2 }
+          Mono { visible: text !== ""; width: parent.width; text: view.noteOf(card.modelData); elide: Text.ElideRight; color: card.modelData.id === "root" ? Pal.yellow : Pal.teal }
         }
         MouseArea {
           anchors.fill: parent
@@ -102,7 +102,7 @@ ColumnLayout {
     Layout.fillWidth: true
     Layout.preferredHeight: 48
     radius: Globals.eyeCandyOff ? 0 : 10
-    color: Pal.deep
+    color: Pal.crust
     border.width: 1
     border.color: Pal.blue
 
@@ -116,9 +116,9 @@ ColumnLayout {
         clip: true
         font.family: Pal.mono
         font.pixelSize: 17
-        color: Pal.fg
+        color: Pal.subtext1
         selectByMouse: true
-        selectionColor: Pal.faint
+        selectionColor: Pal.surface2
         onTextEdited: DiskUsage.setText(text)
         Connections {
           target: DiskUsage
@@ -143,7 +143,7 @@ ColumnLayout {
       Mono {
         readonly property bool exists: !!DiskUsage.completion && DiskUsage.completion.exists
         text: exists ? "⏎ scans this" : "tab completes"
-        color: exists ? Pal.green : Pal.muted
+        color: exists ? Pal.green : Pal.overlay1
       }
     }
   }
@@ -160,7 +160,7 @@ ColumnLayout {
       spacing: 2
       Mono {
         leftPadding: 4
-        color: Pal.muted
+        color: Pal.overlay1
         textFormat: Text.PlainText
         text: DiskUsage.completion ? "in " + DiskUsage.completion.dir : ""
       }
@@ -179,7 +179,7 @@ ColumnLayout {
             anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
             spacing: 10
             PhIcon { name: "folder"; fill: true; color: Pal.blue; font.pixelSize: 14 }
-            Mono { text: option.modelData + "/"; textFormat: Text.PlainText; color: option.on ? Pal.fg : Pal.dim }
+            Mono { text: option.modelData + "/"; textFormat: Text.PlainText; color: option.on ? Pal.subtext1 : Pal.overlay2 }
           }
           MouseArea {
             anchors.fill: parent
@@ -191,7 +191,7 @@ ColumnLayout {
       Mono {
         visible: !!DiskUsage.completion && DiskUsage.completion.options.length === 0 && !DiskUsage.completion.exists
         padding: 10
-        color: Pal.muted
+        color: Pal.overlay1
         text: "no folders start with that"
       }
     }
@@ -200,7 +200,7 @@ ColumnLayout {
       Layout.preferredWidth: 340
       Layout.alignment: Qt.AlignTop
       spacing: 6
-      Mono { visible: DiskUsage.recent.length > 0; leftPadding: 4; text: "recent"; color: Pal.muted }
+      Mono { visible: DiskUsage.recent.length > 0; leftPadding: 4; text: "recent"; color: Pal.overlay1 }
       Repeater {
         model: DiskUsage.recent
         Rectangle {
@@ -209,13 +209,13 @@ ColumnLayout {
           width: parent.width
           height: 44
           radius: Globals.eyeCandyOff ? 0 : 8
-          color: area.containsMouse ? Pal.edge : "transparent"
+          color: area.containsMouse ? Pal.surface1 : "transparent"
           border.width: 1
-          border.color: Pal.faint
+          border.color: Pal.surface2
           Column {
             anchors { left: parent.left; right: parent.right; margins: 10; verticalCenter: parent.verticalCenter }
             Mono { width: parent.width; text: D.tilde(past.modelData.path, DiskUsage.home); textFormat: Text.PlainText; elide: Text.ElideMiddle }
-            Mono { font.pixelSize: 11; color: Pal.muted; text: D.fmt(past.modelData.size) + " · " + D.ago(past.modelData.time, view.now) + (past.modelData.elevated ? " · root" : "") }
+            Mono { font.pixelSize: 11; color: Pal.overlay1; text: D.fmt(past.modelData.size) + " · " + D.ago(past.modelData.time, view.now) + (past.modelData.elevated ? " · root" : "") }
           }
           MouseArea {
             id: area
@@ -234,7 +234,7 @@ ColumnLayout {
     visible: DiskUsage.custom
     Layout.fillWidth: true
     wrapMode: Text.WordWrap
-    color: Pal.muted
+    color: Pal.overlay1
     text: "Stays on that folder’s drive: other mounts inside it are skipped and listed. Anything outside your home asks your polkit agent first. The result is kept, so it shows up under recent."
   }
 
@@ -249,7 +249,7 @@ ColumnLayout {
         ? [["type", "a path"], ["tab", "complete"], ["↑↓", "pick"], ["⏎", "scan"], ["esc", "back"]]
         : [["1–" + view.cards.length, "pick"], ["⏎", "scan"], ["o", "open the last scan instead"], ["esc", "close"]]
     }
-    DuButton { visible: DiskUsage.custom; text: "back"; tint: Pal.dim; onClicked: DiskUsage.custom = false }
+    DuButton { visible: DiskUsage.custom; text: "back"; tint: Pal.overlay2; onClicked: DiskUsage.custom = false }
     DuButton { visible: !DiskUsage.custom && !!DiskUsage.lastScan; text: "open last scan"; onClicked: DiskUsage.openLast() }
     DuButton {
       text: "scan"

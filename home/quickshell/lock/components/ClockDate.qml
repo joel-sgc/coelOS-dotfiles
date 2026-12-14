@@ -1,4 +1,5 @@
 import QtQuick
+import "../../widgets"
 
 // ===== CLOCK + DATE =====
 // Bottom-left of the "1a Corner" mockup (sddm-hyprlock/Lockscreen.dc.html):
@@ -9,8 +10,8 @@ import QtQuick
 Column {
   id: clockRoot
 
-  property color fgColor: "#d7dae0"
-  property color mutedColor: "#5c6370"
+  property color fgColor: Pal.text
+  property color mutedColor: Pal.overlay1
 
   spacing: 4
 

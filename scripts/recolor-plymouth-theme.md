@@ -16,9 +16,9 @@ recolor-plymouth-theme.sh [--logo COLOR] [--accent COLOR] [--track COLOR]
 | `--accent` | `#e5c07b` | `bullet.png`, `entry.png`, `lock.png`, `progress_bar.png` |
 | `--track`  | `#404754` | `progress_box.png`                             |
 
-The defaults are the palette currently live in the boot theme (One Dark's
-`theme.blue`/`theme.yellow`/`theme.surface` — see
-`home/theme/onedark.nix`). Running it with no arguments is idempotent: it
+The defaults are the palette currently live in the boot theme (the active
+theme's `blue`/`yellow`/`surface2` slots — see `home/theme/default.nix`).
+Running it with no arguments is idempotent: it
 regenerates the assets already in place, byte-different (PNG re-encoding)
 but pixel-identical.
 

@@ -23,8 +23,8 @@ Column {
       clip: true
       gradient: Gradient {
         orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: Pal.cyan }
-        GradientStop { position: 1; color: Pal.purple }
+        GradientStop { position: 0; color: Pal.teal }
+        GradientStop { position: 1; color: Pal.mauve }
       }
       Image { anchors.fill: parent; source: card.mu ? card.mu.artUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
     }
@@ -33,22 +33,22 @@ Column {
       width: card.width - 64 - 14
       spacing: 3
       Mono { width: parent.width; text: card.mu ? card.mu.title : ""; font.pixelSize: 15; font.weight: Font.Medium; elide: Text.ElideRight }
-      Mono { width: parent.width; text: card.mu ? [card.mu.artist, card.mu.album].filter(s => s).join(" · ") : ""; color: Pal.muted; elide: Text.ElideRight }
-      Mono { text: card.mu ? card.mu.source : ""; color: Pal.muted; font.pixelSize: 11 }
+      Mono { width: parent.width; text: card.mu ? [card.mu.artist, card.mu.album].filter(s => s).join(" · ") : ""; color: Pal.overlay1; elide: Text.ElideRight }
+      Mono { text: card.mu ? card.mu.source : ""; color: Pal.overlay1; font.pixelSize: 11 }
     }
   }
   RowLayout {
     width: card.width
     spacing: 10
-    Mono { text: card.mu ? card.mu.fmt(card.mu.position) : ""; color: Pal.muted }
+    Mono { text: card.mu ? card.mu.fmt(card.mu.position) : ""; color: Pal.overlay1 }
     Rectangle {
       Layout.fillWidth: true
       implicitHeight: 4
       radius: 2
-      color: Pal.faint
+      color: Pal.surface2
       Rectangle { width: parent.width * (card.mu ? card.mu.progress : 0); height: parent.height; radius: 2; color: Pal.green }
     }
-    Mono { text: card.mu && card.mu.length > 0 ? card.mu.fmt(card.mu.length) : "--:--"; color: Pal.muted }
+    Mono { text: card.mu && card.mu.length > 0 ? card.mu.fmt(card.mu.length) : "--:--"; color: Pal.overlay1 }
   }
   Row {
     anchors.horizontalCenter: parent.horizontalCenter

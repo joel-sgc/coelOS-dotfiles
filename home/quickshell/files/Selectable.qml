@@ -15,9 +15,9 @@ TextEdit {
   textFormat: TextEdit.PlainText
   wrapMode: TextEdit.WrapAnywhere
   font { family: Pal.mono; pixelSize: 12 }
-  color: Pal.fg
+  color: Pal.subtext1
   selectionColor: Pal.blue
-  selectedTextColor: Pal.card
+  selectedTextColor: Pal.base
   Keys.forwardTo: keyTarget ? [keyTarget] : []
 
   onSelectedTextChanged: if (selectedText !== "") browser.selectionOwner = edit

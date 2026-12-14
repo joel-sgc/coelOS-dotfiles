@@ -36,7 +36,8 @@
     ./home/settings.nix
     ./home/hypridle.nix
     ./home/wallpaper.nix
-    ./home/theme.nix
+    ./home/gtk-theme.nix
+    ./home/theme-cache.nix
     ./home/files.nix
     ./home/fastfetch.nix
     ./home/clipboard.nix

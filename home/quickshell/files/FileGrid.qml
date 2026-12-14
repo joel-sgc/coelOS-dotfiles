@@ -71,8 +71,8 @@ Item {
         width: pane.tile
         height: parent.height - 12
         radius: 9
-        color: cell.on ? Pal.track : cell.marked ? "#1f61afef" : handle.hovered ? Pal.edge : "transparent"
-        border { width: cell.on ? 1 : 0; color: "#8861afef" }
+        color: cell.on ? Pal.track : cell.marked ? Qt.alpha(Pal.blue, 0.12) : handle.hovered ? Pal.surface1 : "transparent"
+        border { width: cell.on ? 1 : 0; color: Qt.alpha(Pal.blue, 0.53) }
 
         Image {
           id: image
@@ -128,14 +128,14 @@ Item {
           elide: Text.ElideRight
           textFormat: Text.PlainText
           text: cell.modelData.name.replace(/[\r\n\t]/g, " ")
-          color: cell.on ? Pal.fg : "#9da5b4"
+          color: cell.on ? Pal.subtext1 : Pal.subtext0
         }
         Mono {
           visible: cell.mark !== ""
           anchors { right: parent.right; top: parent.top; rightMargin: 10; topMargin: 8 }
           text: cell.mark
           font.pixelSize: 12
-          color: cell.mark ? Pal[F.GIT[cell.mark][0]] : Pal.muted
+          color: cell.mark ? Pal[F.GIT[cell.mark][0]] : Pal.overlay1
         }
         FileHandle {
           id: handle

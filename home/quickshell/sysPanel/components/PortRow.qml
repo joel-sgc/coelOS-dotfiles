@@ -1,4 +1,5 @@
 import QtQuick
+import "../../widgets"
 
 // ===== PORT ROW =====
 // One output/input port entry in AudioDropdown.qml's card settings panel
@@ -12,9 +13,9 @@ Item {
   id: portRoot
 
   required property var port // {dir, name, avail, active, hdmi?, headset?}
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color accentColor: "#e5c07b"
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color accentColor: Pal.yellow
   signal pick()
 
   implicitHeight: portRow.implicitHeight

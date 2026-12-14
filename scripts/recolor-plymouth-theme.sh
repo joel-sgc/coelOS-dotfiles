@@ -1,46 +1,50 @@
 #!/usr/bin/env bash
 #
 # Recolors the CoelOS Plymouth boot-splash assets (lock/entry/bullet/
-# progress bar+box, and the ascii-art logo) to new target colors, while
-# preserving each file's exact alpha channel (shape/edge antialiasing).
-# These are flat single-color glyphs, not gradient-shaded art -- all their
-# "detail" lives in alpha, not RGB variation (confirmed by inspecting
-# their histograms), so a plain flat recolor-preserving-alpha reproduces
-# the original look exactly, just in a new color.
+# progress bar+box, and the logo) to new target colors, while preserving
+# each file's exact alpha channel (shape/edge antialiasing). These are
+# flat single-color glyphs, not gradient-shaded art -- all their "detail"
+# lives in alpha, not RGB variation (confirmed by inspecting their
+# histograms), so a plain flat recolor-preserving-alpha reproduces the
+# original look exactly, just in a new color.
+#
+# A manual preview tool only -- modules/boot-splash.nix already does this
+# same recolor, from the same source assets, automatically on every
+# `nixos-rebuild switch`, driven by settings.toml's active theme. This
+# script exists for previewing an arbitrary one-off palette (not
+# necessarily one of home/theme/palettes/*.nix) without a rebuild; it
+# overwrites assets/plymouth-theme/ in place, so `git diff`/`git checkout
+# --` it afterward if you don't want to commit the preview.
 #
 # Usage: recolor-plymouth-theme.sh [--logo COLOR] [--accent COLOR] [--track COLOR]
-#
-# Requires ImageMagick (`magick`), generate-logo.sh in this same directory,
-# and ascii-name.txt one level up (coelos-dotfiles/ascii-name.txt).
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+THEME="$SCRIPT_DIR/../home/theme/default.nix"
 
-LOGO_COLOR="#61afef"    # ascii-name.txt logo fill (currently theme.blue)
-ACCENT_COLOR="#e5c07b"  # bullet / entry / lock / progress_bar fill (currently theme.yellow)
-TRACK_COLOR="#404754"   # progress_box fill (currently theme.surface) -- deliberately
+# primary, not blue: the theme's signature hue (see home/theme/palettes/*
+# "primary" slot) -- matches modules/boot-splash.nix and modules/
+# greeter.nix's own cageSplash, so a preview here looks like the real thing.
+LOGO_COLOR="$(nix eval --raw -f "$THEME" theme.primary)" # logo.png fill
+ACCENT_COLOR="$(nix eval --raw -f "$THEME" theme.yellow)" # bullet / entry / lock / progress_bar fill
+TRACK_COLOR="$(nix eval --raw -f "$THEME" theme.surface2)" # progress_box fill -- deliberately
                          # different from ACCENT_COLOR, otherwise the growing
                          # progress_bar blends into its own track and the fill
                          # animation stops being visible
 
-# Every directory that should end up with a copy of the recolored assets.
-# coelos-theme/ (repo root) is what configuration.nix's boot.plymouth
-# actually builds from; configs/plymouth/ (coelos-dotfiles root) is kept
-# in sync as reference/backup.
-TARGET_DIRS=(
-  "$SCRIPT_DIR/../../coelos-theme"
-  "$SCRIPT_DIR/../configs/plymouth"
-)
+# The one real directory modules/boot-splash.nix's themePackages actually
+# builds from.
+TARGET_DIR="$SCRIPT_DIR/../assets/plymouth-theme"
 
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [--logo COLOR] [--accent COLOR] [--track COLOR]
 
 Recolors the Plymouth theme assets in:
-$(printf '  %s\n' "${TARGET_DIRS[@]}")
+  $TARGET_DIR
 
-  --logo COLOR    ascii-name.txt logo fill (default: $LOGO_COLOR)
+  --logo COLOR    logo.png fill (default: $LOGO_COLOR)
   --accent COLOR  bullet/entry/lock/progress_bar fill (default: $ACCENT_COLOR)
   --track COLOR   progress_box fill -- keep distinct from --accent, or the
                   progress bar will blend into its own track (default: $TRACK_COLOR)
@@ -62,37 +66,27 @@ command -v magick >/dev/null || { echo "ImageMagick's 'magick' not found in PATH
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# Recolors a single flat-color PNG, keeping its alpha channel byte-for-byte
-# identical to the source.
+# Recolors a single flat-color PNG in place, keeping its alpha channel
+# byte-for-byte identical to the source.
 recolor_flat() {
-  local src="$1" color="$2" out="$3"
-  local dim
-  dim="$(identify -format '%wx%h' "$src")"
-  magick "$src" -alpha extract "$WORK/alpha.png"
+  local f="$1" color="$2" path="$TARGET_DIR/$f.png" dim
+  dim="$(identify -format '%wx%h' "$path")"
+  magick "$path" -alpha extract "$WORK/alpha.png"
   magick -size "$dim" xc:"$color" "$WORK/solid.png"
-  magick "$WORK/solid.png" "$WORK/alpha.png" -alpha off -compose CopyOpacity -composite "$out"
+  magick "$WORK/solid.png" "$WORK/alpha.png" -alpha off -compose CopyOpacity -composite "$path"
 }
 
-# Alpha shapes are read from coelos-theme/ regardless of which target
-# directory is currently being written -- safe even when coelos-theme/ is
-# itself one of the targets, since we only ever reuse its alpha channel,
-# which this script never modifies.
-SRC_DIR="$SCRIPT_DIR/../../coelos-theme"
-
-for target in "${TARGET_DIRS[@]}"; do
-  mkdir -p "$target"
-
-  for f in bullet entry lock progress_bar; do
-    recolor_flat "$SRC_DIR/$f.png" "$ACCENT_COLOR" "$target/$f.png"
-  done
-  recolor_flat "$SRC_DIR/progress_box.png" "$TRACK_COLOR" "$target/progress_box.png"
-
-  bash "$SCRIPT_DIR/generate-logo.sh" "$SCRIPT_DIR/../ascii-name.txt" "$target/logo.png" "$LOGO_COLOR"
+for f in bullet entry lock progress_bar; do
+  recolor_flat "$f" "$ACCENT_COLOR"
 done
+recolor_flat progress_box "$TRACK_COLOR"
+recolor_flat logo "$LOGO_COLOR"
 
-echo "Recolored Plymouth theme assets:"
+echo "Recolored Plymouth theme assets in $TARGET_DIR:"
 echo "  logo:   $LOGO_COLOR"
 echo "  accent: $ACCENT_COLOR (bullet/entry/lock/progress_bar)"
 echo "  track:  $TRACK_COLOR (progress_box)"
 echo
-echo "Rebuild to apply: nix build .#nixosConfigurations.coelos.config.system.build.toplevel"
+echo "This is a preview only -- modules/boot-splash.nix recolors the same"
+echo "source assets automatically on every rebuild, from settings.toml's"
+echo "active theme. 'git checkout -- assets/plymouth-theme' to discard this."

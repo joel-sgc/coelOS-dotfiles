@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import QtQuick
 
 import "./backends"
+import "../widgets"
 
 // ===== LOCK =====
 // Owns every piece of state for the lock screen (auth/power/media state
@@ -40,14 +41,14 @@ Scope {
   // ----- colors (this project has no shared theme singleton -- see
   // shell.qml/Launcher.qml, every top-level file hardcodes the same
   // onedark-derived hex values and passes them down as props) -----
-  property color bgColor: "#282c34"
-  property color fgColor: "#abb2bf"
-  property color brightColor: "#d7dae0"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property color inputBg: "#1e2127"
-  property color rowBg: "#2f343e"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color bgColor: Pal.base
+  property color fgColor: Pal.subtext1
+  property color brightColor: Pal.text
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property color inputBg: Pal.crust
+  property color rowBg: Pal.surface1
+  property var colors: [Pal.primary, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
 
   AuthBackend { id: authBackend }
 
@@ -385,9 +386,9 @@ Scope {
           anchors.fill: parent
           gradient: Gradient {
             orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: "#2c313a" }
-            GradientStop { position: 0.55; color: "#23272e" }
-            GradientStop { position: 1.0; color: "#1c1f24" }
+            GradientStop { position: 0.0; color: Pal.glowTop }
+            GradientStop { position: 0.55; color: Pal.glowMid }
+            GradientStop { position: 1.0; color: Pal.glowDeep }
           }
         }
 
@@ -417,9 +418,9 @@ Scope {
           anchors.fill: parent
           gradient: Gradient {
             orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: "#2c313a" }
-            GradientStop { position: 0.55; color: "#23272e" }
-            GradientStop { position: 1.0; color: "#1c1f24" }
+            GradientStop { position: 0.0; color: Pal.glowTop }
+            GradientStop { position: 0.55; color: Pal.glowMid }
+            GradientStop { position: 1.0; color: Pal.glowDeep }
           }
         }
 

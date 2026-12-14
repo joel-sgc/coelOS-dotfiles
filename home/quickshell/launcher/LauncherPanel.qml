@@ -14,6 +14,7 @@ import "backends"
 import "../modes"
 import "../services"
 import "../island/Job.js" as Job
+import "../widgets"
 
 // ===== LAUNCHER PANEL =====
 // Content for Launcher.qml's Spotlight overlay -- ported from the "Spotlight"
@@ -47,11 +48,23 @@ import "../island/Job.js" as Job
 Item {
   id: panelRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property color bgColor: "#282c34"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  // Convert.js/Share.js can't import the Pal singleton themselves (pragma
+  // library scripts can't `import` at all -- confirmed live on
+  // island/Parts.js), so the active palette comes in through these two
+  // setters instead, same pattern as island/IslandEngine.qml.
+  Component.onCompleted: {
+    Convert.setPalette({ from: Pal.subtext1, to: Pal.yellow, note: Pal.overlay2, source: Pal.overlay1 });
+    Share.setPalette({
+      localsend: Pal.teal, quickshare: Pal.green, airdrop: Pal.blue,
+      image: Pal.mauve, pdf: Pal.red, archive: Pal.peach, file: Pal.subtext1,
+    });
+  }
+
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property color bgColor: Pal.base
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   // Threaded down to TogglesBackend only -- repoints its "Do not disturb"
   // toggle at the real NotificationsBackend instead of `makoctl`.
   property var notifications: null
@@ -85,6 +98,7 @@ Item {
   // else needs to react to it opening/closing.
   SshKeygenModal { id: sshKeygenModal; existingAliases: ssh.hosts.map(h => h.name) }
   FingerprintModal { id: fingerprintModal }
+  ThemesModal { id: themesModal }
 
   onPanelOpenChanged: if (panelOpen) {
     query = "";
@@ -259,11 +273,12 @@ Item {
       { id: "generations", label: "generations", icon: "clock-counter-clockwise", items: generationItems() },
       { id: "system", label: "system", icon: "gear-six", items: [
         { label: "About this system", sub: "fastfetch", icon: "info", right: "", command: ["ghostty", "--class=com.coelos.info", "-e", "bash", "-c", "fastfetch; read -n1 -r"] },
+        { id: "themes", label: "Themes", sub: "switch the color palette", icon: "palette", right: "" },
         { id: "diskUsage", label: "Disk usage", sub: "what is using the space", icon: "chart-pie-slice", right: "super+d" },
         { id: "jobRebuild", label: "Rebuild", sub: "nixos-rebuild switch", icon: "arrow-counter-clockwise", right: "" },
         { id: "jobUpdate", label: "Update", sub: "+ upgrade flake inputs", icon: "arrows-clockwise", right: "" },
         { id: "jobPurge", label: "Purge", sub: "preview first", icon: "broom",
-          right: SystemJob.estimate ? "~" + SystemJob.estimate.text : "", rightColor: "#d19a66" },
+          right: SystemJob.estimate ? "~" + SystemJob.estimate.text : "", rightColor: Pal.peach },
         { id: "jobGenerations", label: "Generations", sub: "switch back", icon: "clock-counter-clockwise",
           right: (SystemJob.generations.length || "") + " ›" },
         { label: "Lock", sub: "", icon: "lock", right: "super+l", command: ["coel-hub", "lock"] },
@@ -797,6 +812,7 @@ Item {
     if (it.id === "monochrome") { toggles.toggleMonochrome(); msg = "toggling monochrome…"; return; }
     if (it.id === "eyecandy") { toggles.toggleEyeCandy(); msg = "eye candy " + (toggles.eyeCandyOff ? "off" : "on"); return; }
     if (it.id === "sshKeygen") { sshKeygenModal.openNew(); closeRequested(); return; }
+    if (it.id === "themes") { themesModal.open(); closeRequested(); return; }
     if (it.id === "fpEnroll" || it.id === "fpRemove") {
       fingerprintModal.openFor(it.id === "fpRemove" ? "remove" : "enroll");
       closeRequested();
@@ -948,7 +964,7 @@ Item {
             implicitWidth: chipRow.implicitWidth + 12
             implicitHeight: 22
             radius: Globals.eyeCandyOff ? 0 : 6
-            color: active ? "#2f343e" : (chipMouse.containsMouse ? "#353b45" : "transparent")
+            color: active ? Pal.surface1 : (chipMouse.containsMouse ? Pal.track : "transparent")
             Row {
               id: chipRow
               anchors.centerIn: parent
@@ -965,7 +981,7 @@ Item {
                 text: chip.modelData.label
                 font.family: "JetBrains Mono"
                 font.pixelSize: 13
-                color: chip.active ? panelRoot.fgColor : "#7f848e"
+                color: chip.active ? panelRoot.fgColor : Pal.overlay2
               }
             }
             MouseArea {
@@ -1047,7 +1063,7 @@ Item {
                 width: listFlick.width - 12
                 height: big ? 40 : 26
                 radius: Globals.eyeCandyOff ? 0 : 8
-                color: itemRow.isSel ? "#353b45" : (rowMouse.containsMouse ? "#2f343e" : "transparent")
+                color: itemRow.isSel ? Pal.track : (rowMouse.containsMouse ? Pal.surface1 : "transparent")
 
                 MouseArea {
                   id: rowMouse
@@ -1073,13 +1089,13 @@ Item {
                   width: itemRow.big ? 36 : 24
                   height: itemRow.big ? 36 : 24
                   radius: Globals.eyeCandyOff ? 0 : 6
-                  color: itemRow.isSel ? panelRoot.hoverColor : (itemRow.big ? "#2f343e" : "transparent")
+                  color: itemRow.isSel ? panelRoot.hoverColor : (itemRow.big ? Pal.surface1 : "transparent")
                   Text {
                     anchors.centerIn: parent
                     text: Phosphor.icon(itemRow.it.icon)
                     font.family: "Phosphor"
                     font.pixelSize: itemRow.big ? 19 : 14
-                    color: itemRow.isSel ? (itemRow.it.danger ? panelRoot.colors[1] : panelRoot.colors[0]) : "#7f848e"
+                    color: itemRow.isSel ? (itemRow.it.danger ? panelRoot.colors[1] : panelRoot.colors[0]) : Pal.overlay2
                   }
                 }
                 Text {
@@ -1093,7 +1109,7 @@ Item {
                   elide: Text.ElideRight
                   font.family: "JetBrains Mono"
                   font.pixelSize: itemRow.big ? 14 : 12
-                  color: itemRow.isSel ? panelRoot.fgColor : "#9da5b4"
+                  color: itemRow.isSel ? panelRoot.fgColor : Pal.subtext0
                 }
                 Text {
                   // Faded the same as the keybind/state column on the
@@ -1160,7 +1176,7 @@ Item {
           anchors.top: parent.top
           anchors.bottom: parent.bottom
           width: 240
-          color: "#262a31"
+          color: Pal.mantle
           border.width: 1
           border.color: panelRoot.hoverColor
 
@@ -1249,7 +1265,7 @@ Item {
               width: 52
               height: 52
               radius: Globals.eyeCandyOff ? 0 : 12
-              color: "#2f343e"
+              color: Pal.surface1
               border.width: 1
               border.color: panelRoot.hoverColor
               Image {
@@ -1302,7 +1318,7 @@ Item {
                   if (!cur) return [];
                   if (cur.rows) {
                     if (cur.sendable && panelRoot.shareRecent)
-                      return cur.rows.concat([{ k: "ctrl⏎", v: "send to " + panelRoot.shareRecent.name, c: "#7f848e" }]);
+                      return cur.rows.concat([{ k: "ctrl⏎", v: "send to " + panelRoot.shareRecent.name, c: Pal.overlay2 }]);
                     return cur.rows;
                   }
                   if (cur.conv) return cur.conv.rows;
@@ -1311,18 +1327,18 @@ Item {
                     if (c.frac) out.push({ k: "exact", v: c.frac, c: panelRoot.colors[2] });
                     if (c.piFrac) out.push({ k: "in π", v: c.piFrac, c: panelRoot.colors[2] });
                     if (c.sci) out.push({ k: "sci", v: c.sci });
-                    if (c.hex) out.push({ k: "hex", v: c.hex, c: "#7f848e" });
-                    if (c.bin) out.push({ k: "bin", v: c.bin, c: "#7f848e" });
+                    if (c.hex) out.push({ k: "hex", v: c.hex, c: Pal.overlay2 });
+                    if (c.bin) out.push({ k: "bin", v: c.bin, c: Pal.overlay2 });
                     if (c.autoClosed) out.push({ k: "note", v: "closed " + c.autoClosed + " paren" + (c.autoClosed > 1 ? "s" : ""), c: panelRoot.mutedColor });
                     if (!c.ok) out.push({ k: "error", v: c.reason, c: panelRoot.colors[1] });
-                    if (c.ok) out.push({ k: "copies", v: c.raw, c: "#7f848e" });
+                    if (c.ok) out.push({ k: "copies", v: c.raw, c: Pal.overlay2 });
                     return out;
                   }
                   if (cur.sshHost !== undefined) {
                     const out = [{ k: "host", v: cur.sshHostName }];
                     if (cur.sshUser) out.push({ k: "user", v: cur.sshUser });
                     out.push({ k: "port", v: String(cur.sshPort) });
-                    if (cur.sshKey) out.push({ k: "key", v: cur.sshKey, c: "#7f848e" });
+                    if (cur.sshKey) out.push({ k: "key", v: cur.sshKey, c: Pal.overlay2 });
                     return out;
                   }
                   if (cur.genNumber !== undefined) {
@@ -1336,16 +1352,16 @@ Item {
                       if (d) v = d.error || Job.diffRows(d).slice(0, 5).map(r => r.sym + " " + r.name + " "
                         + Job.shortVersion(r.from) + (r.sym === "↑" ? " → " : "") + Job.shortVersion(r.to)).join("\n")
                         + (Job.diffRows(d).length > 5 ? "\n+ " + (Job.diffRows(d).length - 5) + " more" : "") || "same packages";
-                      out.push({ k: "vs now", v: v, c: "#7f848e" });
-                      out.push({ k: "⇧⏎", v: "boot it next restart", c: "#7f848e" });
-                      out.push({ k: "ctrl⏎", v: "full diff", c: "#7f848e" });
+                      out.push({ k: "vs now", v: v, c: Pal.overlay2 });
+                      out.push({ k: "⇧⏎", v: "boot it next restart", c: Pal.overlay2 });
+                      out.push({ k: "ctrl⏎", v: "full diff", c: Pal.overlay2 });
                     }
                     return out;
                   }
                   const out = [{ k: "type", v: cur.cat }];
                   if (cur.right && /\+/.test(cur.right)) out.push({ k: "keys", v: cur.right, c: panelRoot.colors[2] });
                   if (cur.danger && panelRoot.armedId === (cur.id || cur.label)) out.push({ k: "status", v: "confirm?", c: panelRoot.colors[1] });
-                  if (cur.command) out.push({ k: "runs", v: cur.command.join(" "), c: "#7f848e" });
+                  if (cur.command) out.push({ k: "runs", v: cur.command.join(" "), c: Pal.overlay2 });
                   return out;
                 }
                 delegate: RowLayout {
@@ -1406,7 +1422,7 @@ Item {
         height: footerRow.implicitHeight + 14
 
         Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: panelRoot.hoverColor }
-        Rectangle { anchors.fill: parent; color: "#252930" }
+        Rectangle { anchors.fill: parent; color: Pal.base }
 
         RowLayout {
           id: footerRow

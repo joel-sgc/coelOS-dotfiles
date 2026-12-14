@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Io
+import "../../widgets"
 
 // ===== TRAY DROPDOWN =====
 // Renders a right-clicked tray item's real DBusMenu ourselves, in this
@@ -41,10 +42,10 @@ import Quickshell.Io
 Item {
   id: dropdownRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   // The SystemTrayItem (Quickshell.Services.SystemTray) that was
   // right-clicked -- set by Tray.qml via Panel.qml's shared
   // root.trayMenuItem, not owned here.
@@ -191,7 +192,7 @@ Item {
       width: col.width
       height: 22
       radius: Globals.eyeCandyOff ? 0 : 2
-      color: (entry && entry.enabled && rMouse.containsMouse) ? "#2f343e" : "transparent"
+      color: (entry && entry.enabled && rMouse.containsMouse) ? Pal.surface1 : "transparent"
 
       MouseArea {
         id: rMouse

@@ -13,9 +13,9 @@ Rectangle {
   width: 248
   height: list.implicitHeight + 12
   radius: Globals.eyeCandyOff ? 0 : 10
-  color: Pal.card
+  color: Pal.base
   border.width: 1
-  border.color: Pal.faint
+  border.color: Pal.surface2
 
   MouseArea { anchors.fill: parent }   // clicks stay in the menu
 
@@ -24,7 +24,7 @@ Rectangle {
     x: 6
     y: 6
     width: parent.width - 12
-    Mono { leftPadding: 8; bottomPadding: 6; textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: menu.dev ? "send to " + menu.dev.name + " via" : ""; color: Pal.muted }
+    Mono { leftPadding: 8; bottomPadding: 6; textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: menu.dev ? "send to " + menu.dev.name + " via" : ""; color: Pal.overlay1 }
     Repeater {
       model: menu.dev ? Share.reachable(menu.dev, ShareHub.off) : []
       Rectangle {
@@ -41,7 +41,7 @@ Rectangle {
           x: 34
           anchors.verticalCenter: parent.verticalCenter
           Mono { text: option.net.label }
-          Mono { text: option.net.how; font.pixelSize: 11; color: Pal.muted }
+          Mono { text: option.net.how; font.pixelSize: 11; color: Pal.overlay1 }
         }
         PhIcon { visible: option.current; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; name: "check"; font.pixelSize: 12; color: option.net.color }
         MouseArea {
@@ -62,7 +62,7 @@ Rectangle {
         x: 8
         anchors.verticalCenter: parent.verticalCenter
         text: menu.dev && menu.dev.own ? "remove from your devices" : "add to your devices"
-        color: Pal.dim
+        color: Pal.overlay2
         font.pixelSize: 11
       }
       MouseArea {
@@ -78,7 +78,7 @@ Rectangle {
       leftPadding: 8
       topPadding: 6
       font.pixelSize: 11
-      color: Pal.muted
+      color: Pal.overlay1
       textFormat: Text.PlainText
       width: parent.width
       elide: Text.ElideRight

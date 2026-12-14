@@ -2,6 +2,7 @@ import QtQuick
 import "../.."
 import QtQuick.Layouts
 import "../../sysPanel/Phosphor.js" as Phosphor
+import "../../widgets"
 
 // ===== AUTH CARD =====
 // Bottom-right 332px card in the "1a Corner" mockup: user-switcher row
@@ -19,13 +20,13 @@ Item {
   property bool hideWordmark: false
   readonly property Item wordmarkItem: wordmark
 
-  property color fgColor: "#abb2bf"
-  property color brightColor: "#d7dae0"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property color inputBg: "#1e2127"
-  property color rowBg: "#2f343e"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color brightColor: Pal.text
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property color inputBg: Pal.crust
+  property color rowBg: Pal.surface1
+  property var colors: [Pal.primary, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
 
   property string mode: "lock" // "lock" | "login"
   property var users: [] // [{name, init}]
@@ -37,7 +38,7 @@ Item {
   property string pw: ""
   property bool showPw: false
   property string authState: "idle" // idle | checking | ok
-  property var statusLine: ({ icon: "", text: "", color: "#5c6370" })
+  property var statusLine: ({ icon: "", text: "", color: Pal.overlay1 })
   property bool capsOn: false
   property string armedPower: ""
   property var powerActions: [] // [{id, icon, label, command}]
@@ -99,7 +100,7 @@ Item {
           implicitWidth: chipRow.implicitWidth + 20
           implicitHeight: 34
           radius: Globals.eyeCandyOff ? 0 : 8
-          color: "#23272e"
+          color: Pal.mantle
           border.width: 1
           border.color: selected ? root.colors[0] : root.rowBg
 

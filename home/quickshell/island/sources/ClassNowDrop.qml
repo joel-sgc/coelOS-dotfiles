@@ -20,6 +20,6 @@ Column {
   Row {
     spacing: 6
     IslandButton { text: "snooze 5 min"; onClicked: drop.source.snooze(drop.e) }
-    IslandButton { text: "dismiss"; tint: Pal.muted; onClicked: drop.source.dismiss() }
+    IslandButton { text: "dismiss"; tint: Pal.overlay1; onClicked: drop.source.dismiss() }
   }
 }

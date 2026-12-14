@@ -32,7 +32,7 @@ Scope {
   readonly property string outPath: Quickshell.env("COEL_PICKER_OUT")
   readonly property bool allowToken: Quickshell.env("COEL_PICKER_TOKEN") === "1"
   readonly property var screens: Quickshell.screens
-  readonly property var accents: [Pal.orange, Pal.green, Pal.blue, Pal.purple, Pal.yellow, Pal.cyan, Pal.red]
+  readonly property var accents: [Pal.peach, Pal.green, Pal.blue, Pal.mauve, Pal.yellow, Pal.teal, Pal.red]
 
   // ----- state -----
   property string tab: "screens"       // screens | windows | region
@@ -157,7 +157,7 @@ Scope {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "coel-share-picker"
 
-    Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+    Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
     MouseArea { anchors.fill: parent }   // stray clicks don't dismiss; esc / [x] / cancel do
 
     FocusScope {
@@ -199,9 +199,9 @@ Scope {
         y: Math.max(24, (keys.height - height) / 2)
         height: body.implicitHeight + 20
         radius: Globals.eyeCandyOff ? 0 : 16
-        color: Pal.card
+        color: Pal.base
         border.width: 1
-        border.color: Pal.faint
+        border.color: Pal.surface2
         MouseArea { anchors.fill: parent }
 
         ColumnLayout {
@@ -217,11 +217,11 @@ Scope {
             spacing: 8
             PhIcon { name: "screencast"; font.pixelSize: 15; color: Pal.blue }
             Mono { text: "share screen"; font.weight: Font.Medium; color: Pal.blue }
-            Mono { text: "─ portal ─"; color: Pal.muted }
+            Mono { text: "─ portal ─"; color: Pal.overlay1 }
             Item { Layout.fillWidth: true }
             TextButton {
               onClicked: root.cancel()
-              Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.muted }
+              Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.overlay1 }
             }
           }
 
@@ -232,21 +232,21 @@ Scope {
             padTop: 14; padSide: 10; padBottom: 10
             legend: "request"
             rightLegend: "single source"
-            rightColor: Pal.orange
+            rightColor: Pal.peach
             RowLayout {
               Layout.fillWidth: true
               spacing: 10
               Rectangle {
                 Layout.preferredWidth: 36; Layout.preferredHeight: 36
                 radius: Globals.eyeCandyOff ? 0 : 8
-                color: Pal.edge
-                PhIcon { anchors.centerIn: parent; name: "screencast"; font.pixelSize: 20; color: Pal.orange }
+                color: Pal.surface1
+                PhIcon { anchors.centerIn: parent; name: "screencast"; font.pixelSize: 20; color: Pal.peach }
               }
               ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 1
                 Mono { text: "An application wants to share your screen" }
-                Mono { text: "xdg-desktop-portal-hyprland"; color: Pal.muted }
+                Mono { text: "xdg-desktop-portal-hyprland"; color: Pal.overlay1 }
               }
             }
           }
@@ -267,7 +267,7 @@ Scope {
                 width: tabRow.implicitWidth + 20
                 height: tabRow.implicitHeight + 2
                 radius: Globals.eyeCandyOff ? 0 : 2
-                color: on || tabArea.containsMouse ? Pal.edge : "transparent"
+                color: on || tabArea.containsMouse ? Pal.surface1 : "transparent"
                 border.width: 1
                 border.color: on ? Pal.blue : "transparent"
                 Row {
@@ -275,8 +275,8 @@ Scope {
                   anchors.centerIn: parent
                   spacing: 6
                   Mono { text: modelData.key; color: Pal.yellow }
-                  PhIcon { name: modelData.icon; font.pixelSize: 14; color: on ? Pal.fg : Pal.dim }
-                  Mono { text: modelData.label; color: on ? Pal.fg : Pal.dim }
+                  PhIcon { name: modelData.icon; font.pixelSize: 14; color: on ? Pal.subtext1 : Pal.overlay2 }
+                  Mono { text: modelData.label; color: on ? Pal.subtext1 : Pal.overlay2 }
                 }
                 MouseArea { id: tabArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setTab(modelData.id) }
               }
@@ -336,20 +336,20 @@ Scope {
               Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: filterInput.implicitHeight + 6
-                color: filterInput.activeFocus ? Pal.raised : Pal.deep
+                color: filterInput.activeFocus ? Pal.surface0 : Pal.crust
                 Rectangle {
                   anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                   height: 1
-                  color: filterInput.activeFocus ? Pal.blue : Pal.faint
+                  color: filterInput.activeFocus ? Pal.blue : Pal.surface2
                 }
                 TextInput {
                   id: filterInput
                   anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                   verticalAlignment: TextInput.AlignVCenter
                   font.family: Pal.mono; font.pixelSize: 12
-                  color: Pal.fg
+                  color: Pal.subtext1
                   selectionColor: Pal.blue
-                  selectedTextColor: Pal.card
+                  selectedTextColor: Pal.base
                   clip: true
                   onTextChanged: { root.query = text; root.fi = 0; }
                   Keys.onEscapePressed: (e) => {
@@ -367,7 +367,7 @@ Scope {
                   visible: filterInput.text === ""
                   anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
                   text: "filter by title or class"
-                  color: Pal.muted
+                  color: Pal.overlay1
                 }
               }
             }
@@ -417,7 +417,7 @@ Scope {
               Layout.alignment: Qt.AlignHCenter
               Layout.topMargin: 12; Layout.bottomMargin: 12
               text: root.allWindows.length === 0 ? "no windows to share" : "no windows match “" + root.query + "”"
-              color: Pal.muted
+              color: Pal.overlay1
             }
 
             // --- region ---
@@ -426,16 +426,16 @@ Scope {
               Layout.fillWidth: true
               Layout.bottomMargin: 10
               spacing: 8
-              Mono { text: "on"; color: Pal.muted }
+              Mono { text: "on"; color: Pal.overlay1 }
               Repeater {
                 model: root.screens
                 delegate: TextButton {
                   required property var modelData
                   readonly property bool on: root.regScreen === modelData.name
-                  color: on ? Pal.edge : (hovered ? Pal.edge : "transparent")
+                  color: on ? Pal.surface1 : (hovered ? Pal.surface1 : "transparent")
                   onClicked: root.regScreen = modelData.name
-                  Mono { text: on ? "(•)" : "( )"; color: on ? Pal.blue : Pal.muted }
-                  Mono { text: modelData.name; color: on ? Pal.fg : Pal.dim }
+                  Mono { text: on ? "(•)" : "( )"; color: on ? Pal.blue : Pal.overlay1 }
+                  Mono { text: modelData.name; color: on ? Pal.subtext1 : Pal.overlay2 }
                 }
               }
             }
@@ -460,10 +460,10 @@ Scope {
                   glyph: "monitor"
                 }
                 // dim everything outside the selection
-                Rectangle { color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62); x: 0; y: 0; width: parent.width; height: sel.y }
-                Rectangle { color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62); x: 0; y: sel.y + sel.height; width: parent.width; height: parent.height - (sel.y + sel.height) }
-                Rectangle { color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62); x: 0; y: sel.y; width: sel.x; height: sel.height }
-                Rectangle { color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62); x: sel.x + sel.width; y: sel.y; width: parent.width - (sel.x + sel.width); height: sel.height }
+                Rectangle { color: Qt.alpha(Pal.scrim, 0.62); x: 0; y: 0; width: parent.width; height: sel.y }
+                Rectangle { color: Qt.alpha(Pal.scrim, 0.62); x: 0; y: sel.y + sel.height; width: parent.width; height: parent.height - (sel.y + sel.height) }
+                Rectangle { color: Qt.alpha(Pal.scrim, 0.62); x: 0; y: sel.y; width: sel.x; height: sel.height }
+                Rectangle { color: Qt.alpha(Pal.scrim, 0.62); x: sel.x + sel.width; y: sel.y; width: parent.width - (sel.x + sel.width); height: sel.height }
                 Rectangle {
                   id: sel
                   x: root.rx * parent.width
@@ -485,7 +485,7 @@ Scope {
                   Rectangle {
                     x: 4; y: 3
                     width: dimsText.implicitWidth + 8; height: dimsText.implicitHeight
-                    color: Pal.card
+                    color: Pal.base
                     Mono { id: dimsText; anchors.centerIn: parent; font.pixelSize: 11; color: Pal.blue
                       text: root.regionScreen ? Math.round(root.rw * root.regionScreen.width) + " × " + Math.round(root.rh * root.regionScreen.height) : "" }
                   }
@@ -511,8 +511,8 @@ Scope {
               Layout.topMargin: 8
               Row {
                 spacing: 7
-                Mono { text: "drag to draw ·"; color: Pal.muted }
-                Mono { text: root.regionScreen ? "at " + Math.round(root.rx * root.regionScreen.width) + ", " + Math.round(root.ry * root.regionScreen.height) : ""; color: Pal.dim }
+                Mono { text: "drag to draw ·"; color: Pal.overlay1 }
+                Mono { text: root.regionScreen ? "at " + Math.round(root.rx * root.regionScreen.width) + ", " + Math.round(root.ry * root.regionScreen.height) : ""; color: Pal.overlay2 }
               }
               Item { Layout.fillWidth: true }
               Repeater {
@@ -532,7 +532,7 @@ Scope {
                       root.rx = (1 - w) / 2; root.ry = (1 - h) / 2; root.rw = w; root.rh = h;
                     }
                   }
-                  Mono { text: "[" + modelData + "]"; color: parent.parent.hovered ? Pal.fg : Pal.dim }
+                  Mono { text: "[" + modelData + "]"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay2 }
                 }
               }
             }
@@ -546,15 +546,15 @@ Scope {
             legend: "options"
             TextButton {
               onClicked: root.remember = !root.remember
-              Mono { text: root.remember ? "[x]" : "[ ]"; color: root.remember ? Pal.green : Pal.muted }
+              Mono { text: root.remember ? "[x]" : "[ ]"; color: root.remember ? Pal.green : Pal.overlay1 }
               Mono { text: "remember this choice" }
-              Mono { text: "alt r"; color: Pal.muted }
+              Mono { text: "alt r"; color: Pal.overlay1 }
             }
             Mono {
               visible: root.remember
               Layout.leftMargin: 6
               text: "The app can start sharing this source again without asking."
-              color: Pal.muted
+              color: Pal.overlay1
             }
           }
 
@@ -577,20 +577,20 @@ Scope {
             TextButton {
               hPad: 10
               onClicked: root.cancel()
-              Mono { text: "< cancel >"; color: parent.parent.hovered ? Pal.fg : Pal.dim }
+              Mono { text: "< cancel >"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay2 }
             }
             Rectangle {
               Layout.preferredWidth: shareText.implicitWidth + 20
               Layout.preferredHeight: shareText.implicitHeight
               radius: Globals.eyeCandyOff ? 0 : 2
-              color: root.selection ? Pal.green : Pal.muted
+              color: root.selection ? Pal.green : Pal.overlay1
               opacity: root.selection ? 1 : 0.45
               Mono {
                 id: shareText
                 anchors.centerIn: parent
                 text: "< " + root.shareLabel + " >"
                 font.weight: Font.Medium
-                color: Pal.card
+                color: Pal.base
               }
               MouseArea {
                 anchors.fill: parent

@@ -18,9 +18,9 @@ Rectangle {
 
   visible: shown
   height: shown ? 38 : 0
-  color: "#0d2bbac5"
+  color: Qt.alpha(Pal.teal, 0.05)
   clip: true
-  Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Pal.edge }
+  Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Pal.surface1 }
 
   // ---- what this system is ----
   property string host: ""
@@ -84,21 +84,21 @@ Rectangle {
     id: button
     property string icon
     property string label
-    property color tint: Pal.fg
+    property color tint: Pal.subtext1
     property bool on: true
     signal clicked()
     implicitWidth: bar.compact ? 28 : row.implicitWidth + 20
     implicitHeight: 24
     radius: 5
-    color: on && area.containsMouse ? Pal.faint : "transparent"
-    border { width: 1; color: Pal.faint }
+    color: on && area.containsMouse ? Pal.surface2 : "transparent"
+    border { width: 1; color: Pal.surface2 }
     opacity: on ? 1 : 0.4
     Row {
       id: row
       anchors.centerIn: parent
       spacing: 6
       PhIcon { anchors.verticalCenter: parent.verticalCenter; name: button.icon; color: button.tint; font.pixelSize: 12 }
-      Mono { visible: !bar.compact; anchors.verticalCenter: parent.verticalCenter; text: button.label; color: button.on ? button.tint : Pal.muted }
+      Mono { visible: !bar.compact; anchors.verticalCenter: parent.verticalCenter; text: button.label; color: button.on ? button.tint : Pal.overlay1 }
     }
     MouseArea {
       id: area
@@ -112,12 +112,12 @@ Rectangle {
   RowLayout {
     anchors { fill: parent; leftMargin: bar.compact ? 10 : 16; rightMargin: bar.compact ? 10 : 16 }
     spacing: bar.compact ? 8 : 12
-    PhIcon { name: "snowflake"; color: Pal.cyan; font.pixelSize: 15 }
+    PhIcon { name: "snowflake"; color: Pal.teal; font.pixelSize: 15 }
     Mono { text: "flake"; font.weight: Font.Medium }
-    Mono { visible: bar.host !== ""; text: bar.host; color: Pal.cyan; textFormat: Text.PlainText }
+    Mono { visible: bar.host !== ""; text: bar.host; color: Pal.teal; textFormat: Text.PlainText }
     Mono {
       visible: !bar.compact && bar.generation !== null
-      color: Pal.muted
+      color: Pal.overlay1
       textFormat: Text.PlainText
       text: bar.generation ? "· nixos " + String(bar.generation.nixos).split(".").slice(0, 2).join(".") + " · gen " + bar.generation.generation : ""
     }
@@ -126,10 +126,10 @@ Rectangle {
     Row {
       visible: !bar.compact && !!bar.repo && !bar.busy
       spacing: 6
-      PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "git-branch"; font.pixelSize: 12; color: Pal.orange }
+      PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "git-branch"; font.pixelSize: 12; color: Pal.peach }
       Mono {
         anchors.verticalCenter: parent.verticalCenter
-        color: Pal.orange
+        color: Pal.peach
         textFormat: Text.PlainText
         text: !bar.repo ? "" : bar.repo.branch + (bar.repo.ahead ? " ↑" + bar.repo.ahead : "") + (bar.repo.behind ? " ↓" + bar.repo.behind : "")
           + " · " + bar.repo.changed + " changed"
@@ -137,6 +137,6 @@ Rectangle {
     }
     Button { icon: "arrow-counter-clockwise"; label: "rebuild"; on: !bar.busy; onClicked: bar.start("rebuild") }
     Button { icon: "arrows-clockwise"; label: "update"; on: !bar.busy; onClicked: bar.start("update") }
-    Button { icon: "arrows-left-right"; label: "diff"; tint: Pal.orange; on: !!bar.repo && bar.repo.changed > 0; onClicked: bar.showDiff() }
+    Button { icon: "arrows-left-right"; label: "diff"; tint: Pal.peach; on: !!bar.repo && bar.repo.changed > 0; onClicked: bar.showDiff() }
   }
 }

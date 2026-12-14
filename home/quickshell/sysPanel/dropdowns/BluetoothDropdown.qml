@@ -7,6 +7,7 @@ import Quickshell.Bluetooth
 import "../Phosphor.js" as Phosphor
 import "../components"
 import "../../services"
+import "../../widgets"
 
 // ===== BLUETOOTH DROPDOWN =====
 // Real data/actions via Quickshell.Bluetooth (bluez), phase 3b. Phase 3a
@@ -34,10 +35,10 @@ import "../../services"
 Item {
   id: dropdownRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
 
   signal closeRequested()
 
@@ -496,7 +497,7 @@ Item {
             id: onLabel
             anchors.centerIn: parent
             text: "< power on >"
-            color: "#282c34"
+            color: Pal.base
             font.family: "JetBrains Mono"
             font.weight: Font.DemiBold
             font.pixelSize: 13
@@ -532,7 +533,7 @@ Item {
           width: parent.width
           height: 22
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: sel ? "#2f343e" : (pMouse.containsMouse ? "#2f343e" : "transparent")
+          color: sel ? Pal.surface1 : (pMouse.containsMouse ? Pal.surface1 : "transparent")
 
           MouseArea {
             id: pMouse
@@ -771,7 +772,7 @@ Item {
           width: parent.width
           height: 22
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: sel ? "#2f343e" : (nMouse.containsMouse ? "#2f343e" : "transparent")
+          color: sel ? Pal.surface1 : (nMouse.containsMouse ? Pal.surface1 : "transparent")
 
           MouseArea {
             id: nMouse
@@ -910,14 +911,14 @@ Item {
     readonly property color messageColor: st === "request" ? dropdownRoot.colors[2] : st === "done" ? dropdownRoot.colors[3] : st === "failed" ? dropdownRoot.colors[1] : dropdownRoot.fgColor
     onTypedChanged: if (typed) Qt.callLater(() => pairInput.forceActiveFocus())
 
-    Rectangle { anchors.fill: parent; color: "#1e2127"; opacity: 0.82 }
+    Rectangle { anchors.fill: parent; color: Pal.crust; opacity: 0.82 }
     MouseArea { anchors.fill: parent }
 
     Rectangle {
       anchors.centerIn: parent
       width: Math.min(360, parent.width - 32)
       height: modalCol.implicitHeight + 28
-      color: "#282c34"
+      color: Pal.base
       radius: Globals.eyeCandyOff ? 0 : 2
       border.width: 1
       border.color: pairModal.accent
@@ -928,7 +929,7 @@ Item {
           : pairModal.st === "failed" ? "✗ pairing failed" : pairModal.st === "done" ? "✓ paired" : pairModal.st === "authorize" ? "⚠ connection request" : (pairModal.st === "request" && pairModal.p.viaAgent) ? "pairing" : "⚠ pairing request"
         color: pairModal.accent
         font.family: "JetBrains Mono"; font.pixelSize: 13
-        Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+        Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
       }
       Text {
         visible: pairModal.counting
@@ -936,7 +937,7 @@ Item {
         text: pairModal.p.left + "s"
         color: dropdownRoot.mutedColor
         font.family: "JetBrains Mono"; font.pixelSize: 13
-        Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+        Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
       }
 
       Column {
@@ -977,7 +978,7 @@ Item {
               Text {
                 Layout.fillWidth: true
                 text: parent.modelData
-                color: parent.done ? "#7f848e" : parent.cur ? dropdownRoot.fgColor : dropdownRoot.mutedColor
+                color: parent.done ? Pal.overlay2 : parent.cur ? dropdownRoot.fgColor : dropdownRoot.mutedColor
                 font.family: "JetBrains Mono"; font.pixelSize: 13
               }
             }
@@ -1044,7 +1045,7 @@ Item {
           visible: pairModal.typed
           width: parent.width
           implicitHeight: 28
-          color: "#1e2127"
+          color: Pal.crust
           radius: Globals.eyeCandyOff ? 0 : 2
           border.width: 1
           border.color: pairInput.activeFocus ? dropdownRoot.colors[2] : dropdownRoot.hoverColor
@@ -1067,7 +1068,7 @@ Item {
             implicitWidth: yesLabel.implicitWidth + 20; implicitHeight: 22
             radius: Globals.eyeCandyOff ? 0 : 2
             color: yesMouse.containsMouse ? dropdownRoot.fgColor : dropdownRoot.colors[3]
-            Text { id: yesLabel; anchors.centerIn: parent; text: pairModal.st === "confirm" ? "< y codes match >" : "< y allow >"; color: "#282c34"; font.family: "JetBrains Mono"; font.weight: Font.Medium; font.pixelSize: 13 }
+            Text { id: yesLabel; anchors.centerIn: parent; text: pairModal.st === "confirm" ? "< y codes match >" : "< y allow >"; color: Pal.base; font.family: "JetBrains Mono"; font.weight: Font.Medium; font.pixelSize: 13 }
             MouseArea { id: yesMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dropdownRoot.sendReply(true, null) }
           }
           Rectangle {
@@ -1075,7 +1076,7 @@ Item {
             implicitWidth: submitLabel.implicitWidth + 20; implicitHeight: 22
             radius: Globals.eyeCandyOff ? 0 : 2
             color: submitMouse.containsMouse ? dropdownRoot.fgColor : dropdownRoot.colors[0]
-            Text { id: submitLabel; anchors.centerIn: parent; text: "< ⏎ submit >"; color: "#282c34"; font.family: "JetBrains Mono"; font.weight: Font.Medium; font.pixelSize: 13 }
+            Text { id: submitLabel; anchors.centerIn: parent; text: "< ⏎ submit >"; color: Pal.base; font.family: "JetBrains Mono"; font.weight: Font.Medium; font.pixelSize: 13 }
             MouseArea { id: submitMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pairInput.accepted() }
           }
           Rectangle {
@@ -1083,7 +1084,7 @@ Item {
             implicitWidth: retryLabel.implicitWidth + 20; implicitHeight: 22
             radius: Globals.eyeCandyOff ? 0 : 2
             color: retryMouse.containsMouse ? dropdownRoot.fgColor : dropdownRoot.colors[0]
-            Text { id: retryLabel; anchors.centerIn: parent; text: "< r retry >"; color: "#282c34"; font.family: "JetBrains Mono"; font.weight: Font.Medium; font.pixelSize: 13 }
+            Text { id: retryLabel; anchors.centerIn: parent; text: "< r retry >"; color: Pal.base; font.family: "JetBrains Mono"; font.weight: Font.Medium; font.pixelSize: 13 }
             MouseArea { id: retryMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dropdownRoot.retryPairing() }
           }
           Rectangle {

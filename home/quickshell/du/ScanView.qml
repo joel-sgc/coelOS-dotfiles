@@ -31,7 +31,7 @@ Item {
       Mono { id: big; text: D.fmt(view.p.size); font.pixelSize: 34; font.weight: Font.Medium }
       Mono {
         anchors.baseline: big.baseline
-        color: Pal.muted
+        color: Pal.overlay1
         text: view.p.total > 0 ? "of about " + D.fmt(view.p.total) : "counting"
       }
     }
@@ -41,7 +41,7 @@ Item {
       Layout.preferredWidth: 620
       Layout.preferredHeight: 6
       radius: 2
-      color: Pal.edge
+      color: Pal.surface1
       Rectangle {
         width: parent.width * view.part
         height: parent.height
@@ -54,14 +54,14 @@ Item {
       Layout.alignment: Qt.AlignHCenter
       spacing: 26
       Mono { text: D.count(view.p.files) + " files" }
-      Mono { text: view.p.seconds + " s so far"; color: Pal.muted }
+      Mono { text: view.p.seconds + " s so far"; color: Pal.overlay1 }
     }
     Mono {
       Layout.fillWidth: true
       horizontalAlignment: Text.AlignHCenter
       elide: Text.ElideMiddle
       textFormat: Text.PlainText
-      color: Pal.faint
+      color: Pal.surface2
       text: view.p.current || DiskUsage.scanPath
     }
     Mono {
@@ -69,7 +69,7 @@ Item {
       Layout.maximumWidth: 640
       horizontalAlignment: Text.AlignHCenter
       wrapMode: Text.WordWrap
-      color: Pal.muted
+      color: Pal.overlay1
       text: "Close this and it keeps going in the pill."
     }
     Row {

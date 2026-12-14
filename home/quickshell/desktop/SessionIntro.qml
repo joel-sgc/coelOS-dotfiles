@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import ".."
 import "data"
+import "../widgets"
 
 // Seamless login, session side. After the password, the login screen settles
 // back into the boot picture (COELOS wordmark centred on flat #282c34, the same
@@ -95,7 +96,7 @@ Scope {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "coel-session-intro"
 
-    Rectangle { id: backdrop; anchors.fill: parent; color: "#282c34" }
+    Rectangle { id: backdrop; anchors.fill: parent; color: Pal.base }
     // No pointer while the splash dissolves (it comes back on the desktop).
     MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton; cursorShape: Qt.BlankCursor }
     Image {

@@ -6,6 +6,7 @@ import QtQuick
 
 import "./sysPanel/Phosphor.js" as Phosphor
 import "./notifications"
+import "./widgets"
 
 // ===== NOTIFICATIONS =====
 // Owns the real NotificationsBackend (the actual org.freedesktop.Notifications
@@ -159,9 +160,9 @@ Scope {
               // toggle bundle also references, TogglesBackend.qml), so
               // their own corners should match exactly.
               radius: Globals.eyeCandyOff ? 0 : 8
-              color: "#282c34"
+              color: Pal.base
               border.width: 2
-              border.color: toastCard.modelData.isCrit ? "#ef596f" : "#404754"
+              border.color: toastCard.modelData.isCrit ? Pal.red : Pal.surface2
               // The countdown bar below is a plain sharp-cornered
               // Rectangle anchored to the bottom-left -- without this it
               // visibly extended past the card's own rounded corner
@@ -206,7 +207,7 @@ Scope {
                     text: Phosphor.icon(toastCard.modelData.icon)
                     font.family: "Phosphor"
                     font.pixelSize: 18
-                    color: toastCard.modelData.isCrit ? "#ef596f" : "#61afef"
+                    color: toastCard.modelData.isCrit ? Pal.red : Pal.blue
                   }
                 }
 
@@ -216,12 +217,12 @@ Scope {
 
                   Row {
                     spacing: 6
-                    Text { text: toastCard.modelData.app; color: "#5c6370"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
-                    Text { text: "·"; color: "#5c6370"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
-                    Text { text: notifScope.toastTime(toastCard.modelData); color: "#5c6370"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                    Text { text: toastCard.modelData.app; color: Pal.overlay1; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                    Text { text: "·"; color: Pal.overlay1; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                    Text { text: notifScope.toastTime(toastCard.modelData); color: Pal.overlay1; font.family: "JetBrains Mono"; font.pixelSize: 12 }
                   }
-                  Text { width: parent.width; text: toastCard.modelData.summary; color: "#d7dae0"; font.family: "JetBrains Mono"; font.pixelSize: 13; elide: Text.ElideRight }
-                  Text { width: parent.width; text: toastCard.modelData.body; color: "#7f848e"; font.family: "JetBrains Mono"; font.pixelSize: 13; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                  Text { width: parent.width; text: toastCard.modelData.summary; color: Pal.text; font.family: "JetBrains Mono"; font.pixelSize: 13; elide: Text.ElideRight }
+                  Text { width: parent.width; text: toastCard.modelData.body; color: Pal.overlay2; font.family: "JetBrains Mono"; font.pixelSize: 13; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                 }
               }
 
@@ -231,7 +232,7 @@ Scope {
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.margins: 8
-                color: "#5c6370"
+                color: Pal.overlay1
                 font.family: "JetBrains Mono"
                 font.pixelSize: 12
                 MouseArea {
@@ -247,7 +248,7 @@ Scope {
                 anchors.verticalCenter: dismissText.verticalCenter
                 anchors.right: dismissText.left
                 anchors.rightMargin: 8
-                color: "#ef596f"
+                color: Pal.red
                 font.family: "JetBrains Mono"
                 font.pixelSize: 12
               }
@@ -273,7 +274,7 @@ Scope {
                 height: 2
                 radius: Globals.eyeCandyOff ? 0 : 1
                 width: (parent.width - cornerInset * 2) * notifScope.toastPct(toastCard.modelData)
-                color: toastCard.modelData.isCrit ? "#ef596f" : "#61afef"
+                color: toastCard.modelData.isCrit ? Pal.red : Pal.blue
               }
             }
           }

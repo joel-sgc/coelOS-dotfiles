@@ -25,7 +25,7 @@ Box {
       height: 30
       verticalAlignment: Text.AlignVCenter
       text: "nothing selected"
-      color: Pal.muted
+      color: Pal.overlay1
     }
     Repeater {
       model: box.files ? box.p.items : []
@@ -35,7 +35,7 @@ Box {
         width: chip.implicitWidth + 16
         height: 30
         radius: Globals.eyeCandyOff ? 0 : 6
-        color: Pal.edge
+        color: Pal.surface1
         Row {
           id: chip
           x: 6
@@ -49,7 +49,7 @@ Box {
             textFormat: Text.PlainText
             text: modelData.name
           }
-          Mono { anchors.verticalCenter: parent.verticalCenter; text: Share.size(modelData.size); color: Pal.muted }
+          Mono { anchors.verticalCenter: parent.verticalCenter; text: Share.size(modelData.size); color: Pal.overlay1 }
         }
       }
     }
@@ -57,15 +57,15 @@ Box {
       width: addRow.implicitWidth + 20
       height: 30
       radius: Globals.eyeCandyOff ? 0 : 6
-      color: addArea.containsMouse ? Pal.edge : "transparent"
+      color: addArea.containsMouse ? Pal.surface1 : "transparent"
       border.width: 1
-      border.color: Pal.faint
+      border.color: Pal.surface2
       Row {
         id: addRow
         anchors.centerIn: parent
         spacing: 6
-        PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "plus"; font.pixelSize: 12; color: Pal.muted }
-        Mono { text: "add"; color: Pal.muted }
+        PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "plus"; font.pixelSize: 12; color: Pal.overlay1 }
+        Mono { text: "add"; color: Pal.overlay1 }
       }
       MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShareHub.request({ op: "payload", from: "add" }) }
     }
@@ -79,7 +79,7 @@ Box {
       implicitWidth: 30
       implicitHeight: 30
       radius: Globals.eyeCandyOff ? 0 : 6
-      color: Pal.edge
+      color: Pal.surface1
       PhIcon {
         anchors.centerIn: parent
         name: box.p.kind === "link" ? "link-simple" : "text-aa"

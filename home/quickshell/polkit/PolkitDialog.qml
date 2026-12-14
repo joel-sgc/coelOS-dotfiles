@@ -80,13 +80,13 @@ Item {
   }
 
   // fingerprint box colors by state
-  readonly property color fpColor: fpState === "nomatch" ? Pal.red : fpState === "match" ? Pal.green : fpState === "listening" ? Pal.blue : Pal.faint
+  readonly property color fpColor: fpState === "nomatch" ? Pal.red : fpState === "match" ? Pal.green : fpState === "listening" ? Pal.blue : Pal.surface2
   readonly property string fpStatus: fpState === "nomatch" ? "not recognised · try again"
     : fpState === "match" ? "recognised"
     : fpState === "out" ? "unavailable · use your password" : "touch the sensor"
   readonly property real fpProgress: (fpState === "nomatch" || fpState === "match") ? 1 : 0
 
-  Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+  Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
   // clicks on the scrim do nothing on purpose: a security prompt shouldn't
   // vanish because of a stray click -- Esc / [x] / cancel only.
   MouseArea { anchors.fill: parent }
@@ -98,9 +98,9 @@ Item {
     y: Math.max(24, (root.height - height) / 2)
     height: body.implicitHeight + 20
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: root.phase === "success" ? Pal.green : Pal.faint
+    border.color: root.phase === "success" ? Pal.green : Pal.surface2
     Behavior on border.color { ColorAnimation { duration: Globals.eyeCandyOff ? 0 : 200 } }
 
     MouseArea { anchors.fill: parent }
@@ -121,11 +121,11 @@ Item {
           color: root.phase === "success" ? Pal.green : Pal.blue
         }
         Mono { text: "authenticate"; font.weight: Font.Medium; color: Pal.blue }
-        Mono { text: "─ polkit ─"; color: Pal.muted }
+        Mono { text: "─ polkit ─"; color: Pal.overlay1 }
         Item { Layout.fillWidth: true }
         TextButton {
           onClicked: root.cancelled()
-          Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.muted }
+          Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.overlay1 }
         }
       }
 
@@ -144,7 +144,7 @@ Item {
           Rectangle {
             Layout.preferredWidth: 36; Layout.preferredHeight: 36; Layout.alignment: Qt.AlignTop
             radius: Globals.eyeCandyOff ? 0 : 8
-            color: Pal.edge
+            color: Pal.surface1
             PhIcon { anchors.centerIn: parent; name: root.glyph; font.pixelSize: 20; color: root.tone }
           }
           Text {
@@ -153,7 +153,7 @@ Item {
             wrapMode: Text.Wrap
             textFormat: Text.StyledText
             font.family: Pal.mono; font.pixelSize: 12
-            color: Pal.fg
+            color: Pal.subtext1
             text: root.richMessage
           }
         }
@@ -164,7 +164,7 @@ Item {
           columns: 2
           columnSpacing: 10
           rowSpacing: 2
-          Mono { text: "as"; color: Pal.muted; Layout.alignment: Qt.AlignVCenter }
+          Mono { text: "as"; color: Pal.overlay1; Layout.alignment: Qt.AlignVCenter }
           TextButton {
             Layout.alignment: Qt.AlignLeft
             Layout.leftMargin: -6
@@ -172,17 +172,17 @@ Item {
             enabled: root.identities.length > 1
             onClicked: if (root.identities.length > 1) root.cycleIdentity()
             Mono { text: root.userName; color: Pal.yellow }
-            Mono { visible: root.identities.length > 0 && root.identities[root.identityIndex].note !== ""; text: root.identities.length ? root.identities[root.identityIndex].note : ""; color: Pal.muted }
-            Mono { visible: root.identities.length > 1; text: "⇅"; color: Pal.muted }
+            Mono { visible: root.identities.length > 0 && root.identities[root.identityIndex].note !== ""; text: root.identities.length ? root.identities[root.identityIndex].note : ""; color: Pal.overlay1 }
+            Mono { visible: root.identities.length > 1; text: "⇅"; color: Pal.overlay1 }
           }
-          Mono { text: "action"; color: Pal.muted }
-          Mono { Layout.fillWidth: true; text: root.actionId; color: Pal.dim; wrapMode: Text.WrapAnywhere }
+          Mono { text: "action"; color: Pal.overlay1 }
+          Mono { Layout.fillWidth: true; text: root.actionId; color: Pal.overlay2; wrapMode: Text.WrapAnywhere }
         }
 
         TextButton {
           Layout.topMargin: 4
           onClicked: root.details = !root.details
-          Mono { text: (root.details ? "▾" : "▸") + " details"; color: parent.parent.hovered ? Pal.fg : Pal.muted }
+          Mono { text: (root.details ? "▾" : "▸") + " details"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay1 }
         }
         Rectangle {
           visible: root.details
@@ -190,7 +190,7 @@ Item {
           Layout.topMargin: 4
           implicitHeight: detailGrid.implicitHeight + 12
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: Pal.deep
+          color: Pal.crust
           GridLayout {
             id: detailGrid
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
@@ -204,7 +204,7 @@ Item {
                 Layout.columnSpan: 2
                 Layout.fillWidth: true
                 implicitHeight: dv.implicitHeight
-                Mono { text: modelData[0]; font.pixelSize: 11; color: Pal.muted }
+                Mono { text: modelData[0]; font.pixelSize: 11; color: Pal.overlay1 }
                 Mono { id: dv; x: 70; width: parent.width - 70; text: modelData[1]; font.pixelSize: 11; wrapMode: Text.WrapAnywhere }
               }
             }
@@ -218,24 +218,24 @@ Item {
         Layout.fillWidth: true
         Layout.topMargin: 16
         padTop: 20; padSide: 10; padBottom: 16
-        legend: "fingerprint"; legendColor: root.fpState === "none" ? Pal.muted : root.fpColor
+        legend: "fingerprint"; legendColor: root.fpState === "none" ? Pal.overlay1 : root.fpColor
         rightLegend: root.fpMeta
-        borderColor: root.fpState === "none" ? Pal.faint : root.fpColor
+        borderColor: root.fpState === "none" ? Pal.surface2 : root.fpColor
 
         FingerprintRing {
           Layout.alignment: Qt.AlignHCenter
           diameter: 84; glyphSize: 40
           progress: root.fpProgress
           arcColor: root.fpColor
-          glyphColor: root.fpState === "listening" ? Pal.dim : root.fpColor
+          glyphColor: root.fpState === "listening" ? Pal.overlay2 : root.fpColor
           halo: root.fpState === "listening"
         }
         ColumnLayout {
           Layout.alignment: Qt.AlignHCenter
           Layout.topMargin: 10
           spacing: 0
-          Mono { Layout.alignment: Qt.AlignHCenter; text: root.fpStatus; color: root.fpState === "listening" ? Pal.fg : root.fpColor }
-          Mono { Layout.alignment: Qt.AlignHCenter; text: root.userName; color: Pal.muted }
+          Mono { Layout.alignment: Qt.AlignHCenter; text: root.fpStatus; color: root.fpState === "listening" ? Pal.subtext1 : root.fpColor }
+          Mono { Layout.alignment: Qt.AlignHCenter; text: root.userName; color: Pal.overlay1 }
         }
         // a failed attempt restarts the conversation at the sensor; keep
         // saying so here since the password box (and its message) is hidden
@@ -255,9 +255,9 @@ Item {
         Layout.topMargin: 16
         padTop: 14; padSide: 10; padBottom: 10
         legend: /password/i.test(root.prompt) || root.prompt === "" ? "password" : root.prompt.replace(/[:\s]+$/, "").toLowerCase()
-        legendColor: root.errorText ? Pal.red : Pal.muted
+        legendColor: root.errorText ? Pal.red : Pal.overlay1
         rightLegend: "for " + root.userName
-        borderColor: root.errorText ? Pal.red : Pal.faint
+        borderColor: root.errorText ? Pal.red : Pal.surface2
 
         RowLayout {
           Layout.fillWidth: true
@@ -269,20 +269,20 @@ Item {
           Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: pwInput.implicitHeight + 8
-            color: pwInput.activeFocus ? Pal.raised : Pal.deep
+            color: pwInput.activeFocus ? Pal.surface0 : Pal.crust
             Rectangle {
               anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
               height: 1
-              color: pwInput.activeFocus ? Pal.blue : Pal.faint
+              color: pwInput.activeFocus ? Pal.blue : Pal.surface2
             }
             TextInput {
               id: pwInput
               anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
               verticalAlignment: TextInput.AlignVCenter
               font.family: Pal.mono; font.pixelSize: 12
-              color: Pal.fg
+              color: Pal.subtext1
               selectionColor: Pal.blue
-              selectedTextColor: Pal.card
+              selectedTextColor: Pal.base
               echoMode: (root.revealed || root.echo) ? TextInput.Normal : TextInput.Password
               passwordCharacter: "•"
               enabled: root.responseRequired && !root.busy
@@ -299,7 +299,7 @@ Item {
               visible: pwInput.text === ""
               anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
               text: root.responseRequired ? "password for " + root.userName : "waiting…"
-              color: Pal.muted
+              color: Pal.overlay1
             }
           }
           TextButton {
@@ -309,7 +309,7 @@ Item {
             PhIcon {
               name: root.revealed ? "eye-slash" : "eye"
               font.pixelSize: 14
-              color: parent.parent.hovered ? Pal.fg : Pal.muted
+              color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay1
             }
           }
         }
@@ -329,9 +329,9 @@ Item {
         Layout.fillWidth: true
         Layout.topMargin: 16
         padTop: 14; padSide: 10; padBottom: 10
-        legend: "fingerprint"; legendColor: root.fpState === "none" ? Pal.muted : root.fpColor
+        legend: "fingerprint"; legendColor: root.fpState === "none" ? Pal.overlay1 : root.fpColor
         rightLegend: root.fpMeta
-        borderColor: root.fpState === "none" ? Pal.faint : root.fpColor
+        borderColor: root.fpState === "none" ? Pal.surface2 : root.fpColor
 
         RowLayout {
           Layout.fillWidth: true
@@ -340,12 +340,12 @@ Item {
             diameter: 46; thickness: 2; glyphSize: 24
             progress: root.fpProgress
             arcColor: root.fpColor
-            glyphColor: root.fpState === "listening" ? Pal.dim : root.fpColor
+            glyphColor: root.fpState === "listening" ? Pal.overlay2 : root.fpColor
           }
           ColumnLayout {
             spacing: 0
-            Mono { text: root.fpStatus; color: root.fpState === "listening" ? Pal.fg : root.fpColor }
-            Mono { text: "or type your password above"; color: Pal.muted }
+            Mono { text: root.fpStatus; color: root.fpState === "listening" ? Pal.subtext1 : root.fpColor }
+            Mono { text: "or type your password above"; color: Pal.overlay1 }
           }
         }
       }
@@ -369,14 +369,14 @@ Item {
         TextButton {
           hPad: 10
           onClicked: root.cancelled()
-          Mono { text: "< cancel >"; color: parent.parent.hovered ? Pal.fg : Pal.dim }
+          Mono { text: "< cancel >"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay2 }
         }
         Rectangle {
           visible: root.pwVisible
           Layout.preferredWidth: authText.implicitWidth + 20
           Layout.preferredHeight: authText.implicitHeight
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: root.phase === "success" ? Pal.green : root.phase === "verifying" ? Pal.yellow : root.canSubmit ? Pal.blue : Pal.muted
+          color: root.phase === "success" ? Pal.green : root.phase === "verifying" ? Pal.yellow : root.canSubmit ? Pal.blue : Pal.overlay1
           opacity: root.canSubmit || root.busy ? 1 : 0.5
           Behavior on color { ColorAnimation { duration: Globals.eyeCandyOff ? 0 : 200 } }
           Mono {
@@ -384,7 +384,7 @@ Item {
             anchors.centerIn: parent
             text: root.phase === "verifying" ? "< verifying " + root.spin + " >" : root.phase === "success" ? "< authorized \u2713 >" : "< authenticate >"
             font.weight: Font.Medium
-            color: Pal.card
+            color: Pal.base
           }
           MouseArea {
             anchors.fill: parent

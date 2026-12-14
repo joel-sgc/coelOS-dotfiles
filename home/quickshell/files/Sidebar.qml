@@ -8,14 +8,14 @@ Rectangle {
   id: side
   required property var browser
   property bool rail: false
-  color: "#252930"
+  color: Pal.base
 
   readonly property var looks: ({
     "~": ["house", "home"], "~/.nixos": ["snowflake", ".nixos"], "~/Downloads": ["download-simple", "Downloads"],
     "~/Documents": ["file-doc", "Documents"], "~/Pictures": ["image", "Pictures"], "~/Projects": ["code", "Projects"]
   })
 
-  Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Pal.edge }
+  Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Pal.surface1 }
 
   readonly property var shownDrives: browser.devices.filter(d => d.kind !== "network")
   readonly property var shownNetwork: browser.devices.filter(d => d.kind === "network")
@@ -47,14 +47,14 @@ Rectangle {
       width: side.rail ? 36 : parent.width - 16
       height: parent.height - (side.rail ? 2 : 0)
       radius: side.rail ? 8 : 7
-      color: row.here ? Pal.track : area.containsMouse ? Pal.edge : "transparent"
+      color: row.here ? Pal.track : area.containsMouse ? Pal.surface1 : "transparent"
       Rectangle { visible: row.here; width: 2; height: parent.height - 8; anchors.verticalCenter: parent.verticalCenter; color: Pal.blue }
       PhIcon {
         x: side.rail ? (parent.width - width) / 2 : 10
         anchors.verticalCenter: parent.verticalCenter
         name: row.icon
         font.pixelSize: side.rail ? 17 : 15
-        color: row.here ? Pal.blue : Pal.dim
+        color: row.here ? Pal.blue : Pal.overlay2
       }
       Column {
         visible: !side.rail
@@ -72,7 +72,7 @@ Rectangle {
             textFormat: Text.PlainText
             text: row.label
             font.pixelSize: 13
-            color: row.here ? Pal.fg : "#9da5b4"
+            color: row.here ? Pal.subtext1 : Pal.subtext0
           }
           Mono {
             id: metaText
@@ -82,28 +82,28 @@ Rectangle {
             text: row.meta
             textFormat: Text.PlainText
             font.pixelSize: 11
-            color: row.usage > 0.85 ? Pal.orange : Pal.muted
+            color: row.usage > 0.85 ? Pal.peach : Pal.overlay1
           }
         }
-        Mono { visible: row.sub !== ""; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: row.sub; font.pixelSize: 11; color: Pal.muted }
+        Mono { visible: row.sub !== ""; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: row.sub; font.pixelSize: 11; color: Pal.overlay1 }
         // how full it is, right under the name
         Rectangle {
           visible: row.usage >= 0
           width: parent.width; height: 3; radius: 1.5
-          color: Pal.edge
-          Rectangle { width: parent.width * Math.min(1, row.usage); height: 3; radius: 1.5; color: row.usage > 0.85 ? Pal.orange : Pal.blue }
+          color: Pal.surface1
+          Rectangle { width: parent.width * Math.min(1, row.usage); height: 3; radius: 1.5; color: row.usage > 0.85 ? Pal.peach : Pal.blue }
         }
       }
       // a nearly full drive is flagged even on the rail
-      Rectangle { visible: side.rail && row.usage > 0.85; x: parent.width - 11; y: 5; width: 5; height: 5; radius: 3; color: Pal.orange }
-      Mono { visible: !side.rail && row.count !== ""; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: row.count; color: Pal.muted; font.pixelSize: 11 }
+      Rectangle { visible: side.rail && row.usage > 0.85; x: parent.width - 11; y: 5; width: 5; height: 5; radius: 3; color: Pal.peach }
+      Mono { visible: !side.rail && row.count !== ""; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: row.count; color: Pal.overlay1; font.pixelSize: 11 }
       PhIcon {
         z: 2   // above the row's own click area: a click here ejects, it does not open the drive
         visible: !side.rail && row.ejectable && (area.containsMouse || ejectArea.containsMouse)
         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
         name: "eject"
         font.pixelSize: 13
-        color: ejectArea.containsMouse ? Pal.fg : Pal.muted
+        color: ejectArea.containsMouse ? Pal.subtext1 : Pal.overlay1
         MouseArea {
           id: ejectArea
           anchors.fill: parent
@@ -141,7 +141,7 @@ Rectangle {
     width: parent.width - 1
     topPadding: side.rail ? 6 : 0
 
-    Mono { visible: !side.rail; text: "places"; color: Pal.muted; font.pixelSize: 11; leftPadding: 18; topPadding: 14; bottomPadding: 6 }
+    Mono { visible: !side.rail; text: "places"; color: Pal.overlay1; font.pixelSize: 11; leftPadding: 18; topPadding: 14; bottomPadding: 6 }
 
     Repeater {
       model: side.browser.places
@@ -160,8 +160,8 @@ Rectangle {
     }
 
     // disks in this computer, then drives you plug in
-    Mono { visible: !side.rail && side.shownDrives.length > 0; text: "devices"; color: Pal.muted; font.pixelSize: 11; leftPadding: 18; topPadding: 14; bottomPadding: 6 }
-    Rectangle { visible: side.rail && side.shownDrives.length > 0; width: 24; height: 1; color: Pal.edge; anchors.horizontalCenter: parent.horizontalCenter }
+    Mono { visible: !side.rail && side.shownDrives.length > 0; text: "devices"; color: Pal.overlay1; font.pixelSize: 11; leftPadding: 18; topPadding: 14; bottomPadding: 6 }
+    Rectangle { visible: side.rail && side.shownDrives.length > 0; width: 24; height: 1; color: Pal.surface1; anchors.horizontalCenter: parent.horizontalCenter }
 
     Repeater {
       model: side.shownDrives
@@ -189,8 +189,8 @@ Rectangle {
     }
 
     // servers and shares: listed whether or not they are connected
-    Mono { visible: !side.rail; text: "network"; color: Pal.muted; font.pixelSize: 11; leftPadding: 18; topPadding: 14; bottomPadding: 6 }
-    Rectangle { visible: side.rail; width: 24; height: 1; color: Pal.edge; anchors.horizontalCenter: parent.horizontalCenter }
+    Mono { visible: !side.rail; text: "network"; color: Pal.overlay1; font.pixelSize: 11; leftPadding: 18; topPadding: 14; bottomPadding: 6 }
+    Rectangle { visible: side.rail; width: 24; height: 1; color: Pal.surface1; anchors.horizontalCenter: parent.horizontalCenter }
 
     Repeater {
       model: side.shownNetwork
@@ -225,7 +225,7 @@ Rectangle {
       onActivated: side.browser.connectOpen()
     }
 
-    Rectangle { visible: side.rail; width: 24; height: 1; color: Pal.edge; anchors.horizontalCenter: parent.horizontalCenter }
+    Rectangle { visible: side.rail; width: 24; height: 1; color: Pal.surface1; anchors.horizontalCenter: parent.horizontalCenter }
     Item { visible: !side.rail; width: 1; height: 8 }
 
     SideRow {

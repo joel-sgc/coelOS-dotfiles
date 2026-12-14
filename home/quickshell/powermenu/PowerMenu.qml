@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import "../sysPanel/Phosphor.js" as Phosphor
+import "../widgets"
 
 // ===== POWER MENU =====
 // Ported from power-menu-example/Power Menu.dc.html -- same mockup-to-QML
@@ -29,17 +30,17 @@ import "../sysPanel/Phosphor.js" as Phosphor
 Item {
   id: root
 
-  property color bgColor: "#21252b"
-  property color fgColor: "#abb2bf"
-  property color brightColor: "#d7dae0"
-  property color mutedColor: "#5c6370"
-  property color dimColor: "#7f848e"
-  property color borderColor: "#404754"
-  property color rowBorderColor: "#2f343e"
-  property color rowBg: "#262a31"
-  property color selectedBg: "#2c313a"
-  property color footerBg: "#1e2127"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"] // blue/red/yellow/green/purple
+  property color bgColor: Pal.mantle
+  property color fgColor: Pal.subtext1
+  property color brightColor: Pal.text
+  property color mutedColor: Pal.overlay1
+  property color dimColor: Pal.overlay2
+  property color borderColor: Pal.surface2
+  property color rowBorderColor: Pal.surface1
+  property color rowBg: Pal.mantle
+  property color selectedBg: Pal.surface0
+  property color footerBg: Pal.crust
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve] // blue/red/yellow/green/purple
 
   signal closeRequested()
 
@@ -190,7 +191,7 @@ Item {
   // ----- backdrop -----
   Rectangle {
     anchors.fill: parent
-    color: Qt.rgba(22 / 255, 24 / 255, 29 / 255, 0.62)
+    color: Qt.alpha(Pal.scrim, 0.62)
   }
 
   // ----- card -----

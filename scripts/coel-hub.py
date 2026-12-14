@@ -485,6 +485,12 @@ def cmd_lock(_args):
                     "XDG_SESSION_ID": sid,
                     "XDG_RUNTIME_DIR": runtime_dir(),
                     "COEL_LOCK_FOR": sid,
+                    # Matches home/quickshell-restart.nix's panel restart --
+                    # without this, a freshly-spawned lock process can still
+                    # load a stale disk-cached compile of Pal.qml's values
+                    # from before a coel-theme-switch, showing the old
+                    # palette even though it's a brand new process.
+                    "QML_DISABLE_DISK_CACHE": "1",
                 },
                 stdin=subprocess.DEVNULL,
                 stdout=logfile,

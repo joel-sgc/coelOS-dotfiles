@@ -70,7 +70,7 @@ DropArea {
     visible: zone.containsDrag && zone.willDo
     anchors { fill: parent; margins: zone.inset ? 3 : 0 }
     radius: zone.radius
-    color: "#1f61afef"
+    color: Qt.alpha(Pal.blue, 0.12)
     border { width: 1; color: Pal.blue }
   }
 }

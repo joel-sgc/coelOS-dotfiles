@@ -11,29 +11,29 @@ Rectangle {
 
   visible: browser.inTrash
   height: visible ? 38 : 0
-  color: "#0d2bbac5"
+  color: Qt.alpha(Pal.teal, 0.05)
   clip: true
-  Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Pal.edge }
+  Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Pal.surface1 }
 
   component Button: Rectangle {
     id: button
     property string icon
     property string label
-    property color tint: Pal.fg
+    property color tint: Pal.subtext1
     property bool on: true
     signal clicked()
     implicitWidth: row.implicitWidth + 20
     implicitHeight: 24
     radius: 5
-    color: on && area.containsMouse ? Pal.faint : "transparent"
-    border { width: 1; color: Pal.faint }
+    color: on && area.containsMouse ? Pal.surface2 : "transparent"
+    border { width: 1; color: Pal.surface2 }
     opacity: on ? 1 : 0.4
     Row {
       id: row
       anchors.centerIn: parent
       spacing: 6
       PhIcon { anchors.verticalCenter: parent.verticalCenter; name: button.icon; color: button.tint; font.pixelSize: 12 }
-      Mono { anchors.verticalCenter: parent.verticalCenter; text: button.label; color: button.on ? button.tint : Pal.muted }
+      Mono { anchors.verticalCenter: parent.verticalCenter; text: button.label; color: button.on ? button.tint : Pal.overlay1 }
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: button.on ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (button.on) button.clicked() }
   }
@@ -41,9 +41,9 @@ Rectangle {
   RowLayout {
     anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
     spacing: 12
-    PhIcon { name: "trash"; color: Pal.cyan; font.pixelSize: 15 }
+    PhIcon { name: "trash"; color: Pal.teal; font.pixelSize: 15 }
     Mono { text: "Trash"; font.weight: Font.Medium }
-    Mono { text: bar.count === 0 ? "empty" : F.plural(bar.count, "item"); color: Pal.muted }
+    Mono { text: bar.count === 0 ? "empty" : F.plural(bar.count, "item"); color: Pal.overlay1 }
     Item { Layout.fillWidth: true }
     Button { icon: "arrow-counter-clockwise"; label: "restore everything"; on: bar.count > 0; onClicked: bar.browser.restoreAll() }
     Button { icon: "trash"; label: "empty Trash"; tint: Pal.red; on: bar.count > 0; onClicked: bar.browser.askEmptyTrash() }

@@ -10,25 +10,25 @@ Rectangle {
   property bool going: false
 
   height: 30
-  color: "#252930"
-  Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Pal.edge }
+  color: Pal.base
+  Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Pal.surface1 }
 
   RowLayout {
     anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
     spacing: bar.compact ? 12 : 18
     Mono {
-      color: Pal.muted
+      color: Pal.overlay1
       text: bar.browser.loading ? "reading…"
         : bar.browser.shown.length + (bar.browser.shown.length === 1 ? " item" : " items") + (bar.browser.hidden || bar.compact ? "" : " · hidden off")
     }
     Row {
       visible: bar.browser.repo !== null && !!bar.browser.repo
       spacing: 6
-      PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "git-branch"; font.pixelSize: 12; color: Pal.orange }
+      PhIcon { anchors.verticalCenter: parent.verticalCenter; name: "git-branch"; font.pixelSize: 12; color: Pal.peach }
       Mono {
         anchors.verticalCenter: parent.verticalCenter
         textFormat: Text.PlainText
-        color: Pal.orange
+        color: Pal.peach
         text: !bar.browser.repo ? "" : bar.browser.repo.branch + (bar.browser.repo.ahead ? " ↑" + bar.browser.repo.ahead : "")
           + (bar.browser.repo.behind ? " ↓" + bar.browser.repo.behind : "")
           + (bar.browser.repo.changed && !bar.compact ? " · " + bar.browser.repo.changed + " changed" : "")
@@ -44,9 +44,9 @@ Rectangle {
       visible: bar.browser.clip !== null && !bar.compact
       spacing: 6
       PhIcon { anchors.verticalCenter: parent.verticalCenter; name: bar.browser.clip && bar.browser.clip.mode === "cut" ? "scissors" : "copy"; font.pixelSize: 12; color: Pal.yellow }
-      Mono { anchors.verticalCenter: parent.verticalCenter; color: Pal.muted; text: bar.browser.clip ? bar.browser.clip.uris.length + " " + (bar.browser.clip.mode === "cut" ? "cut" : "copied") + " · " : "" }
+      Mono { anchors.verticalCenter: parent.verticalCenter; color: Pal.overlay1; text: bar.browser.clip ? bar.browser.clip.uris.length + " " + (bar.browser.clip.mode === "cut" ? "cut" : "copied") + " · " : "" }
       Mono { anchors.verticalCenter: parent.verticalCenter; color: Pal.yellow; text: "ctrl V" }
-      Mono { anchors.verticalCenter: parent.verticalCenter; color: Pal.muted; text: "paste" }
+      Mono { anchors.verticalCenter: parent.verticalCenter; color: Pal.overlay1; text: "paste" }
     }
     Row {
       id: jobRow
@@ -59,19 +59,19 @@ Rectangle {
       Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: bar.compact ? 60 : 90; height: 4; radius: 1
-        color: Pal.edge
+        color: Pal.surface1
         Rectangle { width: parent.width * jobRow.percent / 100; height: 4; radius: 1; color: Pal.blue }
       }
-      Mono { anchors.verticalCenter: parent.verticalCenter; color: Pal.muted; text: jobRow.percent + "%" }
+      Mono { anchors.verticalCenter: parent.verticalCenter; color: Pal.overlay1; text: jobRow.percent + "%" }
       Mono {
         anchors.verticalCenter: parent.verticalCenter
         text: "[×]"
-        color: Pal.muted
+        color: Pal.overlay1
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: bar.browser.stopJob() }
       }
     }
     Item { Layout.fillWidth: true }
-    Mono { visible: !bar.compact && bar.browser.free !== null; color: Pal.muted; text: bar.browser.free === null ? "" : F.size(bar.browser.free) + " free" }
+    Mono { visible: !bar.compact && bar.browser.free !== null; color: Pal.overlay1; text: bar.browser.free === null ? "" : F.size(bar.browser.free) + " free" }
     Hints { items: bar.compact ? [["?", "keys"]] : [["/", "filter"], ["?", "keys"]]; Layout.preferredWidth: bar.compact ? 60 : 140 }
   }
 }

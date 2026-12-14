@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
 import "../../sysPanel/Phosphor.js" as Phosphor
+import "../../widgets"
 
 // ===== NETWORK + BATTERY =====
 // Top-right chips in the "1a Corner" mockup. Wifi SSID is still static
@@ -16,7 +17,7 @@ import "../../sysPanel/Phosphor.js" as Phosphor
 RowLayout {
   id: root
 
-  property color fgColor: "#7f848e"
+  property color fgColor: Pal.overlay2
   property string ssid: "home-5g"
   property bool showNetwork: true
 

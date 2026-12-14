@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../../widgets"
 
 // ===== ETHERNET BACKEND =====
 // State + actions for the network dropdown's "3 ethernet" tab
@@ -473,7 +474,7 @@ Item {
   }
 
   // ----- the view model -----
-  readonly property var roleColors: ({ uplink: "#89ca78", share: "#d19a66", host: "#d55fde", bridge: "#61afef", off: "#5c6370" })
+  readonly property var roleColors: ({ uplink: Pal.green, share: Pal.peach, host: Pal.mauve, bridge: Pal.blue, off: Pal.overlay1 })
   readonly property var roleLabels: ({ uplink: "internet", share: "share", host: "subnet", bridge: "bridge", off: "off" })
   readonly property var roleList: [
     ["uplink", "u", "Use this port as your network connection: take an address from the router and route internet through it."],
@@ -494,40 +495,40 @@ Item {
       return {
         name: x.name, kind: x.type === "vlan" ? "vlan " + x.vid : x.kind, sel: n === Math.min(sel, ifaces.length - 1),
         iconName: x.type === "vlan" ? "tree-structure" : x.kind === "onboard" ? "desktop-tower" : x.kind === "usb" ? "plug" : "plugs",
-        iconColor: x.carrier && live !== "off" ? roleColors[live] : "#5c6370",
+        iconColor: x.carrier && live !== "off" ? roleColors[live] : Pal.overlay1,
         link: !x.carrier ? "○ no cable" : live === "off" ? "◌ down" : "● " + (x.speed || "up"),
-        linkColor: !x.carrier || live === "off" ? "#5c6370" : "#89ca78",
-        role: roleLabels[live] + (d ? "*" : ""), roleColor: d ? "#e5c07b" : roleColors[live],
+        linkColor: !x.carrier || live === "off" ? Pal.overlay1 : Pal.green,
+        role: roleLabels[live] + (d ? "*" : ""), roleColor: d ? Pal.yellow : roleColors[live],
         isInet: inetDev === x.name, select: () => { be.sel = n; }
       };
     });
     const routeRows = [];
-    defaults.forEach((d, n) => routeRows.push({ mark: n === 0 ? "▸" : "", dest: "default", via: d.gw + " dev " + d.dev, metric: "metric " + d.metric, color: n === 0 ? "#89ca78" : "#abb2bf" }));
+    defaults.forEach((d, n) => routeRows.push({ mark: n === 0 ? "▸" : "", dest: "default", via: d.gw + " dev " + d.dev, metric: "metric " + d.metric, color: n === 0 ? Pal.green : Pal.subtext1 }));
     for (const l of routes) {
       if (l.indexOf("default") === 0 || l.indexOf("linkdown") >= 0) continue;
       const p = l.split(/\s+/), dev = (l.match(/dev (\S+)/) || [])[1] || "", metric = (l.match(/metric (\d+)/) || [])[1];
       const w = ifaces.find(x => x.name === dev);
       const note = w && w.live_role === "share" ? " · nat → " + (upstreamOf(w).dev || "—") : "";
-      routeRows.push({ mark: "", dest: p[0], via: "dev " + dev + note, metric: metric ? "metric " + metric : "link", color: w && w.live_role === "share" ? "#d19a66" : "#abb2bf" });
+      routeRows.push({ mark: "", dest: p[0], via: "dev " + dev + note, metric: metric ? "metric " + metric : "link", color: w && w.live_role === "share" ? Pal.peach : Pal.subtext1 });
     }
-    if (routeRows.length === 0) routeRows.push({ mark: "", dest: "—", via: "no routes", metric: "", color: "#5c6370" });
+    if (routeRows.length === 0) routeRows.push({ mark: "", dest: "—", via: "no routes", metric: "", color: Pal.overlay1 });
 
     const base = { count: ifaces.length, rows: rows, routes: routeRows,
-      inetLabel: inet ? "internet via " + inet.dev : "no internet", inetColor: inet ? "#89ca78" : "#ef596f", adv: adv, advLabel: adv ? "[−] fewer" : "[+] advanced" };
+      inetLabel: inet ? "internet via " + inet.dev : "no internet", inetColor: inet ? Pal.green : Pal.red, adv: adv, advLabel: adv ? "[−] fewer" : "[+] advanced" };
     if (!i) return Object.assign(base, { empty: true });
 
     const role = roleOf(i), c = cfgOf(i), lc = liveCfg(i), dirty = isDirty(i);
     const busyHere = busy && job.name === i.name;
     const set = patch => setCfg(patch);
     const cyc = (arr, v) => arr[(arr.indexOf(v) + 1) % arr.length];
-    const box = (v, label, toggle, title) => ({ box: v ? "[x]" : "[ ]", color: v ? "#2bbac5" : "#5c6370", label: label, toggle: toggle, title: title || "" });
+    const box = (v, label, toggle, title) => ({ box: v ? "[x]" : "[ ]", color: v ? Pal.teal : Pal.overlay1, label: label, toggle: toggle, title: title || "" });
     const cycle = (label, key, opts, indent) => ({ type: "cycle", label: label, value: c[key], cycle: () => set({ [key]: cyc(opts, c[key]) }), indent: indent ? 12 : 0 });
     const input = (label, key, ph, indent, extra) => Object.assign({ type: "input", label: label, value: c[key], ph: ph || "", change: v => set({ [key]: v }), indent: indent ? 12 : 0, password: false }, extra || {});
-    const note = (label, value, color) => ({ type: "note", label: label, value: value, color: color || "#5c6370", indent: 0 });
+    const note = (label, value, color) => ({ type: "note", label: label, value: value, color: color || Pal.overlay1, indent: 0 });
     const checks = (label, list) => ({ type: "checks", label: label, checks: list, indent: 0 });
 
     const F = [];
-    if (i.type === "vlan") F.push(note("vlan", "id " + i.vid + " · tagged on " + i.parent, "#abb2bf"));
+    if (i.type === "vlan") F.push(note("vlan", "id " + i.vid + " · tagged on " + i.parent, Pal.subtext1));
     if (role === "uplink") {
       F.push(cycle("ipv4", "ip4", ["DHCP", "Manual", "Link-local only", "Disabled"]));
       if (c.ip4 === "Manual") { F.push(input("address", "addr", "192.168.1.57/24", true)); F.push(input("gateway", "gw", "192.168.1.1", true)); }
@@ -548,29 +549,29 @@ Item {
         ...(adv ? [box(c.wol, "wake-on-lan", () => set({ wol: !c.wol }), "ethtool -s wol g"), box(c.lldp, "lldp", () => set({ lldp: !c.lldp }))] : [])]));
     } else if (role === "share") {
       const up = upstreamOf(i);
-      F.push(note("share from", up.ok ? up.why + " (default route, automatic)" : "no default route", "#abb2bf"));
-      F.push(note("", up.ok ? "→ clients reach the internet through " + up.why : "⚠ " + up.why + " — clients will get an address but no internet", up.ok ? "#89ca78" : "#e5c07b"));
+      F.push(note("share from", up.ok ? up.why + " (default route, automatic)" : "no default route", Pal.subtext1));
+      F.push(note("", up.ok ? "→ clients reach the internet through " + up.why : "⚠ " + up.why + " — clients will get an address but no internet", up.ok ? Pal.green : Pal.yellow));
       F.push(input("gateway / subnet", "gw4", "10.42.1.1/24"));
       F.push(note("dhcp & dns", "run by NetworkManager's own dnsmasq; always on while sharing"));
       if (adv) F.push(input("mtu", "mtu", "1500"));
       F.push(checks("", [box(c.v6share, "share ipv6", () => set({ v6share: !c.v6share }))]));
     } else if (role === "host") {
-      F.push(note("", "unavailable: NetworkManager can only share a connection (NAT + DHCP). An isolated or routed subnet with your own DHCP/DNS/PXE needs a standalone dnsmasq and firewall rules, which this panel doesn't manage.", "#e5c07b"));
+      F.push(note("", "unavailable: NetworkManager can only share a connection (NAT + DHCP). An isolated or routed subnet with your own DHCP/DNS/PXE needs a standalone dnsmasq and firewall rules, which this panel doesn't manage.", Pal.yellow));
     } else if (role === "bridge") {
       const cands = ifaces.filter(x => x.name !== i.name && x.type !== "vlan" && x.live_role !== "uplink");
       F.push(input("bridge", "br", "br0"));
-      F.push(checks("members", cands.length ? cands.map(x => box(c.members.indexOf(x.name) >= 0, x.name, () => set({ members: c.members.indexOf(x.name) >= 0 ? c.members.filter(y => y !== x.name) : c.members.concat([x.name]) }))) : [{ box: "", color: "#5c6370", label: "no other ports to add", toggle: () => {}, title: "" }]));
-      F.push(note("", "libvirt/qemu ports (vnet0, tap0) join a bridge themselves when a VM is started on it", "#5c6370"));
+      F.push(checks("members", cands.length ? cands.map(x => box(c.members.indexOf(x.name) >= 0, x.name, () => set({ members: c.members.indexOf(x.name) >= 0 ? c.members.filter(y => y !== x.name) : c.members.concat([x.name]) }))) : [{ box: "", color: Pal.overlay1, label: "no other ports to add", toggle: () => {}, title: "" }]));
+      F.push(note("", "libvirt/qemu ports (vnet0, tap0) join a bridge themselves when a VM is started on it", Pal.overlay1));
       F.push(cycle("bridge ipv4", "brIp", ["DHCP", "None (L2 only)"]));
       F.push(checks("", [box(c.stp, "spanning tree", () => set({ stp: !c.stp }))]));
     } else {
       F.push(note("", "link is set down and NetworkManager leaves it alone. Pick a role above to bring it back."));
     }
 
-    const tabs = roleList.map(r => ({ key: r[1], label: roleLabels[r[0]], desc: r[2], active: role === r[0], color: role === r[0] ? roleColors[r[0]] : "#5c6370", pick: () => setRole(r[0]) }));
-    const state = busyHere ? [spinner + " working", "#e5c07b"] : dirty ? ["● unsaved changes", "#e5c07b"]
-      : i.live_role === "off" ? ["○ down", "#5c6370"] : !i.carrier ? ["○ waiting for cable", "#e5c07b"]
-      : { uplink: ["● connected", "#89ca78"], share: ["◉ sharing", "#d19a66"], host: ["◉ serving", "#d55fde"], bridge: ["● bridged", "#61afef"] }[i.live_role];
+    const tabs = roleList.map(r => ({ key: r[1], label: roleLabels[r[0]], desc: r[2], active: role === r[0], color: role === r[0] ? roleColors[r[0]] : Pal.overlay1, pick: () => setRole(r[0]) }));
+    const state = busyHere ? [spinner + " working", Pal.yellow] : dirty ? ["● unsaved changes", Pal.yellow]
+      : i.live_role === "off" ? ["○ down", Pal.overlay1] : !i.carrier ? ["○ waiting for cable", Pal.yellow]
+      : { uplink: ["● connected", Pal.green], share: ["◉ sharing", Pal.peach], host: ["◉ serving", Pal.mauve], bridge: ["● bridged", Pal.blue] }[i.live_role];
 
     let info = [];
     const rate = rates[i.name];
@@ -593,8 +594,8 @@ Item {
       jobV = { title: j.title, right: j.done ? "[×]" : spinner + " " + Math.min(j.i + 1, j.steps.length) + "/" + j.steps.length,
         lines: j.steps.map((st, n) => {
           const done = st.state !== "wait", cur = !done && n === j.i && !j.done;
-          const col = st.state === "bad" ? "#ef596f" : st.state === "warn" ? "#e5c07b" : st.state === "ok" ? "#89ca78" : cur ? "#e5c07b" : "#404754";
-          return { mark: done ? (st.state === "bad" ? "✗" : st.state === "warn" ? "!" : "✓") : cur ? spinner : "·", label: st.l, result: done ? st.r : "", color: col, textColor: done || cur ? "#abb2bf" : "#5c6370" };
+          const col = st.state === "bad" ? Pal.red : st.state === "warn" ? Pal.yellow : st.state === "ok" ? Pal.green : cur ? Pal.yellow : Pal.surface2;
+          return { mark: done ? (st.state === "bad" ? "✗" : st.state === "warn" ? "!" : "✓") : cur ? spinner : "·", label: st.l, result: done ? st.r : "", color: col, textColor: done || cur ? Pal.subtext1 : Pal.overlay1 };
         }) };
     }
 
@@ -606,7 +607,7 @@ Item {
       empty: false, selName: i.name, roleColor: roleColors[role], state: state[0], stateColor: state[1],
       roleTabs: tabs, roleDesc: roleList.find(r => r[0] === role)[2], fields: F,
       applyLabel: hostRole ? "< unavailable >" : busyHere ? spinner + " applying" : dirty ? "< apply >" : "< reapply >",
-      applyColor: hostRole ? "#404754" : dirty ? "#2bbac5" : "#5c6370", applyEnabled: !hostRole && !busy,
+      applyColor: hostRole ? Pal.surface2 : dirty ? Pal.teal : Pal.overlay1, applyEnabled: !hostRole && !busy,
       dirty: dirty, canDelete: i.type === "vlan", hasInfo: info.length > 0, info: info,
       job: jobV, serving: serving, leases: leases, leaseCount: leases.length,
       pool: i.live_role === "share" ? ethNet(lc.gw4) + " · dhcp" : "",

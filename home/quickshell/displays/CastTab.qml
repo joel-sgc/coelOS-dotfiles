@@ -24,14 +24,14 @@ ColumnLayout {
     implicitWidth: rl.implicitWidth + 12
     implicitHeight: rl.implicitHeight
     radius: Globals.eyeCandyOff ? 0 : 2
-    color: on || (ra.containsMouse && !off) ? Pal.edge : "transparent"
+    color: on || (ra.containsMouse && !off) ? Pal.surface1 : "transparent"
     opacity: off ? 0.35 : 1
     Row {
       id: rl
       anchors.centerIn: parent
       spacing: 6
-      Mono { text: radio.on ? "(•)" : "( )"; color: radio.on ? Pal.blue : Pal.muted }
-      Mono { text: radio.label; color: radio.on ? Pal.fg : Pal.dim }
+      Mono { text: radio.on ? "(•)" : "( )"; color: radio.on ? Pal.blue : Pal.overlay1 }
+      Mono { text: radio.label; color: radio.on ? Pal.subtext1 : Pal.overlay2 }
     }
     MouseArea { id: ra; anchors.fill: parent; hoverEnabled: true; cursorShape: radio.off ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!radio.off) radio.picked() }
   }
@@ -49,11 +49,11 @@ ColumnLayout {
       legend: "nearby"
       rightLegend: ""
       rightData: [
-        Mono { text: be.scanning ? "scanning " + be.spinner : be.found.length + " found"; color: be.scanning ? Pal.yellow : Pal.muted },
+        Mono { text: be.scanning ? "scanning " + be.spinner : be.found.length + " found"; color: be.scanning ? Pal.yellow : Pal.overlay1 },
         TextButton {
           hPad: 4
           onClicked: be.scan()
-          Mono { text: "[↻]"; color: parent.parent.hovered ? Pal.fg : Pal.muted }
+          Mono { text: "[↻]"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay1 }
         }
       ]
 
@@ -73,7 +73,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: devLay.implicitHeight + 12
             radius: Globals.eyeCandyOff ? 0 : 4
-            color: sel ? Pal.raised : (devMouse.containsMouse ? Pal.raised : "transparent")
+            color: sel ? Pal.surface0 : (devMouse.containsMouse ? Pal.surface0 : "transparent")
             opacity: d.unsupported ? 0.5 : 1
 
             MouseArea {
@@ -93,13 +93,13 @@ ColumnLayout {
               ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                Mono { Layout.fillWidth: true; text: devRow.d.name; color: devRow.sel ? Pal.fg : Pal.dim; elide: Text.ElideRight }
-                Mono { Layout.fillWidth: true; text: devRow.d.model + " · " + devRow.d.proto; font.pixelSize: 11; color: Pal.muted; elide: Text.ElideRight }
+                Mono { Layout.fillWidth: true; text: devRow.d.name; color: devRow.sel ? Pal.subtext1 : Pal.overlay2; elide: Text.ElideRight }
+                Mono { Layout.fillWidth: true; text: devRow.d.model + " · " + devRow.d.proto; font.pixelSize: 11; color: Pal.overlay1; elide: Text.ElideRight }
               }
               Mono {
                 text: devRow.isLive ? "● casting" : devRow.d.unsupported ? "unsupported" : devRow.d.busy ? "busy" : devRow.d.pin ? "pin" : ""
                 font.pixelSize: 11
-                color: devRow.isLive ? Pal.green : (devRow.d.unsupported || devRow.d.busy) ? Pal.muted : Pal.yellow
+                color: devRow.isLive ? Pal.green : (devRow.d.unsupported || devRow.d.busy) ? Pal.overlay1 : Pal.yellow
               }
               Mono {
                 text: "▂▄▆█".slice(0, devRow.d.signal) + "·".repeat(4 - devRow.d.signal)
@@ -115,7 +115,7 @@ ColumnLayout {
           Layout.leftMargin: 6
           Layout.bottomMargin: 4
           text: "searching wi-fi direct + mdns " + be.spinner
-          color: Pal.muted
+          color: Pal.overlay1
         }
         Mono {
           visible: !be.scanning && be.found.length === 0
@@ -124,7 +124,7 @@ ColumnLayout {
           wrapMode: Text.Wrap
           textFormat: Text.StyledText
           text: "no displays found · turn on screen mirroring on the tv, then <font color=\"" + Pal.yellow + "\">r</font> rescan"
-          color: Pal.muted
+          color: Pal.overlay1
         }
       }
     }
@@ -152,7 +152,7 @@ ColumnLayout {
         columnSpacing: 10
         rowSpacing: 4
 
-        Mono { Layout.leftMargin: 4; text: "share"; color: Pal.muted }
+        Mono { Layout.leftMargin: 4; text: "share"; color: Pal.overlay1 }
         Flow {
           Layout.fillWidth: true
           spacing: 6
@@ -160,7 +160,7 @@ ColumnLayout {
           Radio { label: "extend · new display"; on: be.source === "extend"; onPicked: be.source = "extend" }
         }
 
-        Mono { Layout.leftMargin: 4; text: "quality"; color: Pal.muted }
+        Mono { Layout.leftMargin: 4; text: "quality"; color: Pal.overlay1 }
         Flow {
           Layout.fillWidth: true
           spacing: 6
@@ -176,7 +176,7 @@ ColumnLayout {
           }
         }
 
-        Mono { Layout.leftMargin: 4; text: "fps"; color: Pal.muted }
+        Mono { Layout.leftMargin: 4; text: "fps"; color: Pal.overlay1 }
         Flow {
           Layout.fillWidth: true
           spacing: 6
@@ -184,12 +184,12 @@ ColumnLayout {
           Radio { label: "60"; on: be.fps === 60; onPicked: be.fps = 60 }
         }
 
-        Mono { Layout.leftMargin: 4; text: "audio"; color: Pal.muted }
+        Mono { Layout.leftMargin: 4; text: "audio"; color: Pal.overlay1 }
         TextButton {
-          hoverColor: Pal.edge
+          hoverColor: Pal.surface1
           onClicked: be.audio = !be.audio
-          Mono { text: be.audio ? "[x]" : "[ ]"; color: be.audio ? Pal.green : Pal.muted }
-          Mono { text: be.audio ? "play on the tv" : "keep on the laptop"; color: Pal.fg }
+          Mono { text: be.audio ? "[x]" : "[ ]"; color: be.audio ? Pal.green : Pal.overlay1 }
+          Mono { text: be.audio ? "play on the tv" : "keep on the laptop"; color: Pal.subtext1 }
         }
       }
     }
@@ -200,7 +200,7 @@ ColumnLayout {
       padTop: 12; padSide: 10; padBottom: 6
       legend: "route"
       rightLegend: be.selDev ? be.selDev.proto : ""
-      rightColor: be.selDev && be.selDev.unsupported ? Pal.red : Pal.muted
+      rightColor: be.selDev && be.selDev.unsupported ? Pal.red : Pal.overlay1
 
       ColumnLayout {
         Layout.fillWidth: true
@@ -225,8 +225,8 @@ ColumnLayout {
             required property string modelData
             Layout.fillWidth: true
             spacing: 6
-            Mono { Layout.preferredWidth: 12; Layout.alignment: Qt.AlignTop; text: "→"; font.pixelSize: 11; color: Pal.muted }
-            Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: modelData; font.pixelSize: 11; color: Pal.dim }
+            Mono { Layout.preferredWidth: 12; Layout.alignment: Qt.AlignTop; text: "→"; font.pixelSize: 11; color: Pal.overlay1 }
+            Mono { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: modelData; font.pixelSize: 11; color: Pal.overlay2 }
           }
         }
       }
@@ -242,15 +242,15 @@ ColumnLayout {
     legend: "pair"
     legendColor: Pal.blue
     rightLegend: be.selDev && be.selDev.proto === "airplay" ? "airplay · pin" : "miracast · wps pin"
-    borderColor: be.pinErr ? Pal.red : Pal.faint
+    borderColor: be.pinErr ? Pal.red : Pal.surface2
 
     Mono {
       Layout.fillWidth: true
       Layout.bottomMargin: 10
       wrapMode: Text.Wrap
       textFormat: Text.StyledText
-      text: "enter the " + be.pinDigits + "-digit pin shown on <font color=\"" + Pal.fg + "\">" + (be.selDev ? be.selDev.name : "") + "</font>"
-      color: Pal.dim
+      text: "enter the " + be.pinDigits + "-digit pin shown on <font color=\"" + Pal.subtext1 + "\">" + (be.selDev ? be.selDev.name : "") + "</font>"
+      color: Pal.overlay2
     }
     RowLayout {
       spacing: 8
@@ -258,13 +258,13 @@ ColumnLayout {
       Rectangle {
         Layout.preferredWidth: 180
         Layout.preferredHeight: pinInput.implicitHeight + 10
-        color: pinInput.activeFocus ? Pal.raised : Pal.deep
-        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: pinInput.activeFocus ? Pal.blue : Pal.faint }
+        color: pinInput.activeFocus ? Pal.surface0 : Pal.crust
+        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: pinInput.activeFocus ? Pal.blue : Pal.surface2 }
         TextInput {
           id: pinInput
           anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
           verticalAlignment: TextInput.AlignVCenter
-          color: Pal.fg
+          color: Pal.subtext1
           font.family: Pal.mono
           font.pixelSize: 18
           font.letterSpacing: 4
@@ -285,7 +285,7 @@ ColumnLayout {
             visible: pinInput.text.length === 0
             anchors.verticalCenter: parent.verticalCenter
             text: be.pinDigits > 4 ? "••••" + " " + "•".repeat(be.pinDigits - 4) : "•".repeat(be.pinDigits)
-            font.pixelSize: 18; font.letterSpacing: 4; color: Pal.muted
+            font.pixelSize: 18; font.letterSpacing: 4; color: Pal.overlay1
           }
         }
       }
@@ -321,8 +321,8 @@ ColumnLayout {
           readonly property bool cur: index === be.step
           Layout.fillWidth: true
           spacing: 8
-          Mono { Layout.preferredWidth: 14; text: done ? "✓" : cur ? be.spinner : "·"; color: done ? Pal.green : cur ? Pal.yellow : Pal.faint }
-          Mono { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData; color: done ? Pal.dim : cur ? Pal.fg : Pal.muted }
+          Mono { Layout.preferredWidth: 14; text: done ? "✓" : cur ? be.spinner : "·"; color: done ? Pal.green : cur ? Pal.yellow : Pal.surface2 }
+          Mono { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData; color: done ? Pal.overlay2 : cur ? Pal.subtext1 : Pal.overlay1 }
         }
       }
     }
@@ -337,7 +337,7 @@ ColumnLayout {
     legend: "● casting"
     legendColor: Pal.green
     rightLegend: be.live ? be.fmtTime(be.now - be.live.start) : ""
-    rightColor: Pal.dim
+    rightColor: Pal.overlay2
     borderColor: Pal.green
 
     RowLayout {
@@ -346,18 +346,18 @@ ColumnLayout {
       Rectangle {
         Layout.preferredWidth: 40; Layout.preferredHeight: 40
         radius: Globals.eyeCandyOff ? 0 : 8
-        color: Pal.edge
-        PhIcon { anchors.centerIn: parent; name: be.liveDev ? be.liveDev.icon : "screencast"; font.pixelSize: 22; color: be.liveDev ? be.liveDev.color : Pal.fg }
+        color: Pal.surface1
+        PhIcon { anchors.centerIn: parent; name: be.liveDev ? be.liveDev.icon : "screencast"; font.pixelSize: 22; color: be.liveDev ? be.liveDev.color : Pal.subtext1 }
       }
       ColumnLayout {
         Layout.fillWidth: true
         spacing: 0
         Mono { Layout.fillWidth: true; text: be.liveDev ? be.liveDev.name : ""; elide: Text.ElideRight }
-        Mono { Layout.fillWidth: true; text: be.liveDev ? be.liveDev.model + " · " + be.liveDev.proto : ""; color: Pal.muted; elide: Text.ElideRight }
+        Mono { Layout.fillWidth: true; text: be.liveDev ? be.liveDev.model + " · " + be.liveDev.proto : ""; color: Pal.overlay1; elide: Text.ElideRight }
       }
       TextButton {
         onClicked: be.changeDevice()
-        Mono { text: "[change]"; color: parent.parent.hovered ? Pal.fg : Pal.dim }
+        Mono { text: "[change]"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay2 }
       }
     }
 
@@ -384,7 +384,7 @@ ColumnLayout {
           required property string modelData
           required property int index
           Layout.column: index % 2
-          color: index % 2 === 0 ? Pal.muted : Pal.fg
+          color: index % 2 === 0 ? Pal.overlay1 : Pal.subtext1
           text: modelData
         }
       }

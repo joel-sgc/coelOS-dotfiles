@@ -1,6 +1,7 @@
 import QtQuick
 import "../.."
 import QtQuick.Layouts
+import "../../widgets"
 
 // ===== SPARKLINE =====
 // Reusable bottom-aligned bar-chart column renderer, used by
@@ -14,7 +15,7 @@ Item {
   id: sparkRoot
 
   property var values: [] // 0..1 fractions, one per bar, oldest first
-  property color barColor: "#89ca78"
+  property color barColor: Pal.green
   property real minOpacity: 1
   property real maxOpacity: 1
 

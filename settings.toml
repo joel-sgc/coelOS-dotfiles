@@ -13,6 +13,17 @@
 # Missing or broken values fall back to the defaults in home/hyprland/hyprland.lua,
 # so a typo here can't break the session. Check syntax with:  coel-settings validate
 
+# ---------------------------------------------------------------- theme
+# Unlike everything else in this file, this one needs a rebuild
+# (nixos-rebuild switch) to take effect: these colors are read once by Nix
+# at build time and baked into GTK/Qt/terminal/quickshell config, not
+# re-read by a running service the way idle/sounds/modes are.
+# One of the file names under home/theme/palettes/ (no ".nix"), e.g.
+# "onedark" or "catppuccin-mocha". An unknown or missing value falls back
+# to "onedark" (home/theme/default.nix).
+[theme]
+active = "onedark"
+
 # ---------------------------------------------------------------- display
 [display]
 # Default scale for any monitor entry below that doesn't set its own.

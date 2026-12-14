@@ -23,7 +23,7 @@ Item {
 
   function connect() { if (!busy) browser.connectUri(input.text); }
 
-  Rectangle { anchors.fill: parent; color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62) }
+  Rectangle { anchors.fill: parent; color: Qt.alpha(Pal.scrim, 0.62) }
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onClicked: dialog.browser.connectClose(); onWheel: wheel => wheel.accepted = true }
 
   Rectangle {
@@ -31,8 +31,8 @@ Item {
     width: Math.min(560, parent.width - 40)
     height: column.implicitHeight + 34
     radius: 16
-    color: Pal.card
-    border { width: 1; color: Pal.faint }
+    color: Pal.base
+    border { width: 1; color: Pal.surface2 }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true }
 
     ColumnLayout {
@@ -42,30 +42,30 @@ Item {
 
       RowLayout {
         spacing: 10
-        PhIcon { name: "plugs-connected"; color: Pal.cyan; font.pixelSize: 16 }
+        PhIcon { name: "plugs-connected"; color: Pal.teal; font.pixelSize: 16 }
         Mono { text: "Connect to server"; font.weight: Font.Medium; Layout.fillWidth: true }
-        Mono { text: "[esc]"; color: Pal.muted }
+        Mono { text: "[esc]"; color: Pal.overlay1 }
       }
 
       Rectangle {
         Layout.fillWidth: true
         height: 34
         radius: 6
-        color: input.activeFocus ? Pal.raised : "#21252b"
-        border { width: 1; color: dialog.state && dialog.state.problem ? Pal.red : input.activeFocus ? Pal.blue : Pal.faint }
+        color: input.activeFocus ? Pal.surface0 : Pal.mantle
+        border { width: 1; color: dialog.state && dialog.state.problem ? Pal.red : input.activeFocus ? Pal.blue : Pal.surface2 }
         TextInput {
           id: input
           anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
           verticalAlignment: TextInput.AlignVCenter
           font { family: Pal.mono; pixelSize: 13 }
-          color: Pal.fg
+          color: Pal.subtext1
           selectionColor: Pal.blue
-          selectedTextColor: Pal.card
+          selectedTextColor: Pal.base
           clip: true
           enabled: !dialog.busy
           Keys.onEscapePressed: dialog.browser.connectClose()
           onAccepted: dialog.connect()
-          Mono { visible: input.text === "" && !input.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "sftp://user@host/path"; color: Pal.muted }
+          Mono { visible: input.text === "" && !input.activeFocus; anchors.verticalCenter: parent.verticalCenter; text: "sftp://user@host/path"; color: Pal.overlay1 }
         }
       }
 
@@ -73,7 +73,7 @@ Item {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
-        color: dialog.state && dialog.state.problem ? Pal.red : dialog.busy ? Pal.yellow : Pal.muted
+        color: dialog.state && dialog.state.problem ? Pal.red : dialog.busy ? Pal.yellow : Pal.overlay1
         text: dialog.busy ? "connecting to " + dialog.browser.connecting.label + "…"
           : dialog.state && dialog.state.problem ? dialog.state.problem
           : "sftp:// · smb:// · davs:// · ftp:// · nfs://   or   \\\\server\\share   or   user@host:/path"
@@ -84,7 +84,7 @@ Item {
         Layout.fillWidth: true
         visible: dialog.browser.servers.length > 0
         spacing: 2
-        Mono { text: "recent"; color: Pal.muted; font.pixelSize: 11; bottomPadding: 4 }
+        Mono { text: "recent"; color: Pal.overlay1; font.pixelSize: 11; bottomPadding: 4 }
         Repeater {
           model: dialog.browser.servers
           Rectangle {
@@ -92,9 +92,9 @@ Item {
             width: parent.width
             height: 28
             radius: 6
-            color: rowArea.containsMouse ? Pal.edge : "transparent"
-            PhIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "hard-drives"; color: Pal.dim; font.pixelSize: 13 }
-            Mono { x: 32; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: modelData; color: "#9da5b4" }
+            color: rowArea.containsMouse ? Pal.surface1 : "transparent"
+            PhIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "hard-drives"; color: Pal.overlay2; font.pixelSize: 13 }
+            Mono { x: 32; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: modelData; color: Pal.subtext0 }
             MouseArea {
               id: rowArea
               anchors.fill: parent
@@ -112,16 +112,16 @@ Item {
         Item { Layout.fillWidth: true }
         Rectangle {
           implicitWidth: cancelRow.implicitWidth + 24; implicitHeight: 26; radius: 5
-          color: cancelArea.containsMouse ? Pal.faint : "transparent"
-          border { width: 1; color: Pal.faint }
+          color: cancelArea.containsMouse ? Pal.surface2 : "transparent"
+          border { width: 1; color: Pal.surface2 }
           Row { id: cancelRow; anchors.centerIn: parent; spacing: 6; Mono { text: dialog.busy ? "stop" : "cancel" } Mono { text: "esc"; color: Pal.yellow } }
           MouseArea { id: cancelArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dialog.browser.connectClose() }
         }
         Rectangle {
           implicitWidth: goRow.implicitWidth + 24; implicitHeight: 26; radius: 5
           opacity: dialog.busy ? 0.5 : 1
-          color: goArea.containsMouse && !dialog.busy ? "#74b6fb" : Pal.blue
-          Row { id: goRow; anchors.centerIn: parent; spacing: 6; Mono { text: "connect"; color: Pal.card; font.weight: Font.Medium } Mono { text: "⏎"; color: Pal.card } }
+          color: goArea.containsMouse && !dialog.busy ? Pal.lavender : Pal.blue
+          Row { id: goRow; anchors.centerIn: parent; spacing: 6; Mono { text: "connect"; color: Pal.base; font.weight: Font.Medium } Mono { text: "⏎"; color: Pal.base } }
           MouseArea { id: goArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dialog.connect() }
         }
       }

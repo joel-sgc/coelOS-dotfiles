@@ -1,7 +1,8 @@
 { lib, pkgs, ... }:
 
 let
-  theme = import ../home/theme/onedark.nix;
+  shared = import ../home/theme/default.nix;
+  inherit (shared) tty;
 
   # "#rrggbb" -> "r,g,b" (decimal), the form kmscon's palette-* keys take.
   hexDigit = c: lib.lists.findFirstIndex (x: x == c) null (lib.stringToCharacters "0123456789abcdef");
@@ -42,24 +43,24 @@ in
     extraConfig = ''
       font-size=12
       palette=custom
-      palette-background=${rgb theme.bg}
-      palette-foreground=${rgb theme.fg}
-      palette-black=${rgb theme.bg}
-      palette-red=${rgb theme.red}
-      palette-green=${rgb theme.green}
-      palette-yellow=${rgb theme.yellow}
-      palette-blue=${rgb theme.blue}
-      palette-magenta=${rgb theme.purple}
-      palette-cyan=${rgb theme.cyan}
-      palette-light-grey=${rgb theme.fg}
-      palette-dark-grey=${rgb theme.comment}
-      palette-light-red=${rgb theme.red}
-      palette-light-green=${rgb theme.green}
-      palette-light-yellow=${rgb theme.yellow}
-      palette-light-blue=${rgb theme.blue}
-      palette-light-magenta=${rgb theme.purple}
-      palette-light-cyan=${rgb theme.cyan}
-      palette-white=${rgb theme.fg}
+      palette-background=${rgb tty.background}
+      palette-foreground=${rgb tty.foreground}
+      palette-black=${rgb tty.black}
+      palette-red=${rgb tty.red}
+      palette-green=${rgb tty.green}
+      palette-yellow=${rgb tty.yellow}
+      palette-blue=${rgb tty.blue}
+      palette-magenta=${rgb tty.magenta}
+      palette-cyan=${rgb tty.cyan}
+      palette-light-grey=${rgb tty.lightGrey}
+      palette-dark-grey=${rgb tty.darkGrey}
+      palette-light-red=${rgb tty.red}
+      palette-light-green=${rgb tty.green}
+      palette-light-yellow=${rgb tty.yellow}
+      palette-light-blue=${rgb tty.blue}
+      palette-light-magenta=${rgb tty.magenta}
+      palette-light-cyan=${rgb tty.cyan}
+      palette-white=${rgb tty.white}
     '';
   };
 }

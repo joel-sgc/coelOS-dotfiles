@@ -251,7 +251,7 @@ PanelWindow {
 
   Rectangle {
     anchors.fill: parent
-    color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.62)
+    color: Qt.alpha(Pal.scrim, 0.62)
     MouseArea { anchors.fill: parent }
   }
 
@@ -290,9 +290,9 @@ PanelWindow {
     y: Math.max(24, (root.height - height) / 2)
     height: body.implicitHeight + 20
     radius: Globals.eyeCandyOff ? 0 : 16
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: root.phase === "done" ? Pal.green : Pal.faint
+    border.color: root.phase === "done" ? Pal.green : Pal.surface2
     Behavior on border.color { ColorAnimation { duration: Globals.eyeCandyOff ? 0 : 200 } }
 
     MouseArea { anchors.fill: parent }
@@ -309,11 +309,11 @@ PanelWindow {
         spacing: 8
         PhIcon { name: "fingerprint"; font.pixelSize: 15; color: Pal.blue }
         Mono { text: root.mode === "remove" ? "remove fingerprint" : "enroll fingerprint"; font.weight: Font.Medium; color: Pal.blue }
-        Mono { text: "─ fprintd ─"; color: Pal.muted }
+        Mono { text: "─ fprintd ─"; color: Pal.overlay1 }
         Item { Layout.fillWidth: true }
         TextButton {
           onClicked: root.close()
-          Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.muted }
+          Mono { text: "[×]"; color: parent.parent.hovered ? Pal.red : Pal.overlay1 }
         }
       }
 
@@ -321,7 +321,7 @@ PanelWindow {
         Layout.fillWidth: true
         elide: Text.ElideRight
         text: root.device !== "" ? root.device : "fingerprint sensor"
-        color: Pal.muted
+        color: Pal.overlay1
       }
 
       // finger picker
@@ -341,7 +341,7 @@ PanelWindow {
             Layout.preferredWidth: 1
             padTop: 14; padSide: 6; padBottom: 8
             legend: modelData + " hand"
-            borderColor: Math.floor(root.sel / 5) === index ? Pal.blue : Pal.faint
+            borderColor: Math.floor(root.sel / 5) === index ? Pal.blue : Pal.surface2
 
             Repeater {
               model: root.fingers.slice(handBox.index * 5, handBox.index * 5 + 5)
@@ -355,13 +355,13 @@ PanelWindow {
                 Layout.fillWidth: true
                 implicitHeight: 24
                 radius: Globals.eyeCandyOff ? 0 : 2
-                color: root.armed === modelData.id || root.armed === "all" && has ? Qt.rgba(239 / 255, 89 / 255, 111 / 255, 0.18)
-                  : isSel ? Pal.edge : "transparent"
+                color: root.armed === modelData.id || root.armed === "all" && has ? Qt.alpha(Pal.red, 0.18)
+                  : isSel ? Pal.surface1 : "transparent"
 
                 Mono {
                   anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
                   text: (fingerRow.isSel ? "❯ " : "  ") + fingerRow.modelData.label
-                  color: fingerRow.has ? Pal.green : fingerRow.isSel ? Pal.fg : Pal.dim
+                  color: fingerRow.has ? Pal.green : fingerRow.isSel ? Pal.subtext1 : Pal.overlay2
                 }
                 PhIcon {
                   visible: fingerRow.has
@@ -393,7 +393,7 @@ PanelWindow {
           : root.listError !== "" ? root.listError
           : root.note !== "" ? root.note
           : root.enrolled.length + " enrolled"
-        color: root.listError !== "" || root.note !== "" && root.noteIsError ? Pal.red : Pal.dim
+        color: root.listError !== "" || root.note !== "" && root.noteIsError ? Pal.red : Pal.overlay2
       }
 
       // sensor
@@ -411,7 +411,7 @@ PanelWindow {
           diameter: 84; glyphSize: 40
           progress: root.progress
           arcColor: root.ringColor
-          glyphColor: root.phase === "enroll" && root.tone === "listening" ? Pal.dim : root.ringColor
+          glyphColor: root.phase === "enroll" && root.tone === "listening" ? Pal.overlay2 : root.ringColor
           halo: root.phase === "enroll" && root.tone === "listening"
         }
         Mono {
@@ -420,12 +420,12 @@ PanelWindow {
           horizontalAlignment: Text.AlignHCenter
           wrapMode: Text.Wrap
           text: root.status
-          color: root.phase === "enroll" && root.tone === "listening" ? Pal.fg : root.ringColor
+          color: root.phase === "enroll" && root.tone === "listening" ? Pal.subtext1 : root.ringColor
         }
         Mono {
           Layout.alignment: Qt.AlignHCenter
           text: root.user
-          color: Pal.muted
+          color: Pal.overlay1
         }
       }
 
@@ -450,7 +450,7 @@ PanelWindow {
             else if (root.phase === "pick") root.close();
             else root.phase = "pick";
           }
-          Mono { text: root.phase === "enroll" ? "< cancel >" : root.phase === "pick" ? "< close >" : "< back >"; color: parent.parent.hovered ? Pal.fg : Pal.dim }
+          Mono { text: root.phase === "enroll" ? "< cancel >" : root.phase === "pick" ? "< close >" : "< back >"; color: parent.parent.hovered ? Pal.subtext1 : Pal.overlay2 }
         }
         Rectangle {
           id: primary
@@ -460,14 +460,14 @@ PanelWindow {
           Layout.preferredWidth: primaryText.implicitWidth + 20
           Layout.preferredHeight: primaryText.implicitHeight
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: !usable ? Pal.muted : root.mode === "remove" ? Pal.red : Pal.blue
+          color: !usable ? Pal.overlay1 : root.mode === "remove" ? Pal.red : Pal.blue
           opacity: usable ? 1 : 0.5
           Mono {
             id: primaryText
             anchors.centerIn: parent
             text: root.mode === "remove" ? (root.armed === root.selected.id ? "< confirm remove >" : "< remove >") : "< enroll >"
             font.weight: Font.Medium
-            color: Pal.card
+            color: Pal.base
           }
           MouseArea {
             anchors.fill: parent

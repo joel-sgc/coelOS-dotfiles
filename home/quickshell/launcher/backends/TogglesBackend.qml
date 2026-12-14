@@ -117,9 +117,10 @@ Item {
     // reach Hyprland's own window decoration, not anything Quickshell
     // paints itself.
     Globals.eyeCandyOff = off;
+    const rgba = c => c.toString().slice(1) + "ee";
     const cfg = off
-      ? "animations = { enabled = false }, decoration = { blur = { enabled = false }, rounding = 0 }, general = { col = { active_border = 'rgba(5c6370ee)' } }"
-      : "animations = { enabled = true }, decoration = { blur = { enabled = true }, rounding = 8 }, general = { col = { active_border = { colors = { 'rgba(61afefee)', 'rgba(e5c07bee)' }, angle = 45 } } }";
+      ? "animations = { enabled = false }, decoration = { blur = { enabled = false }, rounding = 0 }, general = { col = { active_border = 'rgba(" + rgba(Pal.overlay1) + ")' } }"
+      : "animations = { enabled = true }, decoration = { blur = { enabled = true }, rounding = 8 }, general = { col = { active_border = { colors = { 'rgba(" + rgba(Pal.blue) + ")', 'rgba(" + rgba(Pal.yellow) + ")' }, angle = 45 } } }";
     eyeCandyProc.command = ["hyprctl", "eval", "hl.config({ " + cfg + " })"];
     eyeCandyProc.running = true;
   }

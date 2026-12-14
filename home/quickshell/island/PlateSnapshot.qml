@@ -1,6 +1,7 @@
 import QtQuick
 import ".."
 import "Parts.js" as P
+import "../widgets"
 
 // A frame from the printer's camera. `src` is a file:// URL to the latest JPEG
 // (see sources/PrinterSource.qml); with none yet, a flat build plate stands in.
@@ -17,7 +18,7 @@ Rectangle {
   // one has loaded. Users size one dimension and derive the other from this.
   readonly property real aspect: img.status === Image.Ready && img.implicitHeight > 0
     ? img.implicitWidth / img.implicitHeight : 16 / 9
-  color: "#1e2127"
+  color: Pal.crust
   radius: Globals.eyeCandyOff ? 0 : (wide ? 6 : 3)
   clip: true
 

@@ -17,7 +17,7 @@ let
     hash = "sha256-rZ9Vw9WPGNaJBGHKU40F6cBIYQ1JFtSKPDrheazKkPY=";
   };
 
-  theme = import ./theme/onedark.nix;
+  shared = import ./theme/default.nix;
 in
 {
   programs.micro = {
@@ -38,7 +38,7 @@ in
       tabsize = 2;
       # Hand-rolled, not micro's bundled "one-dark" -- that's the canonical
       # Atom values (#21252C bg, #C678DD purple, #98C379 green), not
-      # tal7aouy's tweaked ones (home/theme/onedark.nix). Same gap as
+      # tal7aouy's tweaked ones (home/theme/palettes/onedark.nix). Same gap as
       # ghostty's bundled "Atom One Dark". Built below from the bundled
       # one's own role structure, substituting our verified palette.
       colorscheme = "onedark-tal7aouy";
@@ -55,48 +55,9 @@ in
   xdg.configFile."micro/plug/lsp".source = lspPlugin;
 
   # Role structure mirrors micro's own bundled one-dark.micro (see comment
-  # on `colorscheme` above), just re-pointed at the verified tal7aouy values.
-  xdg.configFile."micro/colorschemes/onedark-tal7aouy.micro".text = ''
-    color-link default "${theme.fg},${theme.bg}"
-    color-link color-column "${theme.surface}"
-    color-link comment "${theme.comment}"
-    color-link constant "${theme.purple}"
-    color-link constant.number "${theme.yellow}"
-    color-link constant.string "${theme.green}"
-    color-link constant.string.char "${theme.green}"
-    color-link constant.specialChar "${theme.yellow}"
-    color-link current-line-number "${theme.fg},${theme.bg}"
-    color-link cursor-line "${theme.surface}"
-    color-link divider "${theme.fg}"
-    color-link error "${theme.error}"
-    color-link diff-added "${theme.green}"
-    color-link diff-modified "${theme.yellow}"
-    color-link diff-deleted "${theme.error}"
-    color-link gutter-error "${theme.error}"
-    color-link gutter-warning "${theme.yellow}"
-    color-link hlsearch "${theme.bg},${theme.yellow}"
-    color-link identifier "${theme.blue}"
-    color-link identifier.class "${theme.purple}"
-    color-link identifier.var "${theme.purple}"
-    color-link indent-char "${theme.comment}"
-    color-link line-number "${theme.comment},${theme.bg}"
-    color-link preproc "${theme.orange}"
-    color-link special "${theme.orange}"
-    color-link statement "${theme.purple}"
-    color-link statusline "${theme.bg},${theme.fg}"
-    color-link symbol "${theme.orange}"
-    color-link symbol.brackets "${theme.fg}"
-    color-link symbol.operator "${theme.purple}"
-    color-link symbol.tag "${theme.orange}"
-    color-link tabbar "${theme.fg},${theme.surface}"
-    color-link todo "${theme.comment}"
-    color-link type "${theme.cyan}"
-    color-link type.keyword "${theme.purple}"
-    color-link underlined "${theme.blue}"
-    color-link match-brace "${theme.bg},${theme.purple}"
-    color-link tab-error "${theme.error}"
-    color-link trailingws "${theme.error}"
-  '';
+  # on `colorscheme` above), just re-pointed at the active palette
+  # (home/theme/layers/micro.nix).
+  xdg.configFile."micro/colorschemes/onedark-tal7aouy.micro".text = shared.micro;
 
   # Extends micro's bundled typescript.yaml with coverage the stock ruleset
   # lacks for a JSX-heavy codebase: JSX/TSX tag names, decorators, and a few

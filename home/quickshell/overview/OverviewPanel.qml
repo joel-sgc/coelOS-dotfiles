@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Wayland
 import ".."
+import "../widgets"
 
 // ===== WORKSPACE OVERVIEW =====
 // (Design: example/Workspace Overview.dc.html.) The five rows of the workspace grid
@@ -72,18 +73,18 @@ FocusScope {
   readonly property real zoomS: screenW / tileW
   readonly property real chrome: Math.max(0, Math.min(1, (t - 0.35) / 0.65))
 
-  readonly property color cBg: "#282c34"          // the panel's own background
-  readonly property color cTile: "#21252b"
-  readonly property color cRing: "#3b414d"
+  readonly property color cBg: Pal.base          // the panel's own background
+  readonly property color cTile: Pal.mantle
+  readonly property color cRing: Pal.surface2 // closest named tone to the old literal (#3b414d); same "idle border/accent" role
   readonly property color cShade: "#14161a"
-  readonly property color cPanel: "#21252b"
-  readonly property color cFg: "#abb2bf"
-  readonly property color cMute: "#5c6370"
-  readonly property color cDim: "#3e4451"
-  readonly property color cAccent: "#61afef"
-  readonly property color cGreen: "#89ca78"
-  readonly property color cYellow: "#e5c07b"
-  readonly property color cRed: "#ef596f"
+  readonly property color cPanel: Pal.mantle
+  readonly property color cFg: Pal.subtext1
+  readonly property color cMute: Pal.overlay1
+  readonly property color cDim: Pal.surface2
+  readonly property color cAccent: Pal.blue
+  readonly property color cGreen: Pal.green
+  readonly property color cYellow: Pal.yellow
+  readonly property color cRed: Pal.red
 
   readonly property int rowCount: 5
   function desksOf(row) { return rows[row] ? rows[row].desks : []; }
@@ -478,7 +479,7 @@ FocusScope {
               color: "transparent"
               opacity: ov.chrome
               border.width: 1 * ov.u
-              border.color: tile.isCur && !tile.isSel ? Qt.rgba(0.537, 0.792, 0.47, 0.6) : ov.cRing
+              border.color: tile.isCur && !tile.isSel ? Qt.alpha(Pal.green, 0.6) : ov.cRing
               visible: !tile.isSel
             }
 
@@ -591,7 +592,7 @@ FocusScope {
               }
               Text {
                 text: tile.desk ? String(tile.desk.col) : ""
-                color: tile.isSel ? ov.cAccent : "#7f848e"
+                color: tile.isSel ? ov.cAccent : Pal.overlay2
                 font.family: "JetBrains Mono"; font.pixelSize: Math.round(10.5 * ov.u)
               }
               Text {
@@ -622,7 +623,7 @@ FocusScope {
     gradient: Gradient {
       orientation: Gradient.Horizontal
       GradientStop { position: 0; color: ov.cBg }
-      GradientStop { position: 1; color: Qt.rgba(0.157, 0.173, 0.204, 0) }
+      GradientStop { position: 1; color: Qt.alpha(Pal.base, 0) }
     }
   }
   Rectangle {
@@ -631,7 +632,7 @@ FocusScope {
     opacity: ov.chrome
     gradient: Gradient {
       orientation: Gradient.Horizontal
-      GradientStop { position: 0; color: Qt.rgba(0.157, 0.173, 0.204, 0) }
+      GradientStop { position: 0; color: Qt.alpha(Pal.base, 0) }
       GradientStop { position: 1; color: ov.cBg }
     }
   }
@@ -647,7 +648,7 @@ FocusScope {
     color: ov.cTile
     opacity: ov.chrome
     border.width: Math.max(1, ov.u)
-    border.color: ov.query === "" ? ov.cRing : ov.hitWindows ? "#88e5c07b" : "#88ef596f"
+    border.color: ov.query === "" ? ov.cRing : ov.hitWindows ? Qt.alpha(Pal.yellow, 0.53) : Qt.alpha(Pal.red, 0.53)
 
     Row {
       anchors.verticalCenter: parent.verticalCenter
@@ -719,7 +720,7 @@ FocusScope {
       delegate: Text {
         required property var modelData
         textFormat: Text.StyledText
-        text: "<font color='#e5c07b'>" + modelData.k + "</font> " + modelData.l
+        text: "<font color='" + Pal.yellow + "'>" + modelData.k + "</font> " + modelData.l
         color: ov.cMute
         font.family: "JetBrains Mono"; font.pixelSize: Math.round(11 * ov.u)
       }
@@ -735,7 +736,7 @@ FocusScope {
     width: ov.dragWin ? Math.max(ov.dragWin.w * ov.shrink, 24 * ov.u) : 0
     height: ov.dragWin ? Math.max(ov.dragWin.h * ov.shrink, 16 * ov.u) : 0
     radius: Globals.eyeCandyOff ? 0 : 5 * ov.u
-    color: Qt.rgba(0.2, 0.22, 0.27, 0.92)
+    color: Qt.alpha(Pal.track, 0.92)
     border.width: 2 * ov.u
     border.color: ov.cAccent
     Text {

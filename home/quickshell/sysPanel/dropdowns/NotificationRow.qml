@@ -3,6 +3,7 @@ import "../.."
 import QtQuick.Layouts
 
 import "../Phosphor.js" as Phosphor
+import "../../widgets"
 
 // One notification row inside NotificationsDropdown.qml's list view.
 // `nRoot` is passed in explicitly (rather than relying on the
@@ -53,7 +54,7 @@ Item {
   Rectangle {
     anchors.fill: parent
     radius: Globals.eyeCandyOff ? 0 : 6
-    color: rowRoot.selected ? "#2f343e" : (mouseArea.containsMouse ? "#2f343e" : "transparent")
+    color: rowRoot.selected ? Pal.surface1 : (mouseArea.containsMouse ? Pal.surface1 : "transparent")
     border.width: 1
     // Critical always wins (red), regardless of selection; otherwise
     // selected gets the accent blue; every other card still gets a
@@ -180,7 +181,7 @@ Item {
         width: parent.width
         height: 120
         radius: Globals.eyeCandyOff ? 0 : 4
-        color: "#21252b"
+        color: Pal.mantle
         border.width: 1
         border.color: nRoot.hoverColor
         clip: true

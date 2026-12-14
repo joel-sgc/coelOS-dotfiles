@@ -4,5 +4,5 @@ import QtQuick
 Text {
   font.family: Pal.mono
   font.pixelSize: 12
-  color: Pal.fg
+  color: Pal.subtext1
 }

@@ -6,6 +6,7 @@ import Quickshell.Services.Pipewire
 import "../Phosphor.js" as Phosphor
 import "../components"
 import "../../services"
+import "../../widgets"
 
 // ===== AUDIO DROPDOWN =====
 // Phase 5b: real data/actions, replacing phase 5a's hardcoded layout.
@@ -41,10 +42,10 @@ import "../../services"
 Item {
   id: dropdownRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   property bool popupOpen: false
 
   signal closeRequested()
@@ -455,7 +456,7 @@ Item {
         width: parent.width
         label: "output"
         labelColor: dropdownRoot.devFocus === "out" ? dropdownRoot.colors[0] : dropdownRoot.mutedColor
-        borderColor: dropdownRoot.devFocus === "out" ? "#4b5263" : dropdownRoot.hoverColor
+        borderColor: dropdownRoot.devFocus === "out" ? Pal.overlay0 : dropdownRoot.hoverColor
         paddingTop: 10
         paddingBottom: 6
         paddingSide: 4
@@ -497,7 +498,7 @@ Item {
         width: parent.width
         label: "input"
         labelColor: dropdownRoot.devFocus === "in" ? dropdownRoot.colors[0] : dropdownRoot.mutedColor
-        borderColor: dropdownRoot.devFocus === "in" ? "#4b5263" : dropdownRoot.hoverColor
+        borderColor: dropdownRoot.devFocus === "in" ? Pal.overlay0 : dropdownRoot.hoverColor
         paddingTop: 10
         paddingBottom: 6
         paddingSide: 4
@@ -560,7 +561,7 @@ Item {
                   width: 7
                   height: 10
                   radius: Globals.eyeCandyOff ? 0 : 1
-                  color: index < meterBar.lit ? (index < 20 ? dropdownRoot.colors[3] : index < 25 ? dropdownRoot.colors[2] : dropdownRoot.colors[1]) : "#353b45"
+                  color: index < meterBar.lit ? (index < 20 ? dropdownRoot.colors[3] : index < 25 ? dropdownRoot.colors[2] : dropdownRoot.colors[1]) : Pal.track
                 }
               }
             }
@@ -607,7 +608,7 @@ Item {
             width: parent.width
             height: 22
             radius: Globals.eyeCandyOff ? 0 : 2
-            color: sel ? "#2f343e" : (cardMouse.containsMouse ? "#2f343e" : "transparent")
+            color: sel ? Pal.surface1 : (cardMouse.containsMouse ? Pal.surface1 : "transparent")
 
             MouseArea {
               id: cardMouse
@@ -699,7 +700,7 @@ Item {
           color: dropdownRoot.colors[2]
           font.family: "JetBrains Mono"
           font.pixelSize: 13
-          Rectangle { z: -1; anchors.fill: parent; color: "#282c34" }
+          Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
         }
 
         ColumnLayout {

@@ -1,5 +1,6 @@
 import QtQuick
 import "../.."
+import "../../widgets"
 
 // ===== DISK ROW =====
 // One mount entry in SystemDropdown.qml's disks section -- two lines,
@@ -15,10 +16,10 @@ Item {
   id: diskRoot
 
   property var disk: ({ mount: "", device: "", meta: "", usedGb: 0, totalGb: 1, freeGb: 0 })
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
   // Width of the fixed right-hand column (free-space text / used-total
   // text) -- both lines anchor to this same column so they line up.
   property int rightColWidth: 72
@@ -62,7 +63,7 @@ Item {
     y: line1.implicitHeight + 1
     width: parent.width - diskRoot.rightColWidth - diskRoot.rightColGap
     height: 8
-    Rectangle { anchors.fill: parent; radius: Globals.eyeCandyOff ? 0 : 1; color: "#353b45" }
+    Rectangle { anchors.fill: parent; radius: Globals.eyeCandyOff ? 0 : 1; color: Pal.track }
     Rectangle {
       anchors.left: parent.left
       anchors.top: parent.top

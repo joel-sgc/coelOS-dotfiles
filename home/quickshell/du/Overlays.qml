@@ -10,7 +10,7 @@ import "Du.js" as D
 Rectangle {
   id: scrim
   visible: DiskUsage.overlay !== ""
-  color: Qt.rgba(24 / 255, 26 / 255, 31 / 255, 0.66)
+  color: Qt.alpha(Pal.scrim, 0.66)
 
   readonly property string kind: DiskUsage.overlay
   readonly property var rows: DiskUsage.acting
@@ -19,9 +19,9 @@ Rectangle {
   readonly property bool rooted: rows.some(r => r.root)
   readonly property string many: rows.length === 1 ? "it" : rows.length + " items"
   readonly property var heads: ({
-    trash: { icon: "trash", color: Pal.orange, title: "move " + many + " to Trash?" },
+    trash: { icon: "trash", color: Pal.peach, title: "move " + many + " to Trash?" },
     delete: { icon: "warning", color: Pal.red, title: "delete " + many + " forever?" },
-    nix: { icon: "lock-simple", color: Pal.cyan, title: "that’s the Nix store" },
+    nix: { icon: "lock-simple", color: Pal.teal, title: "that’s the Nix store" },
     info: { icon: "info", color: Pal.blue, title: DiskUsage.info ? DiskUsage.info.name : "info" },
     clean: { icon: "broom", color: Pal.yellow, title: DiskUsage.cleanAsk ? DiskUsage.cleanAsk.label : "" },
   })
@@ -43,7 +43,7 @@ Rectangle {
         Layout.preferredWidth: key ? 130 : -1
         textFormat: Text.PlainText
         wrapMode: Text.WrapAnywhere
-        color: key ? Pal.muted : Pal.fg
+        color: key ? Pal.overlay1 : Pal.subtext1
         text: parent.pairs[Math.floor(index / 2)] ? parent.pairs[Math.floor(index / 2)][index % 2] : ""
       }
     }
@@ -54,9 +54,9 @@ Rectangle {
     width: scrim.kind === "nix" ? 600 : 560
     height: body.implicitHeight + 32
     radius: Globals.eyeCandyOff ? 0 : 14
-    color: Pal.card
+    color: Pal.base
     border.width: 1
-    border.color: Pal.faint
+    border.color: Pal.surface2
 
     MouseArea { anchors.fill: parent }
 
@@ -70,7 +70,7 @@ Rectangle {
         spacing: 10
         PhIcon { name: scrim.head.icon; color: scrim.head.color; font.pixelSize: 16 }
         Mono { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: scrim.head.title; color: scrim.head.color; font.weight: Font.Medium }
-        Mono { text: "[esc]"; color: Pal.muted }
+        Mono { text: "[esc]"; color: Pal.overlay1 }
       }
 
       // ---- what is about to go ----
@@ -79,7 +79,7 @@ Rectangle {
         Layout.fillWidth: true
         implicitHeight: list.implicitHeight + 16
         radius: Globals.eyeCandyOff ? 0 : 6
-        color: Pal.deep
+        color: Pal.crust
         Column {
           id: list
           anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; leftMargin: 10; rightMargin: 10 }
@@ -93,10 +93,10 @@ Rectangle {
               spacing: 10
               PhIcon { name: item.modelData.dir ? "folder" : "file"; fill: item.modelData.dir; color: Pal[D.colorName(item.modelData.cat || "other")]; font.pixelSize: 13 }
               Mono { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: item.modelData.path }
-              Mono { text: D.fmt(item.modelData.size); color: Pal.muted }
+              Mono { text: D.fmt(item.modelData.size); color: Pal.overlay1 }
             }
           }
-          Mono { visible: scrim.rows.length > 5; text: "+ " + (scrim.rows.length - 5) + " more"; color: Pal.muted }
+          Mono { visible: scrim.rows.length > 5; text: "+ " + (scrim.rows.length - 5) + " more"; color: Pal.overlay1 }
         }
       }
 
@@ -126,14 +126,14 @@ Rectangle {
         visible: scrim.kind === "delete"
         Layout.fillWidth: true
         spacing: 10
-        Mono { text: "type"; color: Pal.muted }
+        Mono { text: "type"; color: Pal.overlay1 }
         Mono { Layout.maximumWidth: 220; elide: Text.ElideMiddle; textFormat: Text.PlainText; color: Pal.red; text: scrim.rows.length ? scrim.rows[0].name : "" }
-        Mono { text: "to confirm"; color: Pal.muted }
+        Mono { text: "to confirm"; color: Pal.overlay1 }
         Rectangle {
           Layout.fillWidth: true
           Layout.preferredHeight: 28
           radius: Globals.eyeCandyOff ? 0 : 5
-          color: Pal.deep
+          color: Pal.crust
           border.width: 1
           border.color: Qt.rgba(Pal.red.r, Pal.red.g, Pal.red.b, 0.55)
           Mono {
@@ -193,7 +193,7 @@ Rectangle {
         Layout.fillWidth: true
         Repeater {
           model: DiskUsage.cleanAsk ? DiskUsage.cleanAsk.files : []
-          Mono { required property string modelData; width: parent.width; elide: Text.ElideMiddle; textFormat: Text.PlainText; color: Pal.muted; text: D.tilde(modelData, DiskUsage.home) }
+          Mono { required property string modelData; width: parent.width; elide: Text.ElideMiddle; textFormat: Text.PlainText; color: Pal.overlay1; text: D.tilde(modelData, DiskUsage.home) }
         }
       }
 
@@ -202,14 +202,14 @@ Rectangle {
         Layout.fillWidth: true
         spacing: 8
         Mono {
-          color: Pal.muted
+          color: Pal.overlay1
           text: scrim.kind === "trash" ? "⏎ trash · space tick · esc cancel" : scrim.kind === "nix" ? "d and D do nothing in /nix" : scrim.kind === "clean" ? "⏎ run · esc cancel" : ""
         }
         Item { Layout.fillWidth: true }
-        DuButton { text: scrim.kind === "info" || scrim.kind === "nix" ? "close" : "cancel"; tint: Pal.dim; onClicked: DiskUsage.overlay = "" }
-        DuButton { visible: scrim.kind === "trash"; primary: true; tint: Pal.orange; text: "trash " + D.fmt(scrim.bytes); onClicked: DiskUsage.remove() }
+        DuButton { text: scrim.kind === "info" || scrim.kind === "nix" ? "close" : "cancel"; tint: Pal.overlay2; onClicked: DiskUsage.overlay = "" }
+        DuButton { visible: scrim.kind === "trash"; primary: true; tint: Pal.peach; text: "trash " + D.fmt(scrim.bytes); onClicked: DiskUsage.remove() }
         DuButton { visible: scrim.kind === "delete"; primary: true; tint: Pal.red; off: !DiskUsage.confirmed; text: "delete forever"; onClicked: DiskUsage.remove() }
-        DuButton { visible: scrim.kind === "nix"; primary: true; tint: Pal.cyan; icon: "broom"; text: "open purge"; onClicked: DiskUsage.purge() }
+        DuButton { visible: scrim.kind === "nix"; primary: true; tint: Pal.teal; icon: "broom"; text: "open purge"; onClicked: DiskUsage.purge() }
         DuButton { visible: scrim.kind === "clean"; primary: true; tint: Pal.yellow; text: "run"; onClicked: DiskUsage.confirmClean() }
       }
     }

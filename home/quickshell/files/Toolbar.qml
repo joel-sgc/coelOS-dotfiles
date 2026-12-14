@@ -16,7 +16,7 @@ Rectangle {
   signal done()
 
   height: 48
-  color: Pal.card
+  color: Pal.base
 
   function editPath() {
     editing = true;
@@ -31,7 +31,7 @@ Rectangle {
     done();
   }
 
-  Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Pal.edge }
+  Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Pal.surface1 }
 
   component Nav: Rectangle {
     id: nav
@@ -43,8 +43,8 @@ Rectangle {
     implicitWidth: 30
     implicitHeight: 30
     radius: 6
-    color: nav.lit || on && area.containsMouse ? Pal.edge : "transparent"
-    PhIcon { anchors.centerIn: parent; name: nav.icon; color: nav.lit ? Pal.blue : nav.on ? Pal.fg : "#4b5263" }
+    color: nav.lit || on && area.containsMouse ? Pal.surface1 : "transparent"
+    PhIcon { anchors.centerIn: parent; name: nav.icon; color: nav.lit ? Pal.blue : nav.on ? Pal.subtext1 : Pal.overlay0 }
     Loader { active: nav.dropUri !== ""; anchors.fill: parent; sourceComponent: FolderDrop { browser: bar.browser; dest: nav.dropUri } }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: if (nav.on) { bar.stop(); nav.clicked(); } }
   }
@@ -62,7 +62,7 @@ Rectangle {
       Layout.leftMargin: 4
       implicitHeight: 32
       radius: 7
-      color: "#21252b"
+      color: Pal.mantle
       border { width: bar.editing ? 1 : 0; color: Pal.blue }
       clip: true
 
@@ -83,13 +83,13 @@ Rectangle {
             Layout.fillWidth: false
             spacing: 2
             // (the root's own label is already a slash)
-            Mono { visible: crumb.index > 1 || crumb.index === 1 && bar.browser.uri.indexOf(bar.browser.homeUri) === 0; text: "/"; color: "#4b5263"; font.pixelSize: 13 }
+            Mono { visible: crumb.index > 1 || crumb.index === 1 && bar.browser.uri.indexOf(bar.browser.homeUri) === 0; text: "/"; color: Pal.overlay0; font.pixelSize: 13 }
             Rectangle {
               Layout.maximumWidth: 220
               implicitWidth: crumbRow.implicitWidth + 12
               implicitHeight: 24
               radius: 5
-              color: crumbArea.containsMouse ? Pal.edge : "transparent"
+              color: crumbArea.containsMouse ? Pal.surface1 : "transparent"
               Row {
                 id: crumbRow
                 anchors.centerIn: parent
@@ -99,7 +99,7 @@ Rectangle {
                   anchors.verticalCenter: parent.verticalCenter
                   name: crumb.modelData.icon || "house"
                   font.pixelSize: 13
-                  color: crumb.last ? Pal.blue : Pal.muted
+                  color: crumb.last ? Pal.blue : Pal.overlay1
                 }
                 Mono {
                   anchors.verticalCenter: parent.verticalCenter
@@ -108,7 +108,7 @@ Rectangle {
                   textFormat: Text.PlainText
                   text: crumb.modelData.label
                   font.pixelSize: 13
-                  color: crumb.last ? Pal.fg : Pal.dim
+                  color: crumb.last ? Pal.subtext1 : Pal.overlay2
                 }
               }
               // drop on a folder along the path to put things there
@@ -138,9 +138,9 @@ Rectangle {
         anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
         verticalAlignment: TextInput.AlignVCenter
         font { family: Pal.mono; pixelSize: 13 }
-        color: Pal.fg
+        color: Pal.subtext1
         selectionColor: Pal.blue
-        selectedTextColor: Pal.card
+        selectedTextColor: Pal.base
         clip: true
         onActiveFocusChanged: if (!activeFocus) bar.stop()
         Keys.onEscapePressed: bar.stop()
@@ -162,7 +162,7 @@ Rectangle {
       implicitHeight: 30
       radius: 7
       color: "transparent"
-      border { width: 1; color: Pal.faint }
+      border { width: 1; color: Pal.surface2 }
       Row {
         id: choices
         anchors.centerIn: parent
@@ -176,8 +176,8 @@ Rectangle {
             width: 30
             height: 26
             radius: 5
-            color: on && !bar.compact ? Pal.edge : over.containsMouse ? Pal.edge : "transparent"
-            PhIcon { anchors.centerIn: parent; name: choice.modelData[1]; font.pixelSize: 15; color: choice.on ? Pal.blue : Pal.muted }
+            color: on && !bar.compact ? Pal.surface1 : over.containsMouse ? Pal.surface1 : "transparent"
+            PhIcon { anchors.centerIn: parent; name: choice.modelData[1]; font.pixelSize: 15; color: choice.on ? Pal.blue : Pal.overlay1 }
             MouseArea {
               id: over
               anchors.fill: parent

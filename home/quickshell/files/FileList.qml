@@ -55,7 +55,7 @@ Item {
       readonly property bool sortable: F.SORTS.indexOf(key) >= 0
       readonly property bool on: pane.browser.sortKey === key
       text: name + (on ? (pane.browser.sortDir > 0 ? " ↑" : " ↓") : "")
-      color: on ? Pal.fg : Pal.muted
+      color: on ? Pal.subtext1 : Pal.overlay1
       verticalAlignment: Text.AlignVCenter
       // Clickable around the words, not the whole column. "size" and "modified"
       // meet in a 12 px gap, so they share it.
@@ -88,7 +88,7 @@ Item {
         }
       }
     }
-    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Pal.edge }
+    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Pal.surface1 }
   }
 
   ListView {
@@ -116,7 +116,7 @@ Item {
       Rectangle {
         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
         radius: 6
-        color: row.on ? Pal.track : row.marked ? "#1f61afef" : handle.hovered ? Pal.edge : "transparent"
+        color: row.on ? Pal.track : row.marked ? Qt.alpha(Pal.blue, 0.12) : handle.hovered ? Pal.surface1 : "transparent"
         Rectangle { visible: row.on; width: 2; height: parent.height - 8; anchors.verticalCenter: parent.verticalCenter; color: Pal.blue }
       }
       PhIcon {
@@ -143,7 +143,7 @@ Item {
         textFormat: Text.PlainText
         text: row.modelData.name.replace(/[\r\n\t]/g, " ") + (row.modelData.link ? "  →" : "")
         font.pixelSize: 13
-        color: row.on || row.marked ? Pal.fg : "#9da5b4"
+        color: row.on || row.marked ? Pal.subtext1 : Pal.subtext0
       }
       Row {
         anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
@@ -155,7 +155,7 @@ Item {
             width: modelData[2]
             horizontalAlignment: modelData[3] ? Text.AlignRight : Text.AlignLeft
             elide: Text.ElideRight
-            color: modelData[0] === "git" && row.mark ? Pal[F.GIT[row.mark][0]] : Pal.muted
+            color: modelData[0] === "git" && row.mark ? Pal[F.GIT[row.mark][0]] : Pal.overlay1
             text: modelData[0] === "git" ? row.mark : modelData[0] === "size" ? (row.modelData.dir ? "" : F.size(row.modelData.size))
               : modelData[0] === "modified" ? F.date(row.modelData.mtime, pane.today) : row.look.label
           }
@@ -167,14 +167,14 @@ Item {
         anchors { right: parent.right; rightMargin: pane.bare ? 30 : 24; verticalCenter: parent.verticalCenter }
         text: row.mark
         font.pixelSize: 12
-        color: row.mark ? Pal[F.GIT[row.mark][0]] : Pal.muted
+        color: row.mark ? Pal[F.GIT[row.mark][0]] : Pal.overlay1
       }
       PhIcon {
         visible: pane.bare && row.modelData.dir
         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         name: "caret-right"
         font.pixelSize: 11
-        color: "#4b5263"
+        color: Pal.overlay0
       }
       FileHandle {
         id: handle

@@ -7,6 +7,7 @@ import Quickshell.Services.UPower
 import "../Phosphor.js" as Phosphor
 import "../components"
 import "../../services"
+import "../../widgets"
 
 // ===== POWER DROPDOWN =====
 // Battery detail, power-profile switch, brightness and session actions --
@@ -37,10 +38,10 @@ import "../../services"
 Item {
   id: dropdownRoot
 
-  property color fgColor: "#abb2bf"
-  property color mutedColor: "#5c6370"
-  property color hoverColor: "#404754"
-  property var colors: ["#61afef", "#ef596f", "#e5c07b", "#89ca78", "#d55fde"]
+  property color fgColor: Pal.subtext1
+  property color mutedColor: Pal.overlay1
+  property color hoverColor: Pal.surface2
+  property var colors: [Pal.blue, Pal.red, Pal.yellow, Pal.green, Pal.mauve]
 
   signal closeRequested()
 
@@ -393,7 +394,7 @@ Item {
                   width: 6
                   height: 18
                   radius: Globals.eyeCandyOff ? 0 : 1
-                  color: index < dropdownRoot.litCells ? dropdownRoot.levelColor : "#353b45"
+                  color: index < dropdownRoot.litCells ? dropdownRoot.levelColor : Pal.track
                 }
               }
             }
@@ -502,7 +503,7 @@ Item {
           Rectangle {
             z: -1
             anchors.fill: parent
-            color: "#282c34"
+            color: Pal.base
           }
         }
       }
@@ -604,7 +605,7 @@ Item {
           width: parent.width
           height: 24
           radius: Globals.eyeCandyOff ? 0 : 2
-          color: sel ? "#2f343e" : (rowMouse.containsMouse ? "#2f343e" : "transparent")
+          color: sel ? Pal.surface1 : (rowMouse.containsMouse ? Pal.surface1 : "transparent")
 
           MouseArea {
             id: rowMouse
@@ -672,7 +673,7 @@ Item {
             spacing: 6
             Text {
               text: profRow.modelData.id
-              color: profRow.on ? dropdownRoot.fgColor : "#7f848e"
+              color: profRow.on ? dropdownRoot.fgColor : Pal.overlay2
               font.family: "JetBrains Mono"
               font.pixelSize: 13
             }

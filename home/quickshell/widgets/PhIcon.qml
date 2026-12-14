@@ -8,5 +8,5 @@ Text {
   text: Phosphor.icon(name)
   font.family: fill ? Pal.fillFamily : "Phosphor"
   font.pixelSize: 16
-  color: Pal.fg
+  color: Pal.subtext1
 }

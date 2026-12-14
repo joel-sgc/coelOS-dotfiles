@@ -74,7 +74,7 @@ Item {
     y: band.view.originY + Math.min(band.from.y, band.to.y)
     width: Math.abs(band.to.x - band.from.x)
     height: Math.abs(band.to.y - band.from.y)
-    color: "#2261afef"
+    color: Qt.alpha(Pal.blue, 0.13)
     border { width: 1; color: Pal.blue }
     radius: 2
   }

@@ -3,6 +3,7 @@ import ".."
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import "../widgets"
 
 // ===== POPUP =====
 // Shared dropdown chrome for every future bar button's popup (bluetooth,
@@ -159,10 +160,10 @@ PanelWindow {
       yScale: 0.85 + 0.15 * popupRoot.slide
     }
 
-    color: "#282c34"
+    color: Pal.base
     radius: Globals.eyeCandyOff ? 0 : 12
     border.width: 1
-    border.color: "#404754"
+    border.color: Pal.surface2
 
     // 16px sides / 6px top / 14px bottom -- every dropdown in the design
     // mock uses this exact padding, not just the power one built first.

@@ -4,14 +4,30 @@
 // the networks, which one a device uses, and keyboard movement over the grid.
 // Tests: tests/share/.
 
+// One Dark defaults -- LauncherPanel.qml overwrites these with the active
+// palette via setPalette(), the same pattern island/Parts.js uses, since a
+// pragma library script can't import the Pal singleton itself. TRANSPORTS'
+// own .color fields are captured once at module load (not re-read on every
+// access like fileIcon()'s C.* below), so setPalette mutates them directly.
+const C = {
+  localsend: "#2bbac5", quickshare: "#89ca78", airdrop: "#61afef",
+  image: "#d55fde", pdf: "#ef596f", archive: "#d19a66", file: "#abb2bf",
+};
+
 // Listed in default preference order: same network first, then Wi-Fi Direct,
 // then AWDL.
 const ORDER = ["localsend", "quickshare", "airdrop"];
 const TRANSPORTS = {
-  localsend: { label: "LocalSend", icon: "paper-plane-tilt", color: "#2bbac5", how: "same network · fastest" },
-  quickshare: { label: "Quick Share", icon: "share-network", color: "#89ca78", how: "Wi-Fi Direct / hotspot" },
-  airdrop: { label: "AirDrop", icon: "broadcast", color: "#61afef", how: "AWDL · Apple only" },
+  localsend: { label: "LocalSend", icon: "paper-plane-tilt", color: C.localsend, how: "same network · fastest" },
+  quickshare: { label: "Quick Share", icon: "share-network", color: C.quickshare, how: "Wi-Fi Direct / hotspot" },
+  airdrop: { label: "AirDrop", icon: "broadcast", color: C.airdrop, how: "AWDL · Apple only" },
 };
+function setPalette(p) {
+  Object.assign(C, p);
+  TRANSPORTS.localsend.color = C.localsend;
+  TRANSPORTS.quickshare.color = C.quickshare;
+  TRANSPORTS.airdrop.color = C.airdrop;
+}
 const KIND_ICONS = {
   phone: "device-mobile", android: "device-mobile-camera", tablet: "device-tablet",
   laptop: "laptop", desktop: "desktop-tower",
@@ -90,10 +106,10 @@ function size(bytes) {
 // [icon, colour] for a file chip.
 function fileIcon(name) {
   const ext = String(name).split(".").pop().toLowerCase();
-  if (["png", "jpg", "jpeg", "gif", "webp", "heic"].indexOf(ext) >= 0) return ["image", "#d55fde"];
-  if (ext === "pdf") return ["file-pdf", "#ef596f"];
-  if (["zip", "gz", "xz", "zst", "tar", "7z"].indexOf(ext) >= 0) return ["file-zip", "#d19a66"];
-  return ["file", "#abb2bf"];
+  if (["png", "jpg", "jpeg", "gif", "webp", "heic"].indexOf(ext) >= 0) return ["image", C.image];
+  if (ext === "pdf") return ["file-pdf", C.pdf];
+  if (["zip", "gz", "xz", "zst", "tar", "7z"].indexOf(ext) >= 0) return ["file-zip", C.archive];
+  return ["file", C.file];
 }
 
 // What is being sent, in a few words: "3 files", "link", "2 photos".

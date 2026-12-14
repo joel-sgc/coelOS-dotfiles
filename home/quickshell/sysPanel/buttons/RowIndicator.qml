@@ -1,6 +1,7 @@
 import "../.."
 import QtQuick
 import QtQuick.Layouts
+import "../../widgets"
 
 // ===== WORKSPACE ROW INDICATOR =====
 // From the bar mock (example/Quickshell Bar.dc.html): a vertical stack of small
@@ -57,7 +58,7 @@ Item {
             height: 3
             radius: Globals.eyeCandyOff ? 0 : 2
             width: pipCell.current ? 16 : pipCell.used ? 10 : 6
-            color: pipCell.current ? indicator.accent : pipCell.used ? "#5c6370" : "#3e4451"
+            color: pipCell.current ? indicator.accent : pipCell.used ? Pal.overlay1 : Pal.surface2
 
             Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: 220 } }
@@ -84,6 +85,6 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     width: 1
     height: 26
-    color: "#3e4451"
+    color: Pal.surface2
   }
 }

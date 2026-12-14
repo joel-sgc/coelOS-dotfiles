@@ -1,0 +1,47 @@
+{ theme }:
+
+# home/micro.nix's translation: renders the actual onedark-tal7aouy.micro
+# colorscheme file text. Role structure mirrors micro's own bundled
+# one-dark.micro (see home/micro.nix's comment on `colorscheme`), just
+# re-pointed at the active palette.
+''
+  color-link default "${theme.subtext1},${theme.base}"
+  color-link color-column "${theme.surface2}"
+  color-link comment "${theme.overlay1}"
+  color-link constant "${theme.mauve}"
+  color-link constant.number "${theme.yellow}"
+  color-link constant.string "${theme.green}"
+  color-link constant.string.char "${theme.green}"
+  color-link constant.specialChar "${theme.yellow}"
+  color-link current-line-number "${theme.subtext1},${theme.base}"
+  color-link cursor-line "${theme.surface2}"
+  color-link divider "${theme.subtext1}"
+  color-link error "${theme.maroon}"
+  color-link diff-added "${theme.green}"
+  color-link diff-modified "${theme.yellow}"
+  color-link diff-deleted "${theme.maroon}"
+  color-link gutter-error "${theme.maroon}"
+  color-link gutter-warning "${theme.yellow}"
+  color-link hlsearch "${theme.base},${theme.yellow}"
+  color-link identifier "${theme.blue}"
+  color-link identifier.class "${theme.mauve}"
+  color-link identifier.var "${theme.mauve}"
+  color-link indent-char "${theme.overlay1}"
+  color-link line-number "${theme.overlay1},${theme.base}"
+  color-link preproc "${theme.peach}"
+  color-link special "${theme.peach}"
+  color-link statement "${theme.mauve}"
+  color-link statusline "${theme.base},${theme.subtext1}"
+  color-link symbol "${theme.peach}"
+  color-link symbol.brackets "${theme.subtext1}"
+  color-link symbol.operator "${theme.mauve}"
+  color-link symbol.tag "${theme.peach}"
+  color-link tabbar "${theme.subtext1},${theme.surface2}"
+  color-link todo "${theme.overlay1}"
+  color-link type "${theme.teal}"
+  color-link type.keyword "${theme.mauve}"
+  color-link underlined "${theme.blue}"
+  color-link match-brace "${theme.base},${theme.mauve}"
+  color-link tab-error "${theme.maroon}"
+  color-link trailingws "${theme.maroon}"
+''

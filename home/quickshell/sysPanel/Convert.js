@@ -1,5 +1,12 @@
 .pragma library
 
+// One Dark defaults for the row-label colors below -- LauncherPanel.qml
+// (the one QML file that imports this) overwrites these with the active
+// palette via setPalette(), the same pattern island/Parts.js uses, since a
+// pragma library script can't import the Pal singleton itself.
+const C = { from: "#abb2bf", to: "#e5c07b", note: "#7f848e", source: "#5c6370" };
+function setPalette(p) { Object.assign(C, p); }
+
 // Unit/currency converter -- ported near-verbatim from `convEval()` in
 // "Quickshell Example/Quickshell Bar.dc.html" (around line 1080). Same
 // spirit as Calc.js alongside it: a pure function, no `this.state` to close
@@ -91,20 +98,20 @@ function unitEval(raw, liveRates, ratesUpdated) {
   };
   const out = cv(n, from.u, to.u), outS = fmt(out, to.u) + " " + name(to.u), rawOut = String(+out.toPrecision(10));
   const rows = [
-    { k: "from", v: fmt(n, from.u) + " " + name(from.u), c: "#abb2bf" },
-    { k: "to", v: outS, c: "#e5c07b" },
+    { k: "from", v: fmt(n, from.u) + " " + name(from.u), c: C.from },
+    { k: "to", v: outS, c: C.to },
   ];
   if (from.d === "currency") {
-    rows.push({ k: "rate", v: "1 " + name(from.u) + " = " + (U.currency[from.u] / U.currency[to.u]).toFixed(4) + " " + name(to.u), c: "#7f848e" });
+    rows.push({ k: "rate", v: "1 " + name(from.u) + " = " + (U.currency[from.u] / U.currency[to.u]).toFixed(4) + " " + name(to.u), c: C.note });
     const usingLive = liveRates && (from.u in liveRates || to.u in liveRates);
-    rows.push({ k: "source", v: usingLive ? "live · updated " + ratesUpdated : "fixed fallback, not live", c: "#5c6370" });
+    rows.push({ k: "source", v: usingLive ? "live · updated " + ratesUpdated : "fixed fallback, not live", c: C.source });
   } else if (from.d === "temp") {
-    rows.push({ k: "also", v: Object.keys(U.temp).filter(x => x !== from.u && x !== to.u).map(x => fmt(cv(n, from.u, x), x) + " " + name(x)).join(" · "), c: "#7f848e" });
+    rows.push({ k: "also", v: Object.keys(U.temp).filter(x => x !== from.u && x !== to.u).map(x => fmt(cv(n, from.u, x), x) + " " + name(x)).join(" · "), c: C.note });
   } else {
     Object.keys(U[from.d]).filter(x => x !== from.u && x !== to.u).slice(0, 3)
-      .forEach((x, i) => rows.push({ k: i ? "" : "also", v: fmt(cv(n, from.u, x), x) + " " + name(x), c: "#7f848e" }));
+      .forEach((x, i) => rows.push({ k: i ? "" : "also", v: fmt(cv(n, from.u, x), x) + " " + name(x), c: C.note }));
   }
-  rows.push({ k: "copies", v: rawOut, c: "#7f848e" });
+  rows.push({ k: "copies", v: rawOut, c: C.note });
   return {
     ok: true,
     domain: from.d,
@@ -144,11 +151,11 @@ function baseEval(raw) {
   const outStr = render(target);
 
   const rows = [
-    { k: "from", v: srcText + " (" + srcBase + ")", c: "#abb2bf" },
-    { k: "to", v: outStr, c: "#e5c07b" },
+    { k: "from", v: srcText + " (" + srcBase + ")", c: C.from },
+    { k: "to", v: outStr, c: C.to },
   ];
-  ["dec", "hex", "bin"].filter(b => b !== target).forEach(b => rows.push({ k: b, v: render(b), c: "#7f848e" }));
-  rows.push({ k: "copies", v: outStr, c: "#7f848e" });
+  ["dec", "hex", "bin"].filter(b => b !== target).forEach(b => rows.push({ k: b, v: render(b), c: C.note }));
+  rows.push({ k: "copies", v: outStr, c: C.note });
   return {
     ok: true,
     domain: "base",
@@ -189,10 +196,10 @@ function textHexEval(raw) {
       sub: "“" + text + "” → hex",
       rawOut: hexCompact,
       rows: [
-        { k: "text", v: text, c: "#abb2bf" },
-        { k: "hex", v: hexStr, c: "#e5c07b" },
-        { k: "bytes", v: String(bytes.length), c: "#7f848e" },
-        { k: "copies", v: hexCompact, c: "#7f848e" },
+        { k: "text", v: text, c: C.from },
+        { k: "hex", v: hexStr, c: C.to },
+        { k: "bytes", v: String(bytes.length), c: C.note },
+        { k: "copies", v: hexCompact, c: C.note },
       ],
     };
   }
@@ -211,9 +218,9 @@ function textHexEval(raw) {
       sub: hexPart + " → text",
       rawOut: text,
       rows: [
-        { k: "hex", v: hexPart, c: "#abb2bf" },
-        { k: "text", v: text, c: "#e5c07b" },
-        { k: "copies", v: text, c: "#7f848e" },
+        { k: "hex", v: hexPart, c: C.from },
+        { k: "text", v: text, c: C.to },
+        { k: "copies", v: text, c: C.note },
       ],
     };
   }

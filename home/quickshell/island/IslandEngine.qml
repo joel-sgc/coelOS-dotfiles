@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../services"
+import "../widgets"
 import "Parts.js" as P
 
 // The live-activity island's brain: one instance (Panel.qml's panelScope),
@@ -24,6 +25,17 @@ import "Parts.js" as P
 // Chips may carry `deskCard` too: the desktop card that takes over from them.
 Scope {
   id: engine
+
+  // Parts.js can't read the Pal singleton itself (pragma library scripts
+  // can't `import` at all), so the active palette comes in through this
+  // one call -- everything else that uses P.C.* picks it up automatically
+  // since this mutates the same shared object.
+  Component.onCompleted: P.setPalette({
+    bg: Pal.base, sf: Pal.surface2, fg: Pal.subtext1, mu: Pal.overlay1,
+    red: Pal.red, err: Pal.maroon, or: Pal.peach, ye: Pal.yellow,
+    gr: Pal.green, cy: Pal.teal, bl: Pal.blue, pu: Pal.mauve,
+    dimColor: Qt.alpha(Pal.base, 0.62), fillColor: Qt.alpha(Pal.mauve, 0.06),
+  })
 
   property var sources: []
   // Do Not Disturb (the notification backend's). Interrupts still show,

@@ -22,7 +22,7 @@ Item {
     visible: handle.active
     anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; bottom: parent.bottom }
     width: 2
-    color: area.pressed ? Pal.blue : "#8861afef"
+    color: area.pressed ? Pal.blue : Qt.alpha(Pal.blue, 0.53)
   }
 
   MouseArea {

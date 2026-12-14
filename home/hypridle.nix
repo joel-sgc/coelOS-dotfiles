@@ -6,8 +6,8 @@
 }:
 
 let
-  theme = import ./theme/onedark.nix;
-  strip = lib.removePrefix "#";
+  shared = import ./theme/default.nix;
+  inherit (shared) hypridle;
 
   # The real Quickshell-based lock screen (home/quickshell/lock/), replacing
   # hyprlock -- see programs.hyprlock's own comment below for why hyprlock's
@@ -117,11 +117,11 @@ in
         fingerprint.enabled = true;
       };
 
-      background.color = "rgba(${strip theme.bg}ee)";
+      background.color = "rgba(${hypridle.background}ee)";
       "input-field" = {
-        outer_color = "rgb(${strip theme.blue})";
-        inner_color = "rgba(${strip theme.bg}cc)";
-        font_color = "rgb(${strip theme.fg})";
+        outer_color = "rgb(${hypridle.outer})";
+        inner_color = "rgba(${hypridle.inner}cc)";
+        font_color = "rgb(${hypridle.font})";
       };
 
       # The "COEL OS" wordmark, same asset used for the Plymouth boot
