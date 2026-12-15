@@ -38,26 +38,17 @@
   services.qs-greeter.enable = true;
 
   # Updates the eac boot path's Plymouth splash on every coel-theme-switch
-  # (modules/plymouth-boot-sync), so the boot-time screen matches the
-  # active theme on the next boot without a rebuild. A no-op (not an
-  # error) on a system with no eac specialisation installed yet.
+  # (modules/plymouth-boot-sync); a no-op if there's no eac specialisation.
   services.coel-plymouth-boot-sync.enable = true;
 
-  # Load-bearing, not leftover debugging: coel-theme-switch
-  # (home/theme-cache.nix) polls this unit's own journal for polkitd's
-  # "Registered Authentication Agent for unix-session:N ... quickshell"
-  # line as the only way to know the panel's polkit agent has finished
-  # re-registering after a restart, before firing coel-plymouth-boot-sync.
-  # Confirmed live (journalctl -u polkit) that without this, every theme
-  # switch landed in the exact window between the old agent registration
-  # dropping and the new one completing (~0.8s), where pkexec finds no
-  # agent and falls back to a text-mode one that fails outright ("No
-  # session for cookie") -- polkitd's own --log-level also defaults to
-  # "notice" regardless of --no-debug, silently dropping that one line.
+  # Load-bearing: coel-theme-switch (home/theme-cache.nix) polls this
+  # unit's journal for polkitd's "Registered Authentication Agent for
+  # unix-session:N ... quickshell" line to know the panel's polkit agent
+  # has finished re-registering after a restart, before it fires
+  # coel-plymouth-boot-sync. security.polkit.debug alone only drops
+  # --no-debug; polkitd's own --log-level still defaults to "notice" and
+  # filters that line regardless.
   security.polkit.debug = true;
-  # security.polkit.debug alone only drops --no-debug; polkitd's own
-  # --log-level still defaults to "notice" and filters the line above
-  # regardless, confirmed live producing zero extra output without this.
   systemd.services.polkit.serviceConfig.ExecStart = lib.mkForce [
     ""
     "${config.security.polkit.package.out}/lib/polkit-1/polkitd --log-level=debug"

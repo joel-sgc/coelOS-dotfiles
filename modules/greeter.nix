@@ -52,10 +52,7 @@ let
       theme = import (paletteDir + "/${name}.nix");
       palQml = pkgs.writeText "Pal.qml" (import ../home/theme/layers/pal-qml.nix { inherit theme; });
       # The "COEL OS" wordmark (Greeter.qml, AuthCard.qml via "../lock"),
-      # recolored for this theme (home/theme/wordmark.nix) -- a plain `cp`
-      # of the static asset left it permanently One Dark blue (#61AFEF),
-      # confirmed live surviving two full theme switches since nothing had
-      # ever recolored it.
+      # recolored for this theme (home/theme/wordmark.nix).
       wordmark = import ../home/theme/wordmark.nix { inherit pkgs; color = theme.primary; };
 
       # The complete greeter Quickshell config, self-contained in the Nix
@@ -73,20 +70,15 @@ let
         cp ${wordmark} $out/assets/coelos-wordmark.png
         cp ${quickshellSrc}/greeter-shell.qml $out/shell.qml
         # Every lock/*.qml and greeter/*.qml file reaches the palette through
-        # `import "../widgets"` (or "../../widgets"), so that needs to resolve
-        # too -- only Pal is actually referenced (confirmed: no Box/Mono/
-        # TextButton/etc. usage in lock/ or greeter/), so that's the only type
-        # this needs to carry.
+        # `import "../widgets"` (or "../../widgets") -- only Pal is actually
+        # referenced, so that's the only type this needs to carry.
         cp ${palQml} $out/widgets/Pal.qml
         echo 'singleton Pal 1.0 Pal.qml' > $out/widgets/qmldir
-        # Globals.qml (home/quickshell/Globals.qml) -- lock/components/
-        # (AuthCard.qml, MediaWidget.qml) reads Globals.eyeCandyOff for its
-        # rounding, via the root-relative `import "../.."` every file outside
-        # home/quickshell/ itself needs to reach that singleton. Without it
-        # also present at $out's root, that import resolves to nothing,
-        # "Globals" is undefined, and the whole greeter UI fails to load --
-        # confirmed live as a black screen with a blinking cursor (cage
-        # running, quickshell crashed on top of it).
+        # Globals.qml: lock/components/ (AuthCard.qml, MediaWidget.qml)
+        # reads Globals.eyeCandyOff via the root-relative `import "../.."`
+        # every file outside home/quickshell/ needs to reach that
+        # singleton. Without it also present at $out's root, that import
+        # resolves to nothing and the whole greeter UI fails to load.
         #
         # Not a straight copy of home/quickshell/qmldir: that one also lists
         # Border/Launcher/Notifications/Osd/Polkit/Widgets, none of which
@@ -179,9 +171,7 @@ let
     # reboot, so the next boot gets it fresh. Drives both the cage splash
     # backdrop below and Greeter.qml's own intro animation (COEL_GREETER_BOOT)
     # -- the Plymouth-continuity illusion only makes sense once, right after
-    # Plymouth actually handed off; confirmed live it was replaying on every
-    # single lock/login, with no boot to continue from, showing the logo in
-    # whatever color it was recolored to for a frame before correcting.
+    # Plymouth actually handed off, not replayed on every lock/login.
     if [ -e /run/qs-greeter/booted ]; then
       coel_greeter_boot=0
     else
@@ -189,36 +179,17 @@ let
       touch /run/qs-greeter/booted
     fi
 
-    # VT1's greeter is one persistent process, not relaunched per login
-    # attempt (modules/session-hub.nix's own header comment: "always
-    # running ... never starts a session itself") -- ordinary VT switches
-    # don't touch it either, confirmed live via cage's own log ("Disabling
-    # seat"/"DRM FD paused" then "Enabling seat"/"DRM FD resumed" on switch
-    # away and back, never an exit). So a runtime theme switch
-    # (coel-theme-switch, home/theme-cache.nix writing the pointer below)
-    # has no "next launch" to be picked up by otherwise: this loop is what
-    # gives it one, deliberately killing and relaunching cage+quickshell in
-    # place, entirely inside this already-privileged `greeter`-user process
-    # tree (no cross-user signal, no polkit action, no systemd unit
-    # restart of any kind -- greetd.service itself is never touched).
+    # VT1's greeter is one persistent process, never relaunched per login
+    # attempt or VT switch, so a runtime theme switch (coel-theme-switch)
+    # has no "next launch" to be picked up by otherwise -- this loop
+    # kills and relaunches cage+quickshell in place instead.
     while true; do
       # Which theme to show, resolved fresh on every loop iteration.
-      # coel-theme-switch writes the chosen name to this pointer,
-      # group-writable by the "greeter" group so it needs neither a
-      # rebuild nor root. On /var/lib (persistent), not /run: confirmed
-      # live that a /run-backed pointer survived a coel-theme-switch fine
-      # but reset on the very next reboot (the same one needed to test the
-      # boot-time splash), silently reverting the login screen to the
-      # last-*rebuilt* theme instead of the last-*switched* one -- the
-      # live Plymouth splash (/var/lib/coel-plymouth) never had that
-      # problem since it was already on persistent storage, so this
-      # matches it instead. configs.json has every theme's already-built
-      # bundle (modules/greeter.nix's greeterManifest), so resolving one is
-      # just a lookup, never a build. An empty/missing pointer, or a name
-      # configs.json doesn't know (e.g. a theme added since the last
-      # rebuild), falls back to activeBundle -- whatever settings.toml
-      # named as of the last rebuild -- so a bad or stale pointer can
-      # never leave the login screen unable to start.
+      # coel-theme-switch writes the chosen name to this pointer. On
+      # /var/lib (persistent), not /run: a /run-backed pointer reset on
+      # every reboot, silently reverting to the last-*rebuilt* theme
+      # instead of the last-*switched* one. Falls back to activeBundle if
+      # the pointer is empty or names a theme configs.json doesn't know.
       coel_greeter_config=${activeBundle.config}
       coel_greeter_splash=${activeBundle.cageSplash}
       coel_greeter_want=$(cat /var/lib/qs-greeter/active-theme 2>/dev/null || true)
@@ -252,20 +223,14 @@ let
       # the login screen; now poll for a wl_output (normally there at once) and
       # start as soon as one exists, giving up after 2 s.
       #
-      # Plain extend (cage's default -- no -m flag needed): confirmed live
-      # that "-m last" is NOT "use eDP-1", it's "use whichever output was
-      # most recently connected" (cage -h's own wording) -- on this laptop
-      # eDP-1 is connected before any external monitor, so "last" actually
-      # picked the external monitor instead, showing the greeter there
+      # Plain extend (cage's default -- no -m flag needed): "-m last" is
+      # NOT "use eDP-1", it's "use whichever output was most recently
+      # connected" -- on this laptop that picked the external monitor
       # instead of the laptop panel. cage 0.3.0 has no flag to target a
-      # specific named output at all (confirmed via cage -h: just
-      # extend/last, nothing else), so there's no way to ask it for eDP-1
-      # directly. Back to extend's combined bounding box across every
-      # connected output instead, with Greeter.qml now sizing its window to
-      # that whole combined box and positioning the actual UI within just
-      # eDP-1's own sub-rectangle inside it (see its own comment) -- rather
-      # than fighting cage's output selection, which this cage version
-      # simply doesn't expose.
+      # named output at all, so extend's combined bounding box is used
+      # instead, with Greeter.qml sizing its window to that whole box and
+      # positioning the UI within eDP-1's own sub-rectangle (see its own
+      # comment).
       #
       # Backgrounded (not exec'd): this loop needs to regain control once
       # cage exits, whether that's a deliberate kill below or a crash.
@@ -277,26 +242,14 @@ let
 
       # Poll for the pointer changing while this instance is up; a change
       # kills it so the loop above picks up the new theme on its next
-      # pass. 1s is imperceptible for a "switch, then go look" workflow and
-      # cheap enough to just leave running for as long as the login screen
-      # exists.
+      # pass. 1s is imperceptible and cheap enough to leave running for as
+      # long as the login screen exists.
       #
-      # Two bugs confirmed live here, both now fixed:
-      #  - This read /run/qs-greeter/active-theme, a path nothing writes to
-      #    any more (coel-theme-switch writes /var/lib/qs-greeter/active-theme,
-      #    see that file's own comment on why) -- so it read empty forever,
-      #    which never equals coel_greeter_want, so every single launch
-      #    looked "changed" within one second and got killed immediately:
-      #    an infinite crash loop, not merely a failure to update.
-      #  - Killing cage only makes sense when VT1 is the one actually on
-      #    screen -- cage needs logind to report its session active to
-      #    acquire the DRM/seat backend at all (confirmed live: "Timeout
-      #    waiting session to become active" / "Unable to create the
-      #    wlroots backend" on every relaunch attempted while the real
-      #    session's own VT, not VT1, was the active one, i.e. the normal
-      #    case any time a theme switch happens while actually using the
-      #    desktop). Woken by the same 1s poll, not a separate watcher: a
-      #    pending change just waits here until VT1 is actually looked at.
+      # Only kill+relaunch while VT1 is actually the active VT: cage needs
+      # logind to report its session active to acquire the DRM/seat
+      # backend, which fails if the real session's VT is active instead
+      # (the normal case any time a theme switch happens while using the
+      # desktop). The same 1s poll just waits until VT1 is looked at.
       while kill -0 "$coel_greeter_pid" 2>/dev/null; do
         sleep 1
         coel_greeter_cur=$(cat /var/lib/qs-greeter/active-theme 2>/dev/null || true)
@@ -358,15 +311,10 @@ in
     users.users.greeter.extraGroups = [ "seat" ];
 
     # /var/lib/qs-greeter: the runtime theme pointer (active-theme) coel-
-    # theme-switch writes and greeterLauncher reads, plus writable state
-    # for a future "remember last user/session" feature (not used yet).
-    # Persistent and 0775 so any "greeter" group member (the human user,
-    # via configuration.nix's extraGroups) can write the pointer with no
-    # root/rebuild needed, and it survives a reboot (see active-theme's
-    # own comment on why that matters).
-    #
-    # /run/qs-greeter: just "booted" (above) -- tmpfs on purpose, since
-    # that marker's whole point is resetting every real reboot.
+    # theme-switch writes, plus writable state for a future "remember
+    # last user/session" feature (not used yet). Persistent and
+    # group-writable so no root/rebuild is needed to update it.
+    # /run/qs-greeter: just "booted" (above) -- tmpfs on purpose.
     systemd.tmpfiles.rules = [
       "d /var/lib/qs-greeter 0775 greeter greeter -"
       "d /run/qs-greeter 0775 greeter greeter -"

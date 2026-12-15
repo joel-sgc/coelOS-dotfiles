@@ -1,27 +1,19 @@
 #!/usr/bin/env python3
-"""Update the eac boot path's own already-installed Plymouth splash for
-the *current* generation, in place -- no rebuild, no new boot entry.
-Run as root via pkexec (modules/plymouth-boot-sync's polkit action,
-triggered by coel-theme-switch, home/theme-cache.nix).
+"""Update the eac boot path's already-installed Plymouth splash in place --
+no rebuild, no new boot entry. Run as root via pkexec, triggered by
+coel-theme-switch (home/theme-cache.nix).
 
 Usage: coel-plymouth-boot-sync <manifest.json> <theme-name>
 
-Always rebuilds from the pristine /nix/store initrd (never from whatever
-is currently on the ESP), so repeated calls for different themes never
-compound -- each call starts over from the untouched original.
+Always rebuilds from the pristine /nix/store initrd, so repeated calls
+for different themes never compound.
 
-Why this technique (decompress, swap this theme's files in at the same
-path inside the initrd, recompress, overwrite the ESP copy) rather than
-something simpler: confirmed live (scripts/coel-plymouth-test-boot.py, the
-throwaway tool this was proven against first) that appending a small
-overlay cpio segment -- simpler, and how nixpkgs' own
-append-initrd-secrets extends an initrd without a rebuild -- doesn't work
-here, because /etc/plymouth/themes inside the initrd is a symlink into a
-per-generation /nix/store path, and cpio extraction won't replace a
-symlink with a directory. Swapping the files at that resolved store path
-instead (same file, same type) is the same safe pattern
-append-initrd-secrets itself relies on, just computed per-run since the
-hash differs by generation.
+Appending a small overlay cpio segment (how nixpkgs' own
+append-initrd-secrets extends an initrd without a rebuild) doesn't work
+here: /etc/plymouth/themes inside the initrd is a symlink into a
+per-generation store path, and cpio extraction won't replace a symlink
+with a directory. Swapping the files at that resolved store path instead
+is the same pattern append-initrd-secrets itself relies on.
 """
 import glob
 import json
@@ -31,8 +23,9 @@ import subprocess
 import sys
 import tempfile
 
-ESP_EACNIX = "/boot/EFI/eacnix"
+ESP_EACNIX = os.environ.get("COEL_PLYMOUTH_ESP", "/boot/EFI/eacnix")
 KERNELS_DIR = os.path.join(ESP_EACNIX, "kernels")
+PROFILE_SYSTEM = os.environ.get("COEL_PLYMOUTH_PROFILE", "/nix/var/nix/profiles/system")
 ZSTD_MAGIC = bytes.fromhex("28b52ffd")
 
 
@@ -42,22 +35,16 @@ def log(msg):
 
 def store_file_name(path):
     """Same encoding as eacnix-boot.py's own: `/nix/store/<hash>-<name>/<file>`
-    -> `<hash>-<name>-<file>` -- so this finds exactly the file eacnix-boot
-    already installed for this generation, without guessing."""
+    -> `<hash>-<name>-<file>`."""
     real = os.path.realpath(path)
     return f"{os.path.basename(os.path.dirname(real))}-{os.path.basename(real)}"
 
 
-def main():
-    if len(sys.argv) != 3:
-        sys.exit(f"usage: {sys.argv[0]} <manifest.json> <theme-name>")
-    manifest_path, theme_name = sys.argv[1], sys.argv[2]
-    if os.geteuid() != 0:
-        sys.exit("coel-plymouth-boot-sync: must run as root")
+def main(argv):
+    if len(argv) != 2:
+        sys.exit("usage: coel-plymouth-boot-sync <manifest.json> <theme-name>")
+    manifest_path, theme_name = argv
 
-    # The only input that crosses into root -- validated against a fixed,
-    # build-time list, same precedent as modules/system-job/coel_job.py's
-    # own parse_job().
     with open(manifest_path) as f:
         bundles = json.load(f)
     if theme_name not in bundles:
@@ -69,15 +56,11 @@ def main():
     if not os.path.isdir(ESP_EACNIX):
         log("no eac boot path installed on this system, nothing to do")
         return
-    # /nix/var/nix/profiles/system, not /run/current-system: a specialisation
-    # is never its own profile generation, only a subdirectory of the base
-    # one, so the profile link is always the base toplevel regardless of
-    # which specialisation is currently booted. /run/current-system isn't --
-    # booted into eac itself, it IS the eac toplevel already, which has no
-    # specialisation/eac of its own (no self-nesting), so looking there
-    # would wrongly report "no eac specialisation" every time you're
-    # actually running it.
-    toplevel = os.path.realpath("/nix/var/nix/profiles/system")
+    # Not /run/current-system: booted into eac itself, that *is* the eac
+    # toplevel already, which has no specialisation/eac of its own. The
+    # profile link is always the base toplevel regardless of which
+    # specialisation is currently booted.
+    toplevel = os.path.realpath(PROFILE_SYSTEM)
     eac_toplevel = os.path.join(toplevel, "specialisation", "eac")
     if not os.path.isdir(eac_toplevel):
         log("this generation has no eac specialisation, nothing to do")
@@ -116,8 +99,7 @@ def main():
         if len(matches) != 1:
             sys.exit(f"coel-plymouth-boot-sync: expected exactly one theme dir in the initrd, found {len(matches)}")
         target = matches[0]
-        # cpio extracts files read-only (mode 555); confirmed live that a
-        # plain copy-over fails with Permission denied without this.
+        # cpio extracts files read-only (mode 555).
         subprocess.run(["chmod", "-R", "u+w", target], check=True)
         for name in os.listdir(plymouth_dir):
             shutil.copyfile(os.path.join(plymouth_dir, name), os.path.join(target, name))
@@ -145,4 +127,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

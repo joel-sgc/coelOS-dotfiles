@@ -104,8 +104,16 @@ in
       stylesheets=${styleSheetPath}
     '';
 
-    "qt6ct/qss/coelos.qss".text = styleSheet;
+    # force: coel-theme-switch overwrites both at runtime, which would
+    # otherwise break the next rebuild ("existing file is in the way").
+    "qt6ct/qss/coelos.qss" = {
+      text = styleSheet;
+      force = true;
+    };
 
-    "qt6ct/colors/coelos-onedark.conf".text = qtFormat.colorSchemeFile shared.qt;
+    "qt6ct/colors/coelos-onedark.conf" = {
+      text = qtFormat.colorSchemeFile shared.qt;
+      force = true;
+    };
   };
 }

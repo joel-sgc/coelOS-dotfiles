@@ -107,10 +107,15 @@ in
   # separate from hyprland.lua itself so coel-theme-switch only ever
   # replaces this one small file, never the real config (see looks.lua's
   # own comment for why that matters).
-  xdg.configFile."hypr/looks.lua".text = lib.replaceStrings
-    [ "@blue@" "@yellow@" "@overlay1@" "@base@" "@surface2@" ]
-    [ hyprland.blue hyprland.yellow hyprland.overlay1 hyprland.base hyprland.surface2 ]
-    (builtins.readFile ./hyprland/looks.lua);
+  # force: coel-theme-switch overwrites this at runtime, which would
+  # otherwise break the next rebuild ("existing file is in the way").
+  xdg.configFile."hypr/looks.lua" = {
+    force = true;
+    text = lib.replaceStrings
+      [ "@blue@" "@yellow@" "@overlay1@" "@base@" "@surface2@" ]
+      [ hyprland.blue hyprland.yellow hyprland.overlay1 hyprland.base hyprland.surface2 ]
+      (builtins.readFile ./hyprland/looks.lua);
+  };
 
   # Start every rebuild with an empty compiled-QML cache, so a stale compile can
   # never survive an edit; the first login after a rebuild recompiles once, the

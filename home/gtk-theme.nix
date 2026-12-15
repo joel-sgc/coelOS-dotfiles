@@ -63,12 +63,18 @@ in
     "gtk-3.0/settings.ini" = replace;
     "gtk-4.0/settings.ini" = replace;
 
+    # force: coel-theme-switch overwrites both at runtime, which would
+    # otherwise break the next rebuild ("existing file is in the way").
     "gtk-3.0/gtk.css" = {
       text = gtk.colors + gtk.fileChooserColors + builtins.readFile ./theme/filechooser.css;
       # The file dialog's process only reads this at startup.
       onChange = "${pkgs.systemd}/bin/systemctl --user try-restart xdg-desktop-portal-gtk.service || true";
+      force = true;
     };
-    "gtk-4.0/gtk.css".text = gtk.colors;
+    "gtk-4.0/gtk.css" = {
+      text = gtk.colors;
+      force = true;
+    };
   };
 
   # Qt theming lives in home/qt-theme.nix (qt6ct); the GTK overrides above

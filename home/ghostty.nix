@@ -44,4 +44,8 @@ in
       ];
     };
   };
+
+  # coel-theme-switch overwrites this at runtime; force avoids "existing
+  # file is in the way" on the next rebuild.
+  xdg.configFile."ghostty/themes/onedark-tal7aouy".force = true;
 }

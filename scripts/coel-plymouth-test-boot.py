@@ -1,32 +1,17 @@
 #!/usr/bin/env python3
 """Build a TEST eac boot entry with a freshly-recolored Plymouth splash
 baked into a repacked initrd. One-off manual tool, not wired into
-coel-theme-switch -- doesn't touch any real generation's entry or initrd,
-only adds one new, separate entry + initrd file to boot once and check it
-actually works, before anything relies on this. Must run as root (writes
-to /boot/EFI/eacnix, which is root-only).
+coel-theme-switch -- adds one new, separate entry + initrd file, nothing
+existing is touched. Must run as root (writes to /boot/EFI/eacnix).
 
 Usage: sudo python3 coel-plymouth-test-boot.py <theme-name>
 
-Reads the active system's own eac specialisation (kernel, pristine
-initrd, init=, kernel params) and that theme's already-built Plymouth
-asset bundle (coel-theme-switch's own manifest, ~/.config/coel/themes.json
--- each bundle's plymouth/ subdir holds coelos.script + the 6 PNGs, built
-by home/theme/plymouth-assets.nix / home/theme/precomputed.nix).
-
-How it works: decompresses the real initrd, finds this exact generation's
-own plymouth-initrd-themes store path by searching the extracted tree
-directly (confirmed live that `nix-store -qR` can't see it -- the
-/nix/store path only appears as plain text inside the compressed cpio
-content Nix's build-time reference scanner never gets to look inside of,
-so it isn't tracked as a closure reference at all; that hash is per-
-generation regardless, so this can't be done once and reused anyway),
-swaps in the chosen theme's recolored files *at that same path* (same
-file, same type -- the pattern nixpkgs' own append-initrd-secrets proves
-is safe, not the symlink-replacing-a-directory trick that failed in
-testing), repacks and recompresses, and writes it under a new filename
-alongside a new BLS entry. Nothing already on the ESP is modified or
-removed.
+Decompresses the real initrd, finds this generation's own
+plymouth-initrd-themes store path by searching the extracted tree (not
+`nix-store -qR` -- that path only appears as text inside the compressed
+cpio content, not as a tracked closure reference), swaps in the chosen
+theme's recolored files at that same path, repacks and recompresses, and
+writes it under a new filename alongside a new BLS entry.
 """
 import glob
 import json
@@ -52,8 +37,7 @@ def run(argv, **kw):
 
 def store_file_name(path):
     """Same encoding as eacnix-boot.py's own: `/nix/store/<hash>-<name>/<file>`
-    -> `<hash>-<name>-<file>` -- so this reuses whatever eacnix-boot already
-    installed under that exact name, rather than copying it again."""
+    -> `<hash>-<name>-<file>`."""
     real = os.path.realpath(path)
     return f"{os.path.basename(os.path.dirname(real))}-{os.path.basename(real)}"
 
@@ -117,8 +101,7 @@ def main():
             sys.exit(f"coel-plymouth-test-boot: found more than one candidate, aborting: {matches}")
         target = matches[0]
         log(f"theme path inside the initrd: {target[len(extract_dir):]}")
-        # cpio extracts files read-only (mode 555); confirmed live that a
-        # plain copy-over fails with Permission denied without this.
+        # cpio extracts files read-only (mode 555).
         run(["chmod", "-R", "u+w", target])
         for name in os.listdir(plymouth_dir):
             shutil.copyfile(os.path.join(plymouth_dir, name), os.path.join(target, name))

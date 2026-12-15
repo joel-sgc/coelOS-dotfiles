@@ -1,6 +1,13 @@
 { pkgs, lib, ... }:
 
 let
+  theme = import ./theme/default.nix;
+
+  # Every theme's own subfolder lives under here; coel-theme-switch
+  # (home/theme-cache.nix) needs the whole tree to retarget wallpaperDir
+  # at runtime.
+  wallpapersRoot = ../assets/wallpapers;
+
   setWallpaper = pkgs.writeShellApplication {
     name = "coel-set-wallpaper";
     runtimeInputs = [ pkgs.coreutils ];
@@ -24,6 +31,17 @@ let
   # still works even if the repo ever moves.
   wallpaperDir = "Pictures/wallpapers";
 
+  activeWallpapers = wallpapersRoot + "/${theme.activeName}";
+  # Not every theme has its own folder yet -- fall back to the whole
+  # vendored tree rather than failing the build.
+  wallpaperSource =
+    if builtins.pathExists activeWallpapers then
+      activeWallpapers
+    else
+      builtins.trace
+        "home/wallpaper: no wallpapers for theme \"${theme.activeName}\" yet -- falling back to the whole vendored set"
+        wallpapersRoot;
+
   randomWallpaper = pkgs.writeShellApplication {
     name = "coel-random-wallpaper";
     runtimeInputs = [
@@ -37,10 +55,13 @@ let
   };
 in
 {
-  # `coel-random-wallpaper` picks a random image from the vendored set
-  # (assets/wallpapers); hyprland.lua runs it once per session. Theming stays
-  # static (home/theme/), not derived from the wallpaper.
-  home.file.${wallpaperDir}.source = ../assets/wallpapers;
+  # `coel-random-wallpaper` picks from whichever folder this points at;
+  # coel-theme-switch retargets it at runtime (force avoids "existing
+  # file is in the way" on the next rebuild).
+  home.file.${wallpaperDir} = {
+    source = wallpaperSource;
+    force = true;
+  };
 
   home.packages = [
     setWallpaper
