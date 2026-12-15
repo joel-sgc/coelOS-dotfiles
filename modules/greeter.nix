@@ -135,7 +135,7 @@ let
   # manifest stays part of the system closure every bundle it names is both
   # actually built on a rebuild and GC-protected, the same trick
   # home/theme-cache.nix's manifest uses for the home-manager side. Read at
-  # runtime by greeterLauncher below (via /run/qs-greeter/active-theme) so a
+  # runtime by greeterLauncher below (via /var/lib/qs-greeter/active-theme) so a
   # theme switch never needs a rebuild of its own.
   greeterManifest = pkgs.writeText "qs-greeter-configs.json" (
     builtins.toJSON (
@@ -203,18 +203,25 @@ let
     # restart of any kind -- greetd.service itself is never touched).
     while true; do
       # Which theme to show, resolved fresh on every loop iteration.
-      # coel-theme-switch writes the chosen name to this runtime,
-      # tmpfs-backed pointer, group-writable by the "greeter" group so it
-      # needs neither a rebuild nor root. configs.json has every theme's
-      # already-built bundle (modules/greeter.nix's greeterManifest), so
-      # resolving one is just a lookup, never a build. An empty/missing
-      # pointer, or a name configs.json doesn't know (e.g. a theme added
-      # since the last rebuild), falls back to activeBundle -- whatever
-      # settings.toml named as of the last rebuild -- so a bad or stale
-      # pointer can never leave the login screen unable to start.
+      # coel-theme-switch writes the chosen name to this pointer,
+      # group-writable by the "greeter" group so it needs neither a
+      # rebuild nor root. On /var/lib (persistent), not /run: confirmed
+      # live that a /run-backed pointer survived a coel-theme-switch fine
+      # but reset on the very next reboot (the same one needed to test the
+      # boot-time splash), silently reverting the login screen to the
+      # last-*rebuilt* theme instead of the last-*switched* one -- the
+      # live Plymouth splash (/var/lib/coel-plymouth) never had that
+      # problem since it was already on persistent storage, so this
+      # matches it instead. configs.json has every theme's already-built
+      # bundle (modules/greeter.nix's greeterManifest), so resolving one is
+      # just a lookup, never a build. An empty/missing pointer, or a name
+      # configs.json doesn't know (e.g. a theme added since the last
+      # rebuild), falls back to activeBundle -- whatever settings.toml
+      # named as of the last rebuild -- so a bad or stale pointer can
+      # never leave the login screen unable to start.
       coel_greeter_config=${activeBundle.config}
       coel_greeter_splash=${activeBundle.cageSplash}
-      coel_greeter_want=$(cat /run/qs-greeter/active-theme 2>/dev/null || true)
+      coel_greeter_want=$(cat /var/lib/qs-greeter/active-theme 2>/dev/null || true)
       if [ -n "$coel_greeter_want" ]; then
         coel_greeter_picked=$(${pkgs.jq}/bin/jq -r --arg n "$coel_greeter_want" \
           '.[$n].config // empty' /etc/qs-greeter/configs.json 2>/dev/null || true)
@@ -273,10 +280,28 @@ let
       # pass. 1s is imperceptible for a "switch, then go look" workflow and
       # cheap enough to just leave running for as long as the login screen
       # exists.
+      #
+      # Two bugs confirmed live here, both now fixed:
+      #  - This read /run/qs-greeter/active-theme, a path nothing writes to
+      #    any more (coel-theme-switch writes /var/lib/qs-greeter/active-theme,
+      #    see that file's own comment on why) -- so it read empty forever,
+      #    which never equals coel_greeter_want, so every single launch
+      #    looked "changed" within one second and got killed immediately:
+      #    an infinite crash loop, not merely a failure to update.
+      #  - Killing cage only makes sense when VT1 is the one actually on
+      #    screen -- cage needs logind to report its session active to
+      #    acquire the DRM/seat backend at all (confirmed live: "Timeout
+      #    waiting session to become active" / "Unable to create the
+      #    wlroots backend" on every relaunch attempted while the real
+      #    session's own VT, not VT1, was the active one, i.e. the normal
+      #    case any time a theme switch happens while actually using the
+      #    desktop). Woken by the same 1s poll, not a separate watcher: a
+      #    pending change just waits here until VT1 is actually looked at.
       while kill -0 "$coel_greeter_pid" 2>/dev/null; do
         sleep 1
-        coel_greeter_cur=$(cat /run/qs-greeter/active-theme 2>/dev/null || true)
-        if [ "$coel_greeter_cur" != "$coel_greeter_want" ]; then
+        coel_greeter_cur=$(cat /var/lib/qs-greeter/active-theme 2>/dev/null || true)
+        coel_greeter_vt=$(cat /sys/class/tty/tty0/active 2>/dev/null || true)
+        if [ "$coel_greeter_cur" != "$coel_greeter_want" ] && [ "$coel_greeter_vt" = "tty1" ]; then
           kill "$coel_greeter_pid" 2>/dev/null || true
           break
         fi
@@ -332,17 +357,18 @@ in
     services.seatd.enable = true;
     users.users.greeter.extraGroups = [ "seat" ];
 
-    # Writable state for a future "remember last user/session" feature
-    # only -- not used yet, reserved so adding it later doesn't need a
-    # fresh tmpfiles rule.
+    # /var/lib/qs-greeter: the runtime theme pointer (active-theme) coel-
+    # theme-switch writes and greeterLauncher reads, plus writable state
+    # for a future "remember last user/session" feature (not used yet).
+    # Persistent and 0775 so any "greeter" group member (the human user,
+    # via configuration.nix's extraGroups) can write the pointer with no
+    # root/rebuild needed, and it survives a reboot (see active-theme's
+    # own comment on why that matters).
     #
-    # /run/qs-greeter: the runtime theme pointer (active-theme) coel-
-    # theme-switch writes and greeterLauncher reads -- tmpfs and 0775 so
-    # it resets to the rebuild-time default on reboot and any "greeter"
-    # group member (the human user, via configuration.nix's extraGroups)
-    # can write it with no root/rebuild needed.
+    # /run/qs-greeter: just "booted" (above) -- tmpfs on purpose, since
+    # that marker's whole point is resetting every real reboot.
     systemd.tmpfiles.rules = [
-      "d /var/lib/qs-greeter 0755 greeter greeter -"
+      "d /var/lib/qs-greeter 0775 greeter greeter -"
       "d /run/qs-greeter 0775 greeter greeter -"
     ];
 

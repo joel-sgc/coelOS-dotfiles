@@ -17,6 +17,7 @@ let
     runtimeInputs = [
       pkgs.jq
       pkgs.util-linux
+      pkgs.systemd
       restartQuickshell
     ];
     text = ''
@@ -44,12 +45,15 @@ let
       # and no greetd restart: greeterLauncher re-reads this pointer fresh
       # every time it's invoked (at boot, and after every logout), and
       # looks the name up in its own pregenerated manifest of every theme's
-      # already-built bundle. /run/qs-greeter is group-writable by
+      # already-built bundle. /var/lib/qs-greeter is group-writable by
       # "greeter" (configuration.nix adds this user to it) -- if that
       # membership hasn't taken effect in this shell yet (needs a fresh
       # login after first being added), this one write fails without
-      # aborting the rest of the switch.
-      if theme_ptr=$(mktemp /run/qs-greeter/active-theme.XXXXXX 2>/dev/null); then
+      # aborting the rest of the switch. Persistent, not /run: a /run-
+      # backed pointer survived a switch fine but reset on the very next
+      # reboot, silently reverting the login screen to the last-*rebuilt*
+      # theme instead of the last-*switched* one.
+      if theme_ptr=$(mktemp /var/lib/qs-greeter/active-theme.XXXXXX 2>/dev/null); then
         printf '%s' "$name" > "$theme_ptr"
         # mktemp's default mode is 0600, owner-only -- confirmed live that
         # left the pointer unreadable by the `greeter` system user
@@ -58,7 +62,7 @@ let
         # back to activeBundle forever, looking exactly like the switch
         # had no effect at all.
         chmod 644 "$theme_ptr"
-        mv -f "$theme_ptr" /run/qs-greeter/active-theme
+        mv -f "$theme_ptr" /var/lib/qs-greeter/active-theme
       else
         echo "coel-theme-switch: couldn't update the login screen's theme pointer (group membership not active yet?)" >&2
       fi
@@ -145,13 +149,63 @@ let
       replace "$bundle/gtk-colors.css" "$HOME/.config/gtk-4.0/gtk.css"
       systemctl --user try-restart xdg-desktop-portal-gtk.service 2>/dev/null || true
 
-      # Qt6ct, micro, fastfetch, tty and the boot splash all read their
-      # config fresh at their own next launch/boot -- no live reload
-      # exists for any of them, so just leaving the right files in place
-      # (done by the next real rebuild) is already correct; no action
-      # needed here.
+      # Qt6ct, micro, fastfetch and tty all read their config fresh at
+      # their own next launch -- no live reload exists for any of them, so
+      # just leaving the right files in place (done by the next real
+      # rebuild) is already correct; no action needed here.
       replace "$bundle/qt-colors.conf" "$HOME/.config/qt6ct/colors/coelos-onedark.conf"
       replace "$bundle/qt.qss" "$HOME/.config/qt6ct/qss/coelos.qss"
+
+      # The live (shutdown/reboot-transition) Plymouth splash. /var/lib/
+      # coel-plymouth is group-writable by "greeter" the same way the
+      # login screen's own runtime pointer is, so this needs neither a
+      # rebuild nor root.
+      for f in coelos.script bullet.png entry.png lock.png logo.png progress_bar.png progress_box.png; do
+        replace "$bundle/plymouth/$f" "/var/lib/coel-plymouth/$f"
+      done
+
+      # The boot-time splash itself (modules/plymouth-boot-sync) -- eac
+      # only for now. Unlike everything above, this needs a password or
+      # fingerprint every time: it writes into /boot/EFI/eacnix, the same
+      # auth_admin posture every coel-job action already uses for anything
+      # that touches the boot path.
+      #
+      # Confirmed live via journalctl (security.polkit.debug,
+      # configuration.nix) exactly what was happening: the panel restart
+      # above drops its polkit agent registration and the new one takes
+      # ~0.8s to come back; firing pkexec inside that gap finds no agent
+      # at all and falls back to a text-mode one that always fails ("No
+      # session for cookie"), every single time, regardless of password
+      # or fingerprint. Polkit has no query API for "is an agent
+      # registered", but polkitd logs the exact line the moment it
+      # re-registers, so wait for that specific line instead of guessing
+      # a delay. `-n0`: only lines from this point on, so an old
+      # registration from before the restart can't satisfy this early.
+      # Bounded at 5s; proceeding anyway past that is the same bet a
+      # fixed delay would have been, just with a much smaller window.
+      # $XDG_SESSION_ID: set by a login shell's own PAM session, but never
+      # confirmed present for quickshell's own process tree (it's a child
+      # of the already-running compositor session, not a fresh login) --
+      # this is the one thing in this whole step that differs between a
+      # terminal run and the launcher's Themes modal calling this same
+      # script as quickshell's own child. Empty would make the grep below
+      # never match, degrading silently to the full 5s timeout rather than
+      # failing outright, but there's no reason to depend on an unconfirmed
+      # env var when loginctl can name the graphical session directly.
+      session_id="''${XDG_SESSION_ID:-}"
+      if [ -z "$session_id" ]; then
+        while read -r sid uid _ seat _; do
+          if [ "$uid" = "$(id -u)" ] && [ "$seat" = "seat0" ]; then session_id="$sid"; break; fi
+        done < <(loginctl --no-legend list-sessions 2>/dev/null)
+      fi
+      timeout 5 journalctl -u polkit -f -n0 2>/dev/null \
+        | grep -qm1 "Registered Authentication Agent for unix-session:$session_id .*quickshell" \
+        || true
+      if [ -x /run/current-system/sw/bin/coel-plymouth-boot-sync ]; then
+        if ! /run/current-system/sw/bin/coel-plymouth-boot-sync "$name"; then
+          echo "coel-theme-switch: boot-time splash not updated (cancelled, or this system needs a rebuild first)" >&2
+        fi
+      fi
 
       # Just the small theme-only module hyprland.lua requires -- never
       # the real hyprland.lua itself, which doesn't change across a theme

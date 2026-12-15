@@ -62,7 +62,14 @@ PanelWindow {
     if (applying) return;
     applying = true;
     appliedName = Themes.all[selIndex].name;
-    applyProc.command = ["coel-theme-switch", appliedName];
+    // Straight to a plain file, not console.log -- that lands in
+    // quickshell's own internal qslog, interleaved with its binary
+    // window-tracking telemetry and no more readable than the journal
+    // console.log was tried against first (neither captured this
+    // output at all). Truncated every run so it only ever holds the
+    // latest attempt.
+    applyProc.command = ["sh", "-c",
+      "exec coel-theme-switch \"$1\" >\"$HOME/.cache/coel-theme-switch.log\" 2>&1", "sh", appliedName];
     applyProc.running = true;
   }
 

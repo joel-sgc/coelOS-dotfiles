@@ -31,79 +31,97 @@
 let
   plymouth = "${config.boot.plymouth.package}/bin/plymouth";
 
-  # The boot splash is baked into the initrd image at build time -- there's
-  # no runtime-writable path early boot consults, so it can only ever be
-  # "correct as of the last rebuild", never instant-switched. What this
-  # derivation fixes: a plain rebuild used to leave it on whatever colors
-  # scripts/recolor-plymouth-theme.sh last baked in by hand; now it's
-  # re-recolored from the active theme (home/theme/default.nix) every time,
-  # so it can never silently drift from settings.toml's active theme.
+  # The boot splash itself is baked into the initrd image at build time --
+  # there's no runtime-writable path *early boot* consults, so that half can
+  # only ever be "correct as of the last rebuild", never instant-switched.
+  # But Plymouth also runs on the already-booted, live system (the shutdown/
+  # reboot-transition screen), reading /etc/plymouth -- and unlike early
+  # boot, that side CAN be redirected to a runtime-writable path. So this
+  # file builds two packages from the same recolored assets
+  # (home/theme/plymouth-assets.nix): a self-contained one embedded in the
+  # initrd (reboot-gated, as always), and a "live" one whose ImageDir/
+  # ScriptFile point at livePlymouthDir below instead of into the store, so
+  # coel-theme-switch (home/theme-cache.nix) can swap the live splash
+  # without a rebuild.
   theme = (import ../home/theme/default.nix).theme;
   strip = lib.removePrefix "#";
   byte = hex: i: toString (lib.fromHexString (builtins.substring i 2 (strip hex)));
   baseR = byte theme.base 0;
   baseG = byte theme.base 2;
   baseB = byte theme.base 4;
+
+  recoloredAssets = import ../home/theme/plymouth-assets.nix { inherit pkgs lib theme; };
+
+  coelosInitrdTheme = pkgs.stdenv.mkDerivation {
+    pname = "coelos-plymouth-theme";
+    version = "1.0";
+    src = ../assets/plymouth-theme;
+
+    installPhase = ''
+      mkdir -p $out/share/plymouth/themes/coelos
+      cp coelos.plymouth $out/share/plymouth/themes/coelos/
+      cp ${recoloredAssets}/* $out/share/plymouth/themes/coelos/
+      cd $out/share/plymouth/themes/coelos
+      chmod u+w coelos.plymouth
+
+      sed -i "s@^ImageDir=.*@ImageDir=$out/share/plymouth/themes/coelos@" coelos.plymouth
+      sed -i "s@^ScriptFile=.*@ScriptFile=$out/share/plymouth/themes/coelos/coelos.script@" coelos.plymouth
+      sed -i "s@^ConsoleLogBackgroundColor=.*@ConsoleLogBackgroundColor=0x${strip theme.base}@" coelos.plymouth
+    '';
+  };
+
+  # Group-writable by "greeter" (configuration.nix adds the human user to
+  # it already, for the login screen's own runtime pointer) -- coel-theme-
+  # switch needs neither a rebuild nor root to replace files here.
+  livePlymouthDir = "/var/lib/coel-plymouth";
+
+  coelosLiveTheme = pkgs.runCommand "coelos-plymouth-theme-live" { } ''
+    mkdir -p $out/share/plymouth/themes/coelos
+    cp ${../assets/plymouth-theme}/coelos.plymouth $out/share/plymouth/themes/coelos/
+    cd $out/share/plymouth/themes/coelos
+    chmod u+w coelos.plymouth
+
+    sed -i "s@^ImageDir=.*@ImageDir=${livePlymouthDir}@" coelos.plymouth
+    sed -i "s@^ScriptFile=.*@ScriptFile=${livePlymouthDir}/coelos.script@" coelos.plymouth
+    sed -i "s@^ConsoleLogBackgroundColor=.*@ConsoleLogBackgroundColor=0x${strip theme.base}@" coelos.plymouth
+  '';
+
+  # Rebuilds nixpkgs' own plymouth.nix module's live /etc/plymouth/themes
+  # merge (every stock theme from the Plymouth package itself, since
+  # nothing but "coelos" is ever actually selected) with "coelos" replaced
+  # by the live-redirected package above instead of the self-contained one
+  # boot.plymouth.themePackages feeds the initrd with.
+  liveThemesDir = pkgs.runCommand "plymouth-themes-live" { } ''
+    mkdir -p $out
+    for d in ${config.boot.plymouth.package}/share/plymouth/themes/*; do
+      ln -s "$d" "$out/$(basename "$d")"
+    done
+    ln -sfn ${coelosLiveTheme}/share/plymouth/themes/coelos $out/coelos
+  '';
 in
 {
   boot.plymouth = {
     enable = true;
     theme = "coelos";
-    themePackages = [
-      (pkgs.stdenv.mkDerivation {
-        pname = "coelos-plymouth-theme";
-        version = "1.0";
-        src = ../assets/plymouth-theme;
-        nativeBuildInputs = [
-          pkgs.imagemagick
-          pkgs.gawk
-        ];
-
-        installPhase = ''
-          mkdir -p $out/share/plymouth/themes/coelos
-          cp * $out/share/plymouth/themes/coelos/
-          cd $out/share/plymouth/themes/coelos
-
-          sed -i "s@^ImageDir=.*@ImageDir=$out/share/plymouth/themes/coelos@" coelos.plymouth
-          sed -i "s@^ScriptFile=.*@ScriptFile=$out/share/plymouth/themes/coelos/coelos.script@" coelos.plymouth
-          sed -i "s@^ConsoleLogBackgroundColor=.*@ConsoleLogBackgroundColor=0x${strip theme.base}@" coelos.plymouth
-
-          # Window.SetBackground{Top,Bottom}Color want 0-1 floats, 3 decimal
-          # places to match the file's existing precision.
-          rf=$(awk "BEGIN{printf \"%.3f\", ${baseR}/255}")
-          gf=$(awk "BEGIN{printf \"%.3f\", ${baseG}/255}")
-          bf=$(awk "BEGIN{printf \"%.3f\", ${baseB}/255}")
-          sed -i "s@^Window.SetBackgroundTopColor(.*);@Window.SetBackgroundTopColor($rf, $gf, $bf);@" coelos.script
-          sed -i "s@^Window.SetBackgroundBottomColor(.*);@Window.SetBackgroundBottomColor($rf, $gf, $bf);@" coelos.script
-
-          # These PNGs are flat single-color shapes -- all their real detail
-          # (antialiasing, rounded corners) lives in the alpha channel, not
-          # RGB variation (same technique and finding as
-          # scripts/recolor-plymouth-theme.sh, which this supersedes as the
-          # path a rebuild actually takes; that script is still useful for
-          # manually previewing an arbitrary one-off palette).
-          recolor() {
-            local f="$1" color="$2" dim
-            dim=$(identify -format '%wx%h' "$f")
-            magick "$f" -alpha extract _alpha.png
-            magick -size "$dim" xc:"$color" _solid.png
-            magick _solid.png _alpha.png -alpha off -compose CopyOpacity -composite "$f"
-            rm -f _alpha.png _solid.png
-          }
-          for f in bullet.png entry.png lock.png progress_bar.png; do
-            recolor "$f" "${theme.yellow}"
-          done
-          recolor progress_box.png "${theme.surface2}"
-          # primary, not blue: the theme's signature hue (onedark's is
-          # blue, but everforest's is green and mocha's is mauve) -- same
-          # convention the login/lock screen's wordmark and backdrop use
-          # (home/theme/wordmark.nix, modules/greeter.nix's cageSplash),
-          # so the logo reads the same color everywhere it appears.
-          recolor logo.png "${theme.primary}"
-        '';
-      })
-    ];
+    themePackages = [ coelosInitrdTheme ];
   };
+
+  # Overrides plymouth.nix's own environment.etc."plymouth/themes" (built
+  # from boot.plymouth.themePackages, i.e. the self-contained initrd
+  # package) -- only this live, non-initrd side gets redirected.
+  environment.etc."plymouth/themes".source = lib.mkForce liveThemesDir;
+
+  systemd.tmpfiles.rules = [ "d ${livePlymouthDir} 0775 root greeter -" ];
+
+  # Seeds livePlymouthDir with the active theme's assets on every rebuild
+  # (so a plain switch, even one that never ran coel-theme-switch, is still
+  # correct) -- runs as root like every system.activationScripts entry, so
+  # no permission is needed beyond what the tmpfiles rule above already
+  # grants coel-theme-switch for its own later writes here.
+  system.activationScripts.coelPlymouthLive = ''
+    mkdir -p ${livePlymouthDir}
+    cp -f ${recoloredAssets}/* ${livePlymouthDir}/
+  '';
 
   systemd.services.plymouth-quit.wantedBy = lib.mkForce [ ];
 

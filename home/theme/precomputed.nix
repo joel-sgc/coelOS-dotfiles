@@ -46,6 +46,7 @@ let
       hyprland = import ./layers/hyprland.nix { inherit theme; };
       micro = import ./layers/micro.nix { inherit theme; };
       wordmark = import ./wordmark.nix { inherit pkgs; color = theme.primary; };
+      plymouthAssets = import ./plymouth-assets.nix { inherit pkgs lib theme; };
 
       qssNames = builtins.attrNames qt.qssVars;
       qss = builtins.replaceStrings (map (n: "@${n}@") qssNames) (
@@ -72,6 +73,8 @@ let
       cp ${pkgs.writeText "micro.colorscheme" micro} $out/micro.colorscheme
       cp ${pkgs.writeText "looks.lua" looksLua} $out/looks.lua
       cp ${wordmark} $out/wordmark.png
+      mkdir -p $out/plymouth
+      cp ${plymouthAssets}/* $out/plymouth/
       cp ${pkgs.writeText "meta.json" (builtins.toJSON { inherit name; })} $out/meta.json
     '';
 in
