@@ -272,22 +272,26 @@ Item {
       { id: "share", label: "share", icon: "share-fat", items: shareItems(), hidden: !HostConfig.share && !ShareHub.demo },
       { id: "generations", label: "generations", icon: "clock-counter-clockwise", items: generationItems() },
       { id: "system", label: "system", icon: "gear-six", items: [
-        { label: "About this system", sub: "fastfetch", icon: "info", right: "", command: ["ghostty", "--class=com.coelos.info", "-e", "bash", "-c", "fastfetch; read -n1 -r"] },
-        { id: "themes", label: "Themes", sub: "switch the color palette", icon: "palette", right: "" },
-        { id: "diskUsage", label: "Disk usage", sub: "what is using the space", icon: "chart-pie-slice", right: "super+d" },
-        { id: "jobRebuild", label: "Rebuild", sub: "nixos-rebuild switch", icon: "arrow-counter-clockwise", right: "" },
-        { id: "jobUpdate", label: "Update", sub: "+ upgrade flake inputs", icon: "arrows-clockwise", right: "" },
+        { label: "About this system", sub: "fastfetch", icon: "info", right: "", command: ["ghostty", "--class=com.coelos.info", "-e", "bash", "-c", "fastfetch; read -n1 -r"], groupLabel: "about" },
+        { id: "themes", label: "Themes", sub: "switch the color palette", icon: "palette", right: "", groupLabel: "about" },
+        { id: "diskUsage", label: "Disk usage", sub: "what is using the space", icon: "chart-pie-slice", right: "super+d", groupLabel: "maintenance" },
+        { id: "jobRebuild", label: "Rebuild", sub: "nixos-rebuild switch", icon: "arrow-counter-clockwise", right: "", groupLabel: "maintenance" },
+        { id: "jobUpdate", label: "Update", sub: "+ upgrade flake inputs", icon: "arrows-clockwise", right: "", groupLabel: "maintenance" },
         { id: "jobPurge", label: "Purge", sub: "preview first", icon: "broom",
-          right: SystemJob.estimate ? "~" + SystemJob.estimate.text : "", rightColor: Pal.peach },
+          right: SystemJob.estimate ? "~" + SystemJob.estimate.text : "", rightColor: Pal.peach, groupLabel: "maintenance" },
         { id: "jobGenerations", label: "Generations", sub: "switch back", icon: "clock-counter-clockwise",
-          right: (SystemJob.generations.length || "") + " ›" },
-        { label: "Lock", sub: "", icon: "lock", right: "super+l", command: ["coel-hub", "lock"] },
-        { id: "suspend", label: "Suspend", sub: "", icon: "moon", right: "", danger: true, command: ["systemctl", "suspend"] },
-        { id: "reboot", label: "Reboot", sub: "", icon: "arrow-clockwise", right: "", danger: true, command: ["systemctl", "reboot"] },
-        { id: "poweroff", label: "Shut down", sub: "", icon: "power", right: "", danger: true, command: ["systemctl", "poweroff"] },
+          right: (SystemJob.generations.length || "") + " ›", groupLabel: "maintenance" },
+        { id: "netMap", label: "Network map", sub: "devices on this network", icon: "graph", right: "super+shift+n", groupLabel: "network" },
         { id: "fpEnroll", label: "Enroll fingerprint", sub: "add a finger · fprintd", icon: "fingerprint", right: "", groupLabel: "fingerprints" },
         { id: "fpRemove", label: "Remove fingerprint", sub: "delete enrolled fingers", icon: "trash",
           right: fingerprintModal.listed ? fingerprintModal.enrolled.length + " enrolled" : "", rightColor: mutedColor, groupLabel: "fingerprints" },
+      ] },
+      { id: "power", label: "power", icon: "power", items: [
+        { label: "Lock", sub: "lock the screen", icon: "lock", right: "super+l", command: ["coel-hub", "lock"], groupLabel: "session" },
+        { id: "logout", label: "Log out", sub: "end this session", icon: "sign-out", right: "super+m", danger: true, command: ["coel-logout"], groupLabel: "session" },
+        { id: "suspend", label: "Suspend", sub: "sleep to RAM", icon: "moon", right: "", danger: true, command: ["systemctl", "suspend"], groupLabel: "power" },
+        { id: "reboot", label: "Reboot", sub: "restart the machine", icon: "arrow-clockwise", right: "", danger: true, command: ["systemctl", "reboot"], groupLabel: "power" },
+        { id: "poweroff", label: "Shut down", sub: "power off", icon: "power", right: "", danger: true, command: ["systemctl", "poweroff"], groupLabel: "power" },
       ] },
       // Deliberately last: fuzzyList() builds search results by walking
       // `categories` in array order with no score-based sort across
@@ -743,6 +747,7 @@ Item {
     }
     if (it.id === "jobPurge") { SystemJob.showCard("purge"); closeRequested(); return; }
     if (it.id === "diskUsage") { closeRequested(); DiskUsage.openModal(); return; }
+    if (it.id === "netMap") { closeRequested(); NetScan.openModal(); return; }
     if (it.id === "jobGenerations") {
       query = "";
       pickCat(categories.findIndex(c => c.id === "generations"));
@@ -1421,8 +1426,16 @@ Item {
         width: parent.width
         height: footerRow.implicitHeight + 14
 
+        // Inset and rounded to sit inside the card's border: `clip` on the
+        // card is rectangular, so a square fill would cover its corners.
+        Rectangle {
+          anchors.fill: parent
+          anchors.leftMargin: 1; anchors.rightMargin: 1; anchors.bottomMargin: 1
+          bottomLeftRadius: Math.max(0, card.radius - 1)
+          bottomRightRadius: Math.max(0, card.radius - 1)
+          color: Pal.base
+        }
         Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: panelRoot.hoverColor }
-        Rectangle { anchors.fill: parent; color: Pal.base }
 
         RowLayout {
           id: footerRow

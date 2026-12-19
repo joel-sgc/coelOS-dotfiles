@@ -120,6 +120,7 @@ def main():
         new_initrd = os.path.join(tmp, "new-initrd")
         with open(new_initrd, "wb") as out:
             out.write(open(micro_path, "rb").read())
+            out.flush()
             zc = subprocess.run(["zstd", "-q", "-c", repacked_cpio], stdout=out)
             if zc.returncode != 0:
                 sys.exit("coel-plymouth-test-boot: recompressing failed")

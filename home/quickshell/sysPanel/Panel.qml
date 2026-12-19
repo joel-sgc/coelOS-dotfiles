@@ -162,7 +162,7 @@ Scope {
       else printerSource.demo(what);
     }
     function dismiss(): void { island.cancel(); island.dismissInterrupt(""); }
-    function card(): void { island.openCard("auto", true, null); }
+    function card(): void { island.openCard("auto", true, panelScope.focusedScreen()); }
     // `ipc call island system job|purge|log`: the system card on its own.
     function system(tab: string): void { SystemJob.showCard(tab); }
   }

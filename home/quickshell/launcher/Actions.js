@@ -5,7 +5,7 @@
 // a program once.
 
 var TOGGLES = ["dnd", "awake", "micmute", "monochrome", "eyecandy"];
-var OPENERS = ["sshKeygen", "fpEnroll", "fpRemove", "jobPurge", "jobGenerations", "diskUsage"];
+var OPENERS = ["sshKeygen", "fpEnroll", "fpRemove", "jobPurge", "jobGenerations", "diskUsage", "netMap"];
 
 function verb(it) {
   if (!it) return "run";

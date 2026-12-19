@@ -247,6 +247,60 @@ Item {
     onTriggered: memInfoProc.running = true
   }
 
+  // ----- gpu -----
+  // amdgpu's sysfs files, read from the first DRM card that reports
+  // gpu_busy_percent (the card number and hwmon index move between boots, so
+  // they're discovered each sample, never hardcoded). Hidden when there's none.
+  property bool gpuAvailable: false
+  property int gpuBusy: 0
+  property real gpuVramUsedGb: 0
+  property real gpuVramTotalGb: 1
+  property real gpuTemp: 0
+  property real gpuMhz: 0
+  property real gpuWatts: 0
+  property var gpuHistory: Array.from({ length: 60 }, () => 0)
+  // "AMD Ryzen 5 7640U w/ Radeon 760M Graphics" -> "Radeon 760M"
+  readonly property string gpuName: {
+    const m = cpuModel.match(/w\/\s*(.+?)\s+Graphics/);
+    return m ? m[1] : "graphics";
+  }
+  Process {
+    id: gpuProc
+    command: ["sh", "-c", "d=''; for x in /sys/class/drm/card[0-9]/device; do [ -r \"$x/gpu_busy_percent\" ] && d=$x && break; done; [ -n \"$d\" ] || exit 0; "
+      + "echo busy=$(timeout 2 cat $d/gpu_busy_percent); echo vu=$(cat $d/mem_info_vram_used); echo vt=$(cat $d/mem_info_vram_total); "
+      + "h=$(ls -d $d/hwmon/hwmon* 2>/dev/null | head -1); [ -n \"$h\" ] || exit 0; "
+      + "echo temp=$(cat $h/temp1_input 2>/dev/null); echo freq=$(cat $h/freq1_input 2>/dev/null); "
+      + "echo pw=$(cat $h/power1_average 2>/dev/null || cat $h/power1_input 2>/dev/null)"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const v = {};
+        for (const line of text.split("\n")) {
+          const i = line.indexOf("=");
+          if (i > 0) v[line.slice(0, i)] = parseFloat(line.slice(i + 1));
+        }
+        dropdownRoot.gpuAvailable = !isNaN(v.busy);
+        if (!dropdownRoot.gpuAvailable) return;
+        dropdownRoot.gpuBusy = Math.max(0, Math.min(100, Math.round(v.busy)));
+        dropdownRoot.gpuHistory = dropdownRoot.gpuHistory.slice(1).concat([dropdownRoot.gpuBusy / 100]);
+        if (!isNaN(v.vt) && v.vt > 0) {
+          dropdownRoot.gpuVramTotalGb = v.vt / 1073741824;
+          dropdownRoot.gpuVramUsedGb = (v.vu || 0) / 1073741824;
+        }
+        dropdownRoot.gpuTemp = isNaN(v.temp) ? 0 : v.temp / 1000;
+        dropdownRoot.gpuMhz = isNaN(v.freq) ? 0 : v.freq / 1e6;
+        dropdownRoot.gpuWatts = isNaN(v.pw) ? 0 : v.pw / 1e6;
+      }
+    }
+  }
+  // Always running, like the cpu sampler, so the graph is full when the popup opens.
+  Timer {
+    interval: 2000
+    running: true
+    repeat: true
+    triggeredOnStart: true
+    onTriggered: gpuProc.running = true
+  }
+
   // ----- disks -----
   property var disks: []
   Process {
@@ -303,7 +357,7 @@ Item {
   // ----- network -----
   readonly property var wifiDevice: {
     for (const dev of Networking.devices.values) {
-      if (dev.type === DeviceType.Wifi) return dev;
+      if (dev.type === DeviceType.Wifi && dev.name !== "hs0") return dev; // hs0: hotspot AP
     }
     return null;
   }
@@ -830,6 +884,74 @@ Item {
         anchors.top: parent.top
         width: 300
         spacing: 16
+
+        Section {
+          Layout.fillWidth: true
+          visible: dropdownRoot.gpuAvailable
+          label: "gpu"
+          labelColor: Pal.peach
+          paddingTop: 14
+          paddingBottom: 10
+          paddingSide: 12
+          spacing: 4
+
+          rightContent: Text {
+            text: [dropdownRoot.gpuTemp > 0 ? dropdownRoot.gpuTemp.toFixed(0) + "°C" : "",
+                   dropdownRoot.gpuMhz > 0 ? (dropdownRoot.gpuMhz / 1000).toFixed(1) + " GHz" : "",
+                   dropdownRoot.gpuWatts > 0 ? dropdownRoot.gpuWatts.toFixed(0) + " W" : ""].filter(t => t).join(" · ")
+            color: dropdownRoot.mutedColor
+            font.family: "JetBrains Mono"
+            font.pixelSize: 12
+          }
+
+          Item {
+            width: parent.width
+            height: 40
+            Sparkline {
+              anchors.fill: parent
+              anchors.bottomMargin: 1
+              values: dropdownRoot.gpuHistory
+              barColor: Pal.peach
+            }
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: dropdownRoot.hoverColor }
+            Text {
+              anchors.top: parent.top
+              rightPadding: 6
+              text: "busy "
+              color: dropdownRoot.fgColor
+              font.family: "JetBrains Mono"
+              font.pixelSize: 13
+              Text { anchors.left: parent.right; text: dropdownRoot.gpuBusy + "%"; color: Pal.peach; font.family: "JetBrains Mono"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+              Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
+            }
+            Text {
+              anchors.top: parent.top
+              anchors.right: parent.right
+              leftPadding: 6
+              text: dropdownRoot.gpuName
+              color: dropdownRoot.mutedColor
+              font.family: "JetBrains Mono"
+              font.pixelSize: 11
+              Rectangle { z: -1; anchors.fill: parent; color: Pal.base }
+            }
+          }
+          Item { width: 1; height: 4 }
+          RowLayout {
+            width: parent.width
+            spacing: 14
+            Text { Layout.preferredWidth: 48; text: "vram"; color: dropdownRoot.mutedColor; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+            Text {
+              Layout.fillWidth: true
+              readonly property int filled: Math.max(0, Math.min(20, Math.round(dropdownRoot.gpuVramUsedGb / dropdownRoot.gpuVramTotalGb * 20)))
+              text: "█".repeat(filled)
+              color: Pal.peach
+              font.family: "JetBrains Mono"
+              font.pixelSize: 12
+              Text { text: "░".repeat(20 - parent.filled); color: dropdownRoot.hoverColor; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+            }
+            Text { Layout.preferredWidth: 68; horizontalAlignment: Text.AlignRight; text: dropdownRoot.gpuVramUsedGb.toFixed(1) + "/" + dropdownRoot.gpuVramTotalGb.toFixed(1) + "G"; color: dropdownRoot.fgColor; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+          }
+        }
 
         Section {
           Layout.fillWidth: true

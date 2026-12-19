@@ -26,6 +26,7 @@
     ./modules/localsend
     ./modules/system-job
     ./modules/disk-usage
+    ./modules/lan
     ./modules/plymouth-boot-sync
   ]
   ++ lib.optionals host.features.vpn [
@@ -94,6 +95,11 @@
     "splash"
   ];
   # Plymouth and its handoff to the login screen: modules/boot-splash.nix.
+
+  # No disk swap on this machine. Compressed in-RAM swap gives the kernel
+  # somewhere to put idle memory, so under pressure it doesn't drop cached
+  # program files and re-read them from the SSD.
+  zramSwap.enable = true;
 
   ##############################################################################
   # Networking
@@ -425,6 +431,14 @@
 
   nixpkgs.config.allowUnfree = true;
 
+  # libvirtd's virtchd service (nixpkgs 26.05+) always pulls in
+  # cloud-hypervisor, now flagged insecure: GHSA-v7p5-939x-236r (host file
+  # exfiltration via guest-triggered QCOW2 metadata corruption). Don't run
+  # untrusted VM images under it.
+  nixpkgs.config.permittedInsecurePackages = [
+    "cloud-hypervisor-53.1"
+  ];
+
   # Quickshell with QtMultimedia on its QML/plugin path, for the UI sounds
   # (home/quickshell/services/SoundBank.qml: SoundEffect, preloaded, no
   # latency). A wrapper only, no rebuild. Without it the sounds fall back to
@@ -469,6 +483,7 @@
     pkgs.git
     pkgs.sshfs
     pkgs.arp-scan
+    pkgs.iw # the panel's hotspot view lists associated stations
 
     # Dolphin, no longer pulled in by the Plasma module: kio-extras (sftp://,
     # trash:/, MTP...), kio-fuse (lets non-KDE apps open files from KIO
@@ -518,6 +533,10 @@
     # soft-blocks it on purpose (the panel toggles adapter power, not
     # rfkill), so clear it whenever it appears.
     SUBSYSTEM=="rfkill", ATTR{type}=="bluetooth", ACTION=="add|change", ATTR{soft}=="1", ATTR{soft}="0"
+
+    # Virtual AP interface beside the station one (MT7925 allows 1 managed +
+    # 1 AP on the same channel), so the hotspot doesn't drop the Wi-Fi link.
+    SUBSYSTEM=="ieee80211", ACTION=="add", RUN+="${pkgs.iw}/bin/iw phy %k interface add hs0 type __ap"
   '';
 
   ##############################################################################

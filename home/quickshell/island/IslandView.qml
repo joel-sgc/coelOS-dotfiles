@@ -40,7 +40,9 @@ PanelWindow {
     .filter(c => c.deskCard && handedCards.indexOf(c.deskCard) >= 0).map(c => c.id).concat(flyingBack)
 
   readonly property var collapsedSpec: ({ tier: "collapsed", groups: [], rowKey: "rest", dropKey: "none" })
-  readonly property var target: (!engine || (fullscreen && engine.spec.tier !== "interrupt")) ? collapsedSpec : engine.specWithout(hiddenChips)
+  // The card opened from another screen's pill shows only there.
+  readonly property bool cardElsewhere: !!engine && !!engine.cardScreen && engine.cardScreen !== screen
+  readonly property var target: (!engine || (fullscreen && engine.spec.tier !== "interrupt")) ? collapsedSpec : engine.specWithout(hiddenChips, cardElsewhere)
 
   property var prevHanded: []
   onHandedCardsChanged: {
@@ -114,7 +116,7 @@ PanelWindow {
   }
   // One hover signal for the engine: island or bridge.
   readonly property bool hovered: shapeHover.hovered || (bridging && bridgeHover.hovered)
-  onHoveredChanged: hovered ? engine.hoverEnter() : engine.hoverLeave()
+  onHoveredChanged: hovered ? engine.hoverEnter(view.screen) : engine.hoverLeave(view.screen)
 
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "coel-island"

@@ -55,6 +55,7 @@
       ./apps/steam.nix
       ./apps/desktop-entries.nix
       ./apps/dynamixel-wizard.nix
+      ./apps/stremiowt.nix
       ../../home/pnpm.nix # node + pnpm
     ];
 
@@ -68,7 +69,13 @@
       rpi-imager
 
       # Development
-      (vscode.fhsWithPackages (ps: with ps; [ systemd libusb1 stdenv.cc.cc ]))
+      (vscode.fhsWithPackages (
+        ps: with ps; [
+          systemd
+          libusb1
+          stdenv.cc.cc
+        ]
+      ))
       devenv
       steam-run # run non-NixOS/dynamically-linked binaries: steam-run <cmd>
       uv
@@ -103,6 +110,7 @@
         "com.bambulab.BambuStudio"
         "com.orcaslicer.OrcaSlicer"
         "com.modrinth.ModrinthApp"
+        "org.prismlauncher.PrismLauncher"
         # Native Rust/egui Discord client (cz.viceverse.serein). Not on
         # Flathub -- installed from ViceVerse's own flatpakref, which also
         # carries its repo's Url= so nix-flatpak can add that remote itself.
@@ -127,8 +135,7 @@
     };
 
     # See apps/desktop-entries.nix on why the variable is needed.
-    programs.zsh.shellAliases.orcaslicer =
-      "env WEBKIT_DISABLE_DMABUF_RENDERER=1 flatpak run com.orcaslicer.OrcaSlicer";
+    programs.zsh.shellAliases.orcaslicer = "env WEBKIT_DISABLE_DMABUF_RENDERER=1 flatpak run com.orcaslicer.OrcaSlicer";
 
     # "Open in Bambu Studio" links (Printables, MakerWorld) open in OrcaSlicer,
     # whose binary handles bambustudio:// itself.

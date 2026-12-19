@@ -22,6 +22,7 @@ let
     "subtext1"
     "text"
     "red"
+    "maroon"
     "peach"
     "yellow"
     "green"
@@ -30,12 +31,63 @@ let
     "mauve"
   ];
 
+  # Display name and attribution shown in the switcher -- not derived from
+  # the id, since "onedark" -> "One Dark" needs a human to say so. Extend
+  # this when a new palette file is added. family/variant are forward
+  # looking: every palette today is its own single-variant family, but the
+  # switcher groups by family so a future Catppuccin Mocha/Macchiato/Frappé
+  # split just needs new palette files, no UI change.
+  meta = {
+    onedark = {
+      displayName = "One Dark";
+      by = "tal7aouy's VS Code theme";
+    };
+    catppuccin-mocha = {
+      displayName = "Catppuccin Mocha";
+      by = "catppuccin.com";
+    };
+    everforest = {
+      displayName = "Everforest";
+      by = "sainnhe/everforest";
+    };
+    catppuccin-macchiato = {
+      displayName = "Catppuccin Macchiato";
+      by = "catppuccin.com";
+    };
+    catppuccin-frappe = {
+      displayName = "Catppuccin Frappé";
+      by = "catppuccin.com";
+    };
+    tokyonight = {
+      displayName = "Tokyo Night";
+      by = "folke/tokyonight.nvim";
+    };
+    dracula = {
+      displayName = "Dracula";
+      by = "draculatheme.com";
+    };
+    gruvbox = {
+      displayName = "Gruvbox";
+      by = "morhetz/gruvbox";
+    };
+    nord = {
+      displayName = "Nord";
+      by = "nordtheme.com";
+    };
+    rosepine = {
+      displayName = "Rosé Pine";
+      by = "rosepinetheme.com";
+    };
+  };
+  metaFor = name: meta.${name} or { displayName = name; by = ""; };
+
   entryFor =
     name:
     let
       theme = import (paletteDir + "/${name}.nix");
+      m = metaFor name;
     in
-    "    { name: \"${name}\", "
+    "    { name: \"${name}\", family: \"${name}\", familyName: \"${m.displayName}\", variant: \"\", by: \"${m.by}\", "
     + lib.concatStringsSep ", " (map (f: "${f}: \"${theme.${f}}\"") fields)
     + " }";
 in

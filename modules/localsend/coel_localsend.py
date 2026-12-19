@@ -44,7 +44,7 @@ FIND_WITHIN = 30        # a send waits this long for its device to answer
 MAX_DEVICES = 100
 REMEMBER = 600          # keep asking an address that contacted us this recently
 # Interfaces that never reach a neighbour by multicast.
-VIRTUAL = ("lo", "tailscale", "virbr", "docker", "veth", "br-", "tun", "awdl", "owly", "ap0", "qsc", "p2p")
+VIRTUAL = ("lo", "tailscale", "virbr", "docker", "veth", "br-", "tun", "awdl", "owly", "ap0", "hs0", "qsc", "p2p")
 KINDS = {"mobile": "phone", "desktop": "desktop"}
 
 _out = threading.Lock()

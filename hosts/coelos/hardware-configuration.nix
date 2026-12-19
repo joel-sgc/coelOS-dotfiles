@@ -14,6 +14,11 @@
   boot.extraModulePackages = [ ];
 
   boot.initrd.luks.devices."luks-root".device = "/dev/disk/by-uuid/e5e26cad-5394-4351-a7b4-d2f44f8f4972";
+  # Without allowDiscards, TRIM never reaches the SSD through LUKS (fstrim only
+  # trimmed /boot), so freed blocks stay "used" and writes stall. bypassWorkqueues
+  # skips dm-crypt's shared queues, which lowers latency on NVMe.
+  boot.initrd.luks.devices."luks-root".allowDiscards = true;
+  boot.initrd.luks.devices."luks-root".bypassWorkqueues = true;
 
   fileSystems."/" =
     { device = "/dev/mapper/luks-root";
@@ -30,6 +35,8 @@
   # /home: separate LUKS partition (was nvme0n1p3 from a previous install,
   # wiped/reformatted and migrated in manually).
   boot.initrd.luks.devices."luks-home".device = "/dev/disk/by-uuid/2ad05545-2e7b-4191-93ad-3f654549bb9d";
+  boot.initrd.luks.devices."luks-home".allowDiscards = true;
+  boot.initrd.luks.devices."luks-home".bypassWorkqueues = true;
 
   fileSystems."/home" =
     { device = "/dev/mapper/luks-home";

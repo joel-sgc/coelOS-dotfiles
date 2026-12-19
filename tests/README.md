@@ -23,6 +23,7 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 
 | directory | tests | needs |
 |---|---|---|
+| `lan/` | `coel-lan` (`modules/lan`): arp-scan parsing, per-network cache and names, a whole scan with a stand-in arp-scan. The modal and the capability wrapper need a rebuild to try | python |
 | `disk_usage/` | `coel-du` (`modules/disk-usage`): ncdu export reading, scan excludes, delete guards, a real scan of a throwaway folder. The modal can't run in the sandbox; try it by hand | python, ncdu |
 | `ask_screen/` | `scripts/coel-ask-screen.sh` (super+A) against stand-in screenshot, Claude and shell tools | bash, procps |
 | `bluetooth_agent/` | the BlueZ pairing agent (`home/bluetooth-agent`) against a fake bluetoothd on a private bus | dbus-daemon, dbus-fast |
@@ -77,5 +78,5 @@ How each kind of test returns data (this is what "not a CLI" means here):
 3. `python3 tests/run.py --check` (and the `meta` suite) fail until every test-looking file is registered.
 4. For a flake check, add a line to `checks` in `flake.nix` (`name = suite "<id>" [ tools ];`).
 
-`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, localsend, netwatch, region-colors, ask-screen, disk-usage, disk-usage-view, settings, gcast-castv2/
+`nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, localsend, netwatch, region-colors, ask-screen, disk-usage, disk-usage-view, lan, lan-view, settings, gcast-castv2/
 discover/hls, miracast-wfd/profiles/linkd, test-runner, system-job, system-job-view); the ones that need a private D-Bus, gstreamer or a VM run through the runner.

@@ -210,6 +210,8 @@
           airdrop-bridge = checkPkgs.callPackage ./modules/airdrop/bridge.nix { inherit (inputs) owly; };
           disk-usage = suite "disk-usage" [ checkPkgs.ncdu ];
           disk-usage-view = suite "disk-usage-view" [ checkPkgs.nodejs ];
+          lan = suite "lan" [ ];
+          lan-view = suite "lan-view" [ checkPkgs.nodejs ];
           system-job = suite "system-job" [ ];
           system-job-view = suite "system-job-view" [ checkPkgs.nodejs ];
           gcast-castv2 = suite "gcast-castv2" [ checkPkgs.openssl ];
@@ -220,6 +222,7 @@
           miracast-wfd = suite "miracast-wfd" [ ];
           miracast-profiles = suite "miracast-profiles" [ ];
           miracast-linkd = suite "miracast-linkd" [ ];
+          plymouth-boot-sync = suite "plymouth-boot-sync" [ checkPkgs.cpio checkPkgs.zstd checkPkgs.findutils ];
           test-runner = suite "meta" [ ];
         };
 

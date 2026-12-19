@@ -189,6 +189,13 @@ const codepoints = {
   "circle-notch": 0xeb44, // ph-circle-notch ("checking..." status line)
 
   // powermenu/ -- PowerMenu.qml
+  // lan/ (network map) and the launcher's power tab
+  "speaker-hifi": 0xea08, // ph-speaker-hifi
+  "thermometer-simple": 0xe5cc, // ph-thermometer-simple
+  "lightbulb": 0xe2dc, // ph-lightbulb
+  "graph": 0xeb58, // ph-graph
+  "shield-warning": 0xe412, // ph-shield-warning
+  "arrows-out-line-horizontal": 0xe534, // ph-arrows-out-line-horizontal
   "sign-out": 0xe42a, // ph-sign-out (log out tile)
   warning: 0xe4e0, // ph-warning (armed/countdown status line)
 
@@ -303,6 +310,11 @@ const codepoints = {
   "chart-pie-slice": 0xe15a,
   "arrow-elbow-left-up": 0xe04c,
   scroll: 0xeb7a,
+
+  // themes/ -- ThemesModal.qml's apply sequence
+  clock: 0xe19a, // ph-clock
+  circle: 0xe18a, // ph-circle
+  power: 0xe3da, // ph-power
 };
 
 function icon(name) {

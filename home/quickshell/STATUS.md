@@ -365,6 +365,20 @@ Tests: `disk-usage`, `disk-usage-view`. New icons or ops need no rebuild; `coel_
   afterwards" ticked (the default) deletes directly; cleanup lists podman, not docker.
 - Not built: the treemap tile-grow and list crossfade motion.
 
+## Network map (`lan/`, `services/NetScan`, `modules/lan`)
+
+Design: `example/Network Scan.dc.html`. `coel-lan helper` (JSON lines) runs arp-scan and keeps names and the last scan;
+the shell only draws. Tests: `lan`, `lan-view`. Needs a rebuild for `coel-lan` and the `coel-arp-scan` wrapper.
+
+- arp-scan runs through `security.wrappers.coel-arp-scan` (cap_net_raw, no root, no prompt). Without the rebuild a scan fails.
+- A network counts as yours only once marked (`t` / "this is my network"); until then a scan needs a confirmation and is
+  not cached. Networks are keyed by the gateway's MAC, not the SSID. Names: `~/.config/coel/lan.json`; last scan:
+  `~/.cache/coel/lan/<key>.json`.
+- "New" (yellow) means first seen after the network's first scan, until you name it. Wake works on any device not here now
+  and remembers that it did.
+- Differences from the board, on purpose: names live in JSON, not `lan.toml`.
+- Not built: the pill (scan progress, "something new joined") and the `a` watch toggle (needs a passive ARP listener).
+
 ## GlobalProtect VPN
 
 Moved to openconnect; see `modules/globalprotect/globalprotect-vpn-automation.md`. The panel's

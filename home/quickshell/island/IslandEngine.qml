@@ -57,7 +57,8 @@ Scope {
   // "" closed, "auto" (one chip -> its card, 2+ -> activities), "activities", or a chip id.
   property string cardId: ""
   property bool cardPinned: false
-  // Screen whose bar pinned the card: only that view grabs focus for it.
+  // Screen whose pill opened the card (click or hover): only that screen shows
+  // it, and only that view grabs focus for it when pinned.
   property var cardScreen: null
   readonly property bool cardOpen: cardId !== "" && spec.tier === "card"
 
@@ -124,7 +125,7 @@ Scope {
     leaveTimer.stop();
     cardId = id;
     cardPinned = !!pinned;
-    cardScreen = pinned ? screen : null;
+    cardScreen = screen || null;
     armGlance();
   }
   function closeCard() {
@@ -140,19 +141,23 @@ Scope {
   // right under a pointer that never moved: that must not count as a new hover
   // (it reopened the card in a loop).
   property real hoverClosedAt: 0
-  function hoverEnter() {
+  property var hoverScreen: null
+  function hoverEnter(screen) {
+    // Another screen's pill: its pointer says nothing about this card.
+    if (cardScreen && screen !== cardScreen) return;
     leaveTimer.stop();
     if (Date.now() - hoverClosedAt < 400) return;
-    if (spec.tier === "ambient" && cardId === "") hoverTimer.restart();
+    if (spec.tier === "ambient" && cardId === "") { hoverScreen = screen || null; hoverTimer.restart(); }
   }
-  function hoverLeave() {
+  function hoverLeave(screen) {
+    if (cardScreen && screen !== cardScreen) return;
     hoverTimer.stop();
     if (cardId !== "" && !cardPinned) leaveTimer.restart();
   }
   Timer {
     id: hoverTimer
     interval: 250
-    onTriggered: if (engine.spec.tier === "ambient" && engine.cardId === "") engine.openCard("auto", false, null)
+    onTriggered: if (engine.spec.tier === "ambient" && engine.cardId === "") engine.openCard("auto", false, engine.hoverScreen)
   }
   Timer {
     id: leaveTimer
@@ -168,7 +173,8 @@ Scope {
       if (only && !only.card && only.activate) only.activate();
       else openCard("auto", true, screen);
     } else if (t === "card") {
-      if (cardPinned) closeCard();
+      // A tap on another screen's pill (which shows no card) moves the card there.
+      if (cardPinned && (!cardScreen || cardScreen === screen)) closeCard();
       else { cardPinned = true; cardScreen = screen; leaveTimer.stop(); }
     } else if (t === "glance") {
       const g = current;
@@ -198,10 +204,13 @@ Scope {
   readonly property var spec: build(chips)
   // The same, with some chips left out: a screen whose empty desktop shows those
   // activities' cards drops them from its pill (Desktop Board "the travel").
-  function specWithout(chipIds) {
-    return chipIds.length ? build(chips.filter(c => chipIds.indexOf(c.id) < 0)) : spec;
+  // `elsewhere`: the card is open on another screen, so this one shows only
+  // its resting pill (no card, no glance).
+  function specWithout(chipIds, elsewhere) {
+    if (!chipIds.length && !elsewhere) return spec;
+    return build(chips.filter(c => chipIds.indexOf(c.id) < 0), !!elsewhere);
   }
-  function build(chips) {
+  function build(chips, elsewhere) {
     const shown = chips.slice(0, 2), more = chips.length - shown.length;
     const ambGroups = [];
     shown.forEach((c, i) => {
@@ -212,7 +221,7 @@ Scope {
     const ambKey = "amb:" + shown.map(c => c.id).join(",") + (more > 0 ? "+" : "");
     const sweep = shown.some(c => c.sweep);
 
-    if (cardId !== "") {
+    if (cardId !== "" && !elsewhere) {
       let id = cardId;
       if (id === "auto") id = chips.length >= 2 ? "activities" : (chips.length ? chips[0].id : "");
       let drop = null, chip = null;
@@ -231,7 +240,7 @@ Scope {
       return { tier: "interrupt", accent: i.accent || P.C.err, groups: groups, rowKey: "int:" + i.id,
                drop: i.drop || null, entry: i, dropKey: i.drop ? "int:" + i.id : "none" };
     }
-    if (current) {
+    if (current && !elsewhere) {
       const groups = P.spread(current.parts);
       if (queue.length) groups.push([P.space(0), P.dot(P.C.fg, 4), P.dot(P.C.sf, 4)]);
       return { tier: "glance", accent: current.accent || P.C.sf, groups: groups, rowKey: "gl:" + current.id,

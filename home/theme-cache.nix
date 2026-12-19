@@ -34,6 +34,21 @@ let
         exit 1
       fi
 
+      # Progress for ThemesModal.qml's apply/done sequence (home/quickshell/
+      # launcher/ThemesModal.qml) -- rewritten whole on every step rather
+      # than appended, so a watcher never sees a half-written line.
+      # Reset first: a stale file from a previous switch must never read
+      # as progress on this one.
+      progress_file="$XDG_RUNTIME_DIR/coel-theme-switch-progress.json"
+      progress_steps=()
+      mark_step() {
+        progress_steps+=("\"$1\"")
+        tmp=$(mktemp "$progress_file.XXXXXX")
+        { IFS=,; printf '[%s]' "''${progress_steps[*]}"; } > "$tmp"
+        mv -f "$tmp" "$progress_file"
+      }
+      printf '[]' > "$progress_file"
+
       # --no-apply: its own "apply" would hyprctl-reload before the real
       # hyprland.lua below is in place.
       coel-settings set theme.active "$name" --no-apply
@@ -79,6 +94,7 @@ let
       if [ -z "$new_pid" ]; then
         echo "coel-theme-switch: quickshell didn't come back up -- check \$XDG_RUNTIME_DIR/quickshell/by-id/*/log.qslog" >&2
       fi
+      mark_step shell
 
       # Every target below is a home-manager symlink into /nix/store;
       # `mv` replaces the symlink's directory entry itself instead of
@@ -90,9 +106,19 @@ let
         mv -f "$tmp" "$2"
       }
 
+      # Just the small theme-only module, never the real hyprland.lua.
+      replace "$bundle/looks.lua" "$HOME/.config/hypr/looks.lua"
+      hyprctl reload 2>/dev/null || true
+      mark_step hyprland
+
       # Ghostty watches its theme file and reloads already-open windows on
       # its own; new windows and reopened ones get it regardless.
       replace "$bundle/ghostty-theme" "$HOME/.config/ghostty/themes/onedark-tal7aouy"
+      mark_step ghostty
+      # micro/fastfetch/ls/git/bat colors: no live reload exists for any
+      # of them -- the files they'll read are only written at the next
+      # real rebuild, so there's nothing to do here but say so.
+      mark_step micro
 
       # GTK3's dialog needs the coel_* filechooser tones ahead of the
       # static template (home/gtk-theme.nix's own concatenation order);
@@ -104,19 +130,26 @@ let
       mv -f "$gtk3tmp" "$HOME/.config/gtk-3.0/gtk.css"
       replace "$bundle/gtk-colors.css" "$HOME/.config/gtk-4.0/gtk.css"
       systemctl --user try-restart xdg-desktop-portal-gtk.service 2>/dev/null || true
+      mark_step gtk
 
-      # Qt6ct, micro, fastfetch and tty all read their config fresh at
-      # their own next launch -- no live reload exists for any of them, so
-      # just leaving the right files in place (done by the next real
-      # rebuild) is already correct; no action needed here.
+      # Qt6ct reads its config fresh at its own next launch -- no live
+      # reload exists for it, but an already-open app keeps its own copy
+      # either way, so leaving the new file in place is already correct.
       replace "$bundle/qt-colors.conf" "$HOME/.config/qt6ct/colors/coelos-onedark.conf"
       replace "$bundle/qt.qss" "$HOME/.config/qt6ct/qss/coelos.qss"
+      mark_step qt
+      # tty (kmscon) colors are baked into a systemd unit's own config and
+      # need a privileged restart to pick up -- genuinely rebuild-gated,
+      # same as micro/fastfetch above.
+      mark_step cli
 
-      # Not every theme has a wallpaper folder yet.
+      # Retargets the pool coel-random-wallpaper draws from; doesn't pick
+      # one itself -- ThemesModal.qml's done phase offers that as a choice
+      # instead (coel-set-wallpaper), never forced. Not every theme has a
+      # wallpaper folder yet.
       wallpapers_src="${wallpapersRoot}/$name"
       if [ -d "$wallpapers_src" ]; then
         ln -sfn "$wallpapers_src" "$HOME/Pictures/wallpapers"
-        coel-random-wallpaper || true
       else
         echo "coel-theme-switch: no wallpapers for \"$name\" yet, leaving the current set in place" >&2
       fi
@@ -149,10 +182,7 @@ let
           echo "coel-theme-switch: boot-time splash not updated (cancelled, or this system needs a rebuild first)" >&2
         fi
       fi
-
-      # Just the small theme-only module, never the real hyprland.lua.
-      replace "$bundle/looks.lua" "$HOME/.config/hypr/looks.lua"
-      hyprctl reload 2>/dev/null || true
+      mark_step boot
 
       echo "coel-theme-switch: switched to $name"
     '';

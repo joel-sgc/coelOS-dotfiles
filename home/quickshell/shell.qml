@@ -10,6 +10,7 @@ import "./desktop"
 import "./services"
 import "./share"
 import "./du"
+import "./lan"
 import "./widgets"
 
 ShellRoot {
@@ -147,6 +148,9 @@ ShellRoot {
 
   // Disk usage (super+D, or `ipc call diskusage toggle`) -- see du/DiskModal.qml
   DiskModal {}
+
+  // Network map (super+shift+N, or `ipc call netscan toggle`) -- see lan/NetModal.qml
+  NetModal {}
 
   // Workspace overview (four-finger swipe up) -- see Overview.qml
   Overview {}

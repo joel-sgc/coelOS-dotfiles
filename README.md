@@ -412,7 +412,14 @@ Launcher entries are tidied declaratively: noise is hidden, broken entries are f
 
 ## Theming
 
-One Dark by default (based on [tal7aouy's theme](https://github.com/tal7aouy/theme), defined in [onedark.nix](home/theme/palettes/onedark.nix)), with Catppuccin Mocha and Everforest also available in [home/theme/palettes](home/theme/palettes). `settings.toml`'s `[theme]` table picks which one `home/theme/default.nix` resolves at build time. `coel-theme-switch <name>` applies a palette instantly (panel, lock screen, GTK/Qt apps, Ghostty, the login screen) without a rebuild; Plymouth and the TTY still need one. Colours deliberately do not follow the wallpaper.
+One Dark by default (based on [tal7aouy's theme](https://github.com/tal7aouy/theme), defined in [onedark.nix](home/theme/palettes/onedark.nix)), with nine more dark palettes also available in [home/theme/palettes](home/theme/palettes): Catppuccin (Mocha, Macchiato, Frappé), Everforest, Tokyo Night, Dracula, Gruvbox, Nord and Rosé Pine. `settings.toml`'s `[theme]` table picks which one `home/theme/default.nix` resolves at build time. `coel-theme-switch <name>` applies a palette instantly (panel, lock screen, GTK/Qt apps, Ghostty, the login screen) without a rebuild; Plymouth and the TTY still need one. Colours deliberately do not follow the wallpaper.
+
+| <img src="assets/screenshots/theme-onedark.png" alt="One Dark"><br/>**One Dark** | <img src="assets/screenshots/theme-catppuccin-mocha.png" alt="Catppuccin Mocha"><br/>**Catppuccin Mocha** |
+|:---:|:---:|
+| <img src="assets/screenshots/theme-everforest.png" alt="Everforest"><br/>**Everforest** | <img src="assets/screenshots/theme-catppuccin-macchiato.png" alt="Catppuccin Macchiato"><br/>**Catppuccin Macchiato** |
+| <img src="assets/screenshots/theme-catppuccin-frappe.png" alt="Catppuccin Frappé"><br/>**Catppuccin Frappé** | <img src="assets/screenshots/theme-tokyonight.png" alt="Tokyo Night"><br/>**Tokyo Night** |
+| <img src="assets/screenshots/theme-dracula.png" alt="Dracula"><br/>**Dracula** | <img src="assets/screenshots/theme-gruvbox.png" alt="Gruvbox"><br/>**Gruvbox** |
+| <img src="assets/screenshots/theme-nord.png" alt="Nord"><br/>**Nord** | <img src="assets/screenshots/theme-rosepine.png" alt="Rosé Pine"><br/>**Rosé Pine** |
 
 | Swatch | Role | Hex |
 |:---:|---|---|

@@ -26,6 +26,7 @@ import tempfile
 ESP_EACNIX = os.environ.get("COEL_PLYMOUTH_ESP", "/boot/EFI/eacnix")
 KERNELS_DIR = os.path.join(ESP_EACNIX, "kernels")
 PROFILE_SYSTEM = os.environ.get("COEL_PLYMOUTH_PROFILE", "/nix/var/nix/profiles/system")
+SCRATCH_DIR = os.environ.get("COEL_PLYMOUTH_SCRATCH", "/var/tmp")
 ZSTD_MAGIC = bytes.fromhex("28b52ffd")
 
 
@@ -73,7 +74,7 @@ def main(argv):
         log(f"{esp_path} isn't installed yet -- run a real rebuild first, nothing to do")
         return
 
-    with tempfile.TemporaryDirectory(dir="/var/tmp") as tmp:
+    with tempfile.TemporaryDirectory(dir=SCRATCH_DIR) as tmp:
         data = open(initrd, "rb").read()
         zoff = data.find(ZSTD_MAGIC, 0, 8 * 1024 * 1024)
         if zoff < 0:
@@ -116,6 +117,9 @@ def main(argv):
         new_initrd = os.path.join(tmp, "new-initrd")
         with open(new_initrd, "wb") as out:
             out.write(microcode)
+            # Without this, zstd (writing directly to the fd) can race
+            # ahead of Python's own buffered write above and land first.
+            out.flush()
             zc = subprocess.run(["zstd", "-q", "-c", repacked_cpio], stdout=out)
             if zc.returncode != 0:
                 sys.exit("coel-plymouth-boot-sync: recompressing failed")

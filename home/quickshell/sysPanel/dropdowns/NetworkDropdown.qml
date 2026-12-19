@@ -87,7 +87,7 @@ Item {
   // ----- real wifi/wired device + network list -----
   readonly property var wifiDevice: {
     for (const dev of Networking.devices.values) {
-      if (dev.type === DeviceType.Wifi) return dev;
+      if (dev.type === DeviceType.Wifi && dev.name !== "hs0") return dev;
     }
     return null;
   }
@@ -98,6 +98,17 @@ Item {
     return null;
   }
   readonly property string ifaceName: wifiDevice ? wifiDevice.name : (wiredDevice ? wiredDevice.name : "—")
+
+  // ----- wifi radio power (same as `nmcli radio wifi on|off`) -----
+  readonly property bool wifiPowered: Networking.wifiEnabled
+  // False while rfkill hard-blocks the radio: software can't turn it on.
+  readonly property bool wifiCanPower: Networking.wifiHardwareEnabled
+  function togglePower() {
+    if (!wifiCanPower) return;
+    const on = !Networking.wifiEnabled;
+    Networking.wifiEnabled = on;
+    Sounds.toggle(on);
+  }
 
   // Only actually scans while this dropdown's popup is open and showing
   // the main view -- no point burning radio/CPU scanning for a screen
@@ -847,13 +858,13 @@ Item {
   // interface never actually comes up. 2.4 GHz activated successfully in
   // the same test. Still left as a real cycle (not hardcoded away)
   // since this is hardware-specific, not a universal nmcli limitation.
-  property var hs: ({ ssid: "coel-hotspot", sec: "WPA2 Personal", pass: "nebula-7731", show: false, band: "2.4 GHz", hidden: false, busy: false, error: "" })
+  property var hs: ({ ssid: "CoelOS", sec: "WPA2 Personal", pass: "nebula-7731", show: false, band: "5 GHz", hidden: false, busy: false, error: "" })
 
   property string hsActiveConn: ""
   readonly property bool hsOn: hsActiveConn === "Hotspot"
   Process {
     id: hotspotStateProc
-    command: ["sh", "-c", "nmcli -t -f GENERAL.CONNECTION device show '" + dropdownRoot.ifaceName + "' 2>/dev/null"]
+    command: ["sh", "-c", "nmcli -t -f NAME connection show --active | grep -qx Hotspot && echo c:Hotspot || echo c:"]
     stdout: StdioCollector {
       onStreamFinished: {
         const idx = text.indexOf(":");
@@ -907,12 +918,40 @@ Item {
   // showed up there with its real hostname). That's the actual source
   // of ip+mac+name; ip-neigh is only cross-referenced on top of it for
   // a live/idle indicator, not as the primary source.
+  // Interface the Hotspot connection is actually on: the virtual hs0 when
+  // it exists, else the station interface (fallback mode).
+  property string hsIface: ifaceName
+  Process {
+    id: hsIfaceProc
+    command: ["sh", "-c", "nmcli -g GENERAL.DEVICES connection show Hotspot 2>/dev/null; true"]
+    stdout: StdioCollector {
+      onStreamFinished: { const d = text.trim(); if (d) dropdownRoot.hsIface = d; }
+    }
+    // Leases/neighbours are read only after the interface is resolved, so a
+    // poll never uses a stale name.
+    onExited: hsStationProc.running = true
+  }
+  // MACs currently associated with the AP (null = couldn't ask, show every
+  // lease). Leases outlive a disconnect; this doesn't.
+  property var hsStations: null
+  Process {
+    id: hsStationProc
+    command: ["sh", "-c", "iw dev '" + dropdownRoot.hsIface + "' station dump 2>/dev/null && echo ok"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const lines = text.trim().split("\n");
+        dropdownRoot.hsStations = lines[lines.length - 1] !== "ok" ? null
+          : lines.filter(l => l.startsWith("Station ")).map(l => l.split(/\s+/)[1].toLowerCase());
+      }
+    }
+    onExited: { hsLeasesProc.running = true; hsNeighProc.running = true; }
+  }
   property var hsClients: []
   property var hsNeighStates: ({})
-  onHsOnChanged: if (!hsOn) { hsClients = []; hsNeighStates = ({}); }
+  onHsOnChanged: if (!hsOn) { hsClients = []; hsNeighStates = ({}); hsStations = null; }
   Process {
     id: hsLeasesProc
-    command: ["sh", "-c", "cat '/var/lib/NetworkManager/dnsmasq-" + dropdownRoot.ifaceName + ".leases' 2>/dev/null"]
+    command: ["sh", "-c", "cat '/var/lib/NetworkManager/dnsmasq-" + dropdownRoot.hsIface + ".leases' 2>/dev/null"]
     stdout: StdioCollector {
       onStreamFinished: {
         const now = Math.floor(Date.now() / 1000);
@@ -930,7 +969,7 @@ Item {
   }
   Process {
     id: hsNeighProc
-    command: ["ip", "-4", "neigh", "show", "dev", dropdownRoot.ifaceName]
+    command: ["ip", "-4", "neigh", "show", "dev", dropdownRoot.hsIface]
     stdout: StdioCollector {
       onStreamFinished: {
         const states = {};
@@ -944,13 +983,13 @@ Item {
     }
   }
   Timer {
-    interval: 4000
+    interval: 2000
     running: dropdownRoot.popupOpen && dropdownRoot.view === "hotspot" && dropdownRoot.hsOn
     repeat: true
     triggeredOnStart: true
-    onTriggered: { hsLeasesProc.running = true; hsNeighProc.running = true; }
+    onTriggered: hsIfaceProc.running = true
   }
-  readonly property var hsClientRows: hsClients.map(c => ({
+  readonly property var hsClientRows: hsClients.filter(c => hsStations === null || hsStations.indexOf(c.mac.toLowerCase()) >= 0).map(c => ({
     mac: c.mac, ip: c.ip, name: c.name,
     online: ["REACHABLE", "STALE", "DELAY", "PROBE"].indexOf(hsNeighStates[c.ip] || "") >= 0,
   }))
@@ -1011,8 +1050,20 @@ Item {
     if (hsOn) {
       hotspotStopProc.running = true;
     } else {
+      // Concurrent mode: configuration.nix (udev) creates a virtual "hs0" next to
+      // the station interface. The radio has one channel, so the AP must sit
+      // on the channel the station is using (band picker is ignored then).
+      // Without hs0, fall back to taking over the only interface.
+      const q = "'" + hs.ssid.replace(/'/g, "'\\''") + "'";
+      const p = "'" + hs.pass.replace(/'/g, "'\\''") + "'";
       const bandArg = hs.band === "5 GHz" ? "a" : "bg";
-      hotspotStartProc.command = ["nmcli", "device", "wifi", "hotspot", "ifname", ifaceName, "con-name", "Hotspot", "ssid", hs.ssid, "band", bandArg, "password", hs.pass];
+      hotspotStartProc.command = ["sh", "-c",
+        "if nmcli -t -f DEVICE device | grep -qx hs0; then " +
+        "f=$(nmcli -t -f IN-USE,FREQ device wifi list ifname '" + ifaceName + "' | sed -n 's/^\\*:\\([0-9]*\\).*/\\1/p' | head -1); " +
+        "if [ -n \"$f\" ]; then " +
+        "if [ \"$f\" -ge 5000 ]; then b=a; ch=$(( (f - 5000) / 5 )); else b=bg; ch=$(( (f - 2407) / 5 )); fi; " +
+        "exec nmcli device wifi hotspot ifname hs0 con-name Hotspot ssid " + q + " band $b channel $ch password " + p + "; fi; fi; " +
+        "exec nmcli device wifi hotspot ifname '" + ifaceName + "' con-name Hotspot ssid " + q + " band " + bandArg + " password " + p];
       hotspotStartProc.running = true;
     }
   }
@@ -1074,6 +1125,9 @@ Item {
         case Qt.Key_D:
           if (section === "networks" && currentEntry) disconnectCurrent();
           break;
+        case Qt.Key_P:
+          togglePower();
+          break;
         case Qt.Key_R:
           if (section === "networks") rescanNow();
           break;
@@ -1122,7 +1176,7 @@ Item {
         }
         Text {
           readonly property bool connectingAny: dropdownRoot.currentEntry === null && dropdownRoot.allNetworks.some(e => e.connecting)
-          text: dropdownRoot.hsOn ? "◉ hotspot" : connectingAny ? "… connecting" : dropdownRoot.currentEntry ? "● online" : "○ offline"
+          text: dropdownRoot.hsOn ? "◉ hotspot" : connectingAny ? "… connecting" : dropdownRoot.currentEntry ? "● online" : !dropdownRoot.wifiPowered ? "○ off" : "○ offline"
           color: dropdownRoot.hsOn ? Pal.peach : connectingAny ? dropdownRoot.colors[2] : dropdownRoot.currentEntry ? dropdownRoot.colors[3] : dropdownRoot.mutedColor
           font.family: "JetBrains Mono"
           font.pixelSize: 13
@@ -1131,6 +1185,22 @@ Item {
 
       Item { Layout.fillWidth: true }
 
+      Rectangle {
+        visible: dropdownRoot.view === "main"
+        implicitWidth: powerLabel.implicitWidth + 16
+        implicitHeight: 20
+        radius: Globals.eyeCandyOff ? 0 : 2
+        color: dropdownRoot.wifiPowered ? dropdownRoot.hoverColor : "transparent"
+        Text {
+          id: powerLabel
+          anchors.centerIn: parent
+          text: "p power"
+          color: dropdownRoot.fgColor
+          font.family: "JetBrains Mono"
+          font.pixelSize: 12
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dropdownRoot.togglePower() }
+      }
       Rectangle {
         implicitWidth: wifiTabLabel.implicitWidth + 16
         implicitHeight: 20
@@ -1197,7 +1267,50 @@ Item {
       width: parent.width
       spacing: 16
 
+      // ----- radio off -----
+      Rectangle {
+        visible: !dropdownRoot.wifiPowered
+        width: parent.width
+        height: visible ? offColumn.implicitHeight + 36 : 0
+        radius: Globals.eyeCandyOff ? 0 : 2
+        color: "transparent"
+        border.width: 1
+        border.color: dropdownRoot.hoverColor
+
+        Column {
+          id: offColumn
+          anchors.centerIn: parent
+          spacing: 10
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: dropdownRoot.wifiCanPower ? "○ wifi is powered off" : "○ wifi is blocked by a hardware switch"
+            color: dropdownRoot.mutedColor
+            font.family: "JetBrains Mono"
+            font.pixelSize: 13
+          }
+          Rectangle {
+            visible: dropdownRoot.wifiCanPower
+            anchors.horizontalCenter: parent.horizontalCenter
+            implicitWidth: onLabel.implicitWidth + 20
+            implicitHeight: 22
+            radius: Globals.eyeCandyOff ? 0 : 2
+            color: dropdownRoot.colors[0]
+            Text {
+              id: onLabel
+              anchors.centerIn: parent
+              text: "< power on >"
+              color: Pal.base
+              font.family: "JetBrains Mono"
+              font.weight: Font.DemiBold
+              font.pixelSize: 13
+            }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dropdownRoot.togglePower() }
+          }
+        }
+      }
+
       Section {
+        visible: dropdownRoot.wifiPowered
         width: parent.width
         label: "connected"
         labelColor: dropdownRoot.currentEntry ? dropdownRoot.colors[3] : dropdownRoot.mutedColor
@@ -1322,6 +1435,7 @@ Item {
       }
 
       Section {
+        visible: dropdownRoot.wifiPowered
         width: parent.width
         label: "available (" + dropdownRoot.availableNetworks.length + ")"
         labelColor: dropdownRoot.colors[0]

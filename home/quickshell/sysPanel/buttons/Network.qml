@@ -16,7 +16,7 @@ import "../Phosphor.js" as Phosphor
 Button {
   readonly property var wifiDevice: {
     for (const dev of Networking.devices.values) {
-      if (dev.type === DeviceType.Wifi) return dev;
+      if (dev.type === DeviceType.Wifi && dev.name !== "hs0") return dev; // hs0: hotspot AP
     }
     return null;
   }

@@ -193,6 +193,11 @@ SUITES = [
     Suite("disk-usage-view", "Quickshell: disk usage sizes, treemap layout and removal rules (Node)", "disk-usage", "node",
           "quickshell/disk-usage.test.js", cmds=("node",), nix=("nodejs",)),
 
+    Suite("lan", "Network map: coel-lan reading arp-scan, the cache, names and a whole scan (stand-in arp-scan)", "lan", "python",
+          "lan/test_coel_lan.py"),
+    Suite("lan-view", "Quickshell: network map layout, names and filtering (Node)", "lan", "node",
+          "quickshell/lan.test.js", cmds=("node",), nix=("nodejs",)),
+
     Suite("ask-screen", "super+A script: region, tooltip, cancel (stand-in tools)", "ask-screen", "python",
           "ask_screen/test_ask_screen.py", cmds=("bash", "pgrep"), nix=("procps",)),
 
@@ -227,6 +232,9 @@ SUITES = [
           note="Build tests/hyprland-swipe/plugin.nix against the patched Hyprland and load it into a throwaway nested Hyprland; see TODO.md."),
     Suite("theme-visual", "Theme check: palette, notifications, rofi, borders, hyprlock (look at it)", "theme", "manual",
           "home/theme/theme-test.sh", ("manual",), repo_path=True, note="Interactive and visual: run `coel-theme-test`."),
+    Suite("plymouth-boot-sync", "Theme switch: boot-time Plymouth splash swap against a synthetic initrd", "theme",
+          "python", "plymouth_boot_sync/test_coel_plymouth_boot_sync.py", ("unit",), cmds=("cpio", "zstd", "find"),
+          nix=("cpio", "zstd", "findutils")),
 ]
 
 # Files in tests/ that are fixtures / helpers, not suites.

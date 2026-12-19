@@ -480,6 +480,8 @@ hl.bind("Escape", hl.dsp.global("quickshell:hideAnswer"), { non_consuming = true
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(qs .. " share clipboard"))
 -- Disk usage (quickshell/du/DiskModal.qml).
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(qs .. " diskusage toggle"))
+-- Network map (quickshell/lan/NetModal.qml).
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(qs .. " netscan toggle"))
 -- The laptop's F9 display key sends Super+P, not an XF86 keysym.
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd(sound .. "launcher & coel-displays"))
 -- F10, airplane mode: the kernel flips the radios itself (rfkill input
@@ -528,6 +530,17 @@ hl.window_rule({
     min_size = "1280 720",
     max_size = "1280 720",
     center   = true,
+})
+
+-- Wine's own system-tray strip (explorer.exe, an untitled 160x20 XWayland
+-- window in a Proton game's class) shows up in the screen corner when the
+-- launcher has a tray icon. The panel's tray already shows that icon, so park
+-- the strip on a special workspace nobody opens.
+hl.window_rule({
+    name  = "hide-wine-tray-strip",
+    match = { class = "^steam_app_\\d+$", title = "^$", xwayland = true, float = true },
+    workspace = "special:wine-tray silent",
+    no_focus  = true,
 })
 
 -- Portal file chooser (and app chooser): a centred dialog framed like the
