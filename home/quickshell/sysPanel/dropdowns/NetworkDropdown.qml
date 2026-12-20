@@ -73,6 +73,11 @@ Item {
   // the main view, since a hidden item doesn't lose activeFocus just by
   // becoming invisible.
   onPopupOpenChanged: if (popupOpen) dropdownRoot.forceActiveFocus()
+  // Won't fire for the very first open after being lazily (re)created
+  // (Panel.qml's LazyLoader) -- popupOpen is already true before this
+  // existed to hear it change, same gotcha as every other lazy-loaded
+  // modal this session.
+  Component.onCompleted: if (popupOpen) dropdownRoot.forceActiveFocus()
 
   signal closeRequested()
 

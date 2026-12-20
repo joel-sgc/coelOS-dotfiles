@@ -197,6 +197,61 @@ Scope {
         // *Open flag) without an O(n^2) tangle of "close everyone else"
         // calls as more dropdowns get wired up across phases 3-6.
         property string openPopup: ""
+        // Calendar dropdown pilot: lazy-loaded (LazyLoader below) so its
+        // SQLite connection, live clock Timer, and 42-cell month grid only
+        // exist while actually open, not permanently resident on both
+        // monitors for the whole session. calAlive mirrors openPopup with a
+        // grace period past close matching Popup.qml's own 150ms slide-out
+        // (Behavior on slide), so the closing animation still plays before
+        // the LazyLoader tears the item down. Reopening always lands back
+        // on "today": todos themselves persist in SQLite (reloaded fresh on
+        // each recreation via loadTodos()), only the transient
+        // selected-day/todo-index navigation state resets.
+        property bool calAlive: false
+        function calSync() {
+          if (root.openPopup === "calendar") { calCloseTimer.stop(); calAlive = true; }
+          else calCloseTimer.restart();
+        }
+        Timer { id: calCloseTimer; interval: 180; onTriggered: root.calAlive = false }
+
+        // Same lazy-load pattern as calendar above, for the dropdowns that
+        // have nothing needing to survive being closed (no background
+        // socket/listener, no "always running so the graph is full on open"
+        // timer -- bluetooth/power/system all have one of those and are
+        // deliberately left eager for now, see that audit's own notes).
+        property bool notifAlive: false
+        function notifSync() {
+          if (root.openPopup === "notifications") { notifCloseTimer.stop(); notifAlive = true; }
+          else notifCloseTimer.restart();
+        }
+        Timer { id: notifCloseTimer; interval: 180; onTriggered: root.notifAlive = false }
+
+        property bool trayAlive: false
+        function traySync() {
+          if (root.openPopup === "tray") { trayCloseTimer.stop(); trayAlive = true; }
+          else trayCloseTimer.restart();
+        }
+        Timer { id: trayCloseTimer; interval: 180; onTriggered: root.trayAlive = false }
+
+        property bool networkAlive: false
+        function networkSync() {
+          if (root.openPopup === "network") { networkCloseTimer.stop(); networkAlive = true; }
+          else networkCloseTimer.restart();
+        }
+        Timer { id: networkCloseTimer; interval: 180; onTriggered: root.networkAlive = false }
+
+        property bool audioAlive: false
+        function audioSync() {
+          if (root.openPopup === "audio") { audioCloseTimer.stop(); audioAlive = true; }
+          else audioCloseTimer.restart();
+        }
+        Timer { id: audioCloseTimer; interval: 180; onTriggered: root.audioAlive = false }
+
+        function syncAllPopups() {
+          calSync(); notifSync(); traySync(); networkSync(); audioSync();
+        }
+        onOpenPopupChanged: syncAllPopups()
+        Component.onCompleted: syncAllPopups()
         // Which SystemTrayItem (Quickshell.Services.SystemTray) the tray's
         // shared dropdown below is currently showing -- Tray.qml sets this
         // right before setting openPopup = "tray", since a single Popup
@@ -311,11 +366,30 @@ Scope {
           anchors.rightMargin: 12
         }
 
+        // Popup is a PanelWindow (its own layer-shell surface), same Window
+        // case as ShareModal/DiskModal/NetModal's LazyLoader wrapping, not
+        // the plain-Item case that broke Launcher's own anchors -- no
+        // anchors/sizing gotcha here, Popup sizes itself independently via
+        // contentWidth/implicitHeight regardless of this LazyLoader.
+        LazyLoader {
+          active: root.calAlive
+
         Popup {
+          id: calPopup
           screen: root.screen
           barWindow: root
           screenshotting: panelScope.screenshotting
-          open: root.openPopup === "calendar"
+          // Starts closed (not bound straight to root.openPopup) so the
+          // very first Popup this LazyLoader ever creates actually has a
+          // false -> true *change* in `open` for slide's Behavior to
+          // animate -- bound directly, a freshly created Popup's `open`
+          // initializes already-true (calAlive and openPopup flip together,
+          // same tick), which a Behavior never animates, only genuine
+          // changes after creation. Re-bound live one tick later
+          // (Qt.callLater) once this has rendered its closed frame, so
+          // every open/close after that first one still tracks normally.
+          open: false
+          Component.onCompleted: Qt.callLater(() => { calPopup.open = Qt.binding(() => root.openPopup === "calendar"); })
           barHeight: root.barHeight
           centerHorizontally: true
           // 32px more than CalendarDropdown.qml's own implicitWidth (660)
@@ -333,12 +407,18 @@ Scope {
             onCloseRequested: root.openPopup = ""
           }
         }
+        }
+
+        LazyLoader {
+          active: root.notifAlive
 
         Popup {
+          id: notifPopup
           screen: root.screen
           barWindow: root
           screenshotting: panelScope.screenshotting
-          open: root.openPopup === "notifications"
+          open: false
+          Component.onCompleted: Qt.callLater(() => { notifPopup.open = Qt.binding(() => root.openPopup === "notifications"); })
           barHeight: root.barHeight
           centerHorizontally: true
           // 0 (auto-size), not a fixed value like every other dropdown --
@@ -359,12 +439,18 @@ Scope {
             onCloseRequested: root.openPopup = ""
           }
         }
+        }
+
+        LazyLoader {
+          active: root.trayAlive
 
         Popup {
+          id: trayPopup
           screen: root.screen
           barWindow: root
           screenshotting: panelScope.screenshotting
-          open: root.openPopup === "tray"
+          open: false
+          Component.onCompleted: Qt.callLater(() => { trayPopup.open = Qt.binding(() => root.openPopup === "tray"); })
           barHeight: root.barHeight
           // Rough estimate, same caveat as every other rightMargin here:
           // Tray sits *before* Bluetooth in Buttons.qml with no divider
@@ -390,6 +476,7 @@ Scope {
             trayItem: root.trayMenuItem
             onCloseRequested: root.openPopup = ""
           }
+        }
         }
 
         Popup {
@@ -439,11 +526,16 @@ Scope {
           }
         }
 
+        LazyLoader {
+          active: root.networkAlive
+
         Popup {
+          id: networkPopup
           screen: root.screen
           barWindow: root
           screenshotting: panelScope.screenshotting
-          open: root.openPopup === "network"
+          open: false
+          Component.onCompleted: Qt.callLater(() => { networkPopup.open = Qt.binding(() => root.openPopup === "network"); })
           barHeight: root.barHeight
           // Same rough-estimate caveat as bluetooth's rightMargin above.
           // First guess (195) was short by another button-unit the same
@@ -464,12 +556,18 @@ Scope {
             onCloseRequested: root.openPopup = ""
           }
         }
+        }
+
+        LazyLoader {
+          active: root.audioAlive
 
         Popup {
+          id: audioPopup
           screen: root.screen
           barWindow: root
           screenshotting: panelScope.screenshotting
-          open: root.openPopup === "audio"
+          open: false
+          Component.onCompleted: Qt.callLater(() => { audioPopup.open = Qt.binding(() => root.openPopup === "audio"); })
           barHeight: root.barHeight
           // Same rough-estimate caveat as bluetooth/network above --
           // Volume sits between Network and Cpu in Buttons.qml, so this
@@ -491,6 +589,7 @@ Scope {
             popupOpen: root.openPopup === "audio"
             onCloseRequested: root.openPopup = ""
           }
+        }
         }
 
         Popup {

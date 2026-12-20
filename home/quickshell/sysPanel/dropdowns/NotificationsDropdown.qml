@@ -48,13 +48,17 @@ Item {
   // nearly everything regardless of how long the dropdown had been looked
   // at, so a real restart correctly (if confusingly) showed the same
   // large unread count right back.
-  onPopupOpenChanged: {
-    if (popupOpen) {
-      dropdownRoot.forceActiveFocus();
-      freshIds = items.filter(n => !n.read).map(n => n.id);
-      if (backend) backend.markAllRead();
-    }
+  function onOpened() {
+    dropdownRoot.forceActiveFocus();
+    freshIds = items.filter(n => !n.read).map(n => n.id);
+    if (backend) backend.markAllRead();
   }
+  onPopupOpenChanged: if (popupOpen) onOpened();
+  // The change handler above won't fire for the very first open after this
+  // is lazily (re)created (Panel.qml's LazyLoader) -- popupOpen is already
+  // true before this existed to hear it change, same gotcha as every other
+  // lazy-loaded modal this session.
+  Component.onCompleted: if (popupOpen) onOpened();
   property var freshIds: []
 
   readonly property var items: backend ? backend.history : []
