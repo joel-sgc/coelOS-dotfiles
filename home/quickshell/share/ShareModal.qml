@@ -17,6 +17,18 @@ import "Share.js" as Share
 Scope {
   id: scope
 
+  // Built only while open, plus a 180 ms grace period past close so the
+  // dialog's own 160 ms fade-out (below) finishes before the LazyLoader
+  // tears the window down -- same reasoning as Overview.qml's LazyLoader.
+  property bool alive: false
+  function sync() {
+    if (ShareHub.open) { closeTimer.stop(); alive = true; }
+    else closeTimer.restart();
+  }
+  Timer { id: closeTimer; interval: 180; onTriggered: scope.alive = false }
+  Connections { target: ShareHub; function onOpenChanged() { scope.sync(); } }
+  Component.onCompleted: scope.sync()
+
   IpcHandler {
     target: "share"
     function open(): void { ShareHub.openModal("", ""); }
@@ -27,6 +39,9 @@ Scope {
     function demo(what: string): void { if (ShareHub.demo) ShareHub.backend.trigger(what); }
   }
 
+  LazyLoader {
+    active: scope.alive
+
   PanelWindow {
     id: win
     readonly property bool candy: !Globals.eyeCandyOff
@@ -36,15 +51,22 @@ Scope {
     visible: shown || dialog.opacity > 0
     onShownChanged: if (shown) keys.forceActiveFocus()
 
+    function onOpened() {
+      const m = Hyprland.focusedMonitor;
+      win.screen = Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0];
+      win.closeMenu();
+      keys.forceActiveFocus();
+    }
+    // The Connections below only fires on a *change* of ShareHub.open, which
+    // it won't see for the very first open after being lazily (re)created --
+    // by then ShareHub.open was already true. Component.onCompleted covers
+    // that creation case; the Connections covers it staying alive across a
+    // second real open (closed then reopened within the 180 ms grace window).
+    Component.onCompleted: win.onOpened()
+
     Connections {
       target: ShareHub
-      function onOpenChanged() {
-        if (!ShareHub.open) return;
-        const m = Hyprland.focusedMonitor;
-        win.screen = Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0];
-        win.closeMenu();
-        keys.forceActiveFocus();
-      }
+      function onOpenChanged() { if (ShareHub.open) win.onOpened(); }
       function onTabChanged() { win.closeMenu(); }
     }
 
@@ -235,5 +257,6 @@ Scope {
         onPicked: win.closeMenu()
       }
     }
+  }
   }
 }

@@ -15,6 +15,19 @@ import "Du.js" as D
 // permanent delete is D behind a typed confirmation.
 //   ipc call diskusage toggle|open|close|cleanup · scan <folder>
 Scope {
+  id: scope
+
+  // See ShareModal.qml's own copy of this comment -- same lazy-create +
+  // close-grace pattern, so DiskUsage's PanelWindow only exists while open.
+  property bool alive: false
+  function sync() {
+    if (DiskUsage.open) { closeTimer.stop(); alive = true; }
+    else closeTimer.restart();
+  }
+  Timer { id: closeTimer; interval: 180; onTriggered: scope.alive = false }
+  Connections { target: DiskUsage; function onOpenChanged() { scope.sync(); } }
+  Component.onCompleted: scope.sync()
+
   IpcHandler {
     target: "diskusage"
     function toggle(): void { DiskUsage.toggle(); }
@@ -24,6 +37,9 @@ Scope {
     function cleanup(): void { DiskUsage.openModal(); DiskUsage.phase = "browse"; DiskUsage.setTab("cleanup"); }
   }
 
+  LazyLoader {
+    active: scope.alive
+
   PanelWindow {
     id: win
     readonly property bool candy: !Globals.eyeCandyOff
@@ -31,6 +47,14 @@ Scope {
     readonly property bool shown: DiskUsage.open && !DiskUsage.picking && !Globals.polkitActive
     visible: shown || dialog.opacity > 0
     onShownChanged: if (shown) focusKeys()
+    // First open after being lazily (re)created: the Connections below only
+    // fires on a *change* of DiskUsage.open, which it already missed (open
+    // was true before this window existed to hear it).
+    Component.onCompleted: {
+      const m = Hyprland.focusedMonitor;
+      win.screen = Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0];
+      win.focusKeys();
+    }
 
     function focusKeys() {
       if (DiskUsage.phase === "pick" && DiskUsage.custom) pickView.focusField();
@@ -246,5 +270,6 @@ Scope {
         }
       }
     }
+  }
   }
 }

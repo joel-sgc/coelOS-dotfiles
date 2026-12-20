@@ -14,6 +14,19 @@ import "Lan.js" as L
 // names are modules/lan's coel-lan.
 //   ipc call netscan toggle|open|close|scan
 Scope {
+  id: scope
+
+  // See ShareModal.qml's own copy of this comment -- same lazy-create +
+  // close-grace pattern, so NetScan's PanelWindow only exists while open.
+  property bool alive: false
+  function sync() {
+    if (NetScan.open) { closeTimer.stop(); alive = true; }
+    else closeTimer.restart();
+  }
+  Timer { id: closeTimer; interval: 180; onTriggered: scope.alive = false }
+  Connections { target: NetScan; function onOpenChanged() { scope.sync(); } }
+  Component.onCompleted: scope.sync()
+
   IpcHandler {
     target: "netscan"
     function toggle(): void { NetScan.toggle(); }
@@ -22,6 +35,9 @@ Scope {
     function scan(): void { NetScan.scan(); }
   }
 
+  LazyLoader {
+    active: scope.alive
+
   PanelWindow {
     id: win
     readonly property bool candy: !Globals.eyeCandyOff
@@ -29,6 +45,13 @@ Scope {
     readonly property bool shown: NetScan.open && !Globals.polkitActive
     visible: shown || dialog.opacity > 0
     onShownChanged: if (shown) keys.forceActiveFocus()
+    // First open after being lazily (re)created: the Connections below only
+    // fires on a *change* of NetScan.open, which it already missed.
+    Component.onCompleted: {
+      const m = Hyprland.focusedMonitor;
+      win.screen = Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0];
+      keys.forceActiveFocus();
+    }
 
     Connections {
       target: NetScan
@@ -255,5 +278,6 @@ Scope {
         }
       }
     }
+  }
   }
 }
