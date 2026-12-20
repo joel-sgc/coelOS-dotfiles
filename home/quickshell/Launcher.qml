@@ -36,6 +36,14 @@ Scope {
   // consumed by LauncherPanel's TogglesBackend, to repoint its "Do not
   // disturb" toggle at the real backend instead of `makoctl`.
   property var notifications: null
+  // Qualified aliases (launcherScope.sshKeygenModal, below) for the three
+  // hoisted modal instances further down this file -- not referenced bare
+  // from inside the Variants delegate: cross-Component id visibility isn't
+  // worth relying on here when this exact qualified-alias mechanism is
+  // already proven by `notifications` above.
+  readonly property var sshKeygenModal: sshKeygenInstance
+  readonly property var fingerprintModal: fingerprintInstance
+  readonly property var themesModal: themesInstance
   // Set by shell.qml right before opening via openCategoryRequested --
   // consumed once by LauncherPanel's onPanelOpenChanged, not reset here
   // (shell.qml clears it back to "" on a plain toggle so a later
@@ -104,6 +112,23 @@ Scope {
     }
   }
 
+  // Hoisted out of LauncherPanel.qml (which is instantiated once per
+  // screen, below): these three need to survive the launcher closing --
+  // its "sshKeygen"/"themes"/"fpEnroll"/"fpRemove" categories open one of
+  // these and close the launcher in the same action -- and don't need a
+  // separate copy per monitor either. See LauncherPanel.qml's own comment.
+  //
+  // Ids deliberately don't match LauncherPanel's own property names of the
+  // same purpose (sshKeygenModal, etc.) below -- `sshKeygenModal:
+  // sshKeygenModal` inside that object literal would resolve the
+  // right-hand side against the property being assigned on *that same
+  // object* (shadowing this outer id), not this one, same trap
+  // `notifications: launcherScope.notifications` elsewhere in this file
+  // already sidesteps by qualifying it.
+  SshKeygenModal { id: sshKeygenInstance }
+  FingerprintModal { id: fingerprintInstance }
+  ThemesModal { id: themesInstance }
+
   Variants {
     model: Quickshell.screens
 
@@ -162,6 +187,9 @@ Scope {
           bgColor: launcherScope.bgColor
           colors: launcherScope.colors
           notifications: launcherScope.notifications
+          sshKeygenModal: launcherScope.sshKeygenModal
+          fingerprintModal: launcherScope.fingerprintModal
+          themesModal: launcherScope.themesModal
           panelOpen: winRoot.shown
           requestedCategory: launcherScope.requestedCategory
           searchScope: launcherScope.requestedScope

@@ -93,12 +93,28 @@ Item {
   TogglesBackend { id: toggles; notifications: panelRoot.notifications }
   CurrencyBackend { id: currency }
 
-  // Own top-level PanelWindow (see its own header comment) -- instantiated
-  // here rather than bubbled up through Launcher.qml's Scope, since nothing
-  // else needs to react to it opening/closing.
-  SshKeygenModal { id: sshKeygenModal; existingAliases: ssh.hosts.map(h => h.name) }
-  FingerprintModal { id: fingerprintModal }
-  ThemesModal { id: themesModal }
+  // Hoisted to Launcher.qml's Scope (one shared instance, not one per
+  // screen) rather than owned here directly: the launcher categories below
+  // that open these (sshKeygen/themes/fpEnroll/fpRemove) immediately call
+  // closeRequested() right after, in the same action -- with these as
+  // direct children of this per-screen LauncherPanel, closing the launcher
+  // used to destroy whatever was just told to open, before it ever showed.
+  // Threaded in as plain properties; every unqualified reference below
+  // (sshKeygenModal.openNew(), fingerprintModal.refresh(), etc.) still
+  // resolves the same way it did as a local id.
+  property var sshKeygenModal: null
+  property var fingerprintModal: null
+  property var themesModal: null
+  // SshBackend (ssh, below) stays per-screen, so this pushes its data up
+  // to the shared modal instead of the other way around -- both screens'
+  // ssh.hosts always agree (same ~/.ssh/config), so it doesn't matter
+  // which one's LauncherPanel last wrote it.
+  Binding {
+    target: panelRoot.sshKeygenModal
+    property: "existingAliases"
+    value: ssh.hosts.map(h => h.name)
+    when: panelRoot.sshKeygenModal !== null
+  }
 
   onPanelOpenChanged: if (panelOpen) {
     query = "";
