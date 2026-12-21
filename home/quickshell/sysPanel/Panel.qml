@@ -247,8 +247,24 @@ Scope {
         }
         Timer { id: audioCloseTimer; interval: 180; onTriggered: root.audioAlive = false }
 
+        // Bluetooth's own backend (adapter/pairing state, agent socket) now
+        // lives in BluetoothBackend (services/), always alive regardless of
+        // this dropdown -- see its own header comment -- so the dropdown
+        // itself is safe to lazy-load the same way as the five above.
+        property bool btAlive: false
+        function btSync() {
+          if (root.openPopup === "bluetooth") { btCloseTimer.stop(); btAlive = true; }
+          else btCloseTimer.restart();
+        }
+        Timer { id: btCloseTimer; interval: 180; onTriggered: root.btAlive = false }
+        // An agent question can arrive at any time, including while this
+        // dropdown doesn't exist -- BluetoothBackend.attentionRequested
+        // (not the dropdown's own, now-removed signal of the same name)
+        // reopens it.
+        Connections { target: BluetoothBackend; function onAttentionRequested() { root.openPopup = "bluetooth"; } }
+
         function syncAllPopups() {
-          calSync(); notifSync(); traySync(); networkSync(); audioSync();
+          calSync(); notifSync(); traySync(); networkSync(); audioSync(); btSync();
         }
         onOpenPopupChanged: syncAllPopups()
         Component.onCompleted: syncAllPopups()
@@ -498,11 +514,16 @@ Scope {
           }
         }
 
+        LazyLoader {
+          active: root.btAlive
+
         Popup {
+          id: btPopup
           screen: root.screen
           barWindow: root
           screenshotting: panelScope.screenshotting
-          open: root.openPopup === "bluetooth"
+          open: false
+          Component.onCompleted: Qt.callLater(() => { btPopup.open = Qt.binding(() => root.openPopup === "bluetooth"); })
           barHeight: root.barHeight
           // Rough estimate of where the bluetooth button sits (it's not
           // the rightmost bar button, unlike power/battery, so this can't
@@ -521,9 +542,8 @@ Scope {
             hoverColor: root.hoverColor
             colors: root.colors
             onCloseRequested: root.openPopup = ""
-            // an agent question (passkey to confirm, PIN to type...) pops the dropdown open
-            onAttentionRequested: root.openPopup = "bluetooth"
           }
+        }
         }
 
         LazyLoader {
