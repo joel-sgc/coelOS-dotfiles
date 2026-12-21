@@ -16,6 +16,10 @@
 
   environment.systemPackages = [ pkgs.framework-tool ];
 
+  # No WWAN/cellular modem on this machine -- ModemManager has nothing to
+  # manage ("mmcli -L" reports no modems found), just idles for nothing.
+  systemd.services.ModemManager.enable = false;
+
   # The USB-C hub dongle (VIA hub 2109:0817 + Realtek r8152 Ethernet + card
   # reader) on xhci 0000:c3:00.3 reset itself every ~10 s the moment the Ethernet
   # link carried traffic (kernel: "Tx status -71", then "usb 6-1: reset
