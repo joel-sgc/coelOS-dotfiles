@@ -24,6 +24,18 @@ in
         backend puts what it receives.
       '';
     };
+
+    idleTimeout = lib.mkOption {
+      type = lib.types.ints.unsigned;
+      default = 120;
+      description = ''
+        Seconds of idle() (share panel closed, nothing visible to others, no
+        transfer or prompt in progress) before the hub stops itself; the
+        socket (coel-share.socket) starts a fresh one on the next connection.
+        0 disables this and leaves the hub running once started, same as
+        before this option existed.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -48,7 +60,7 @@ in
         "/etc/profiles/per-user/%u"
       ];
       serviceConfig = {
-        ExecStart = "${pkgs.python3}/bin/python3 -I ${./coel_shared.py} --config ${settings}";
+        ExecStart = "${pkgs.python3}/bin/python3 -I ${./coel_shared.py} --config ${settings} --idle-timeout ${toString cfg.idleTimeout}";
         Restart = "on-failure";
         # Backends get time to hand the radio back.
         TimeoutStopSec = 40;

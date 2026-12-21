@@ -584,6 +584,15 @@ class Hub:
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
 
+    def idle(self):
+        """Nothing worth staying up for: the shell's share panel is closed
+        (mirrors `discover`, sent by ShareHub.qml's openModal/close), no
+        network is left visible to others, and nothing is moving or
+        waiting on the user."""
+        return (not self.discovering and not self.picking
+                and not self.sends and not self.incoming and not self.queue
+                and all(b.visibility == "off" for b in self.backends.values()))
+
     def discover(self, on):
         self.discovering = on
         for b in self.backends.values():
@@ -677,15 +686,36 @@ async def listen(hub, sock):
     return await asyncio.start_unix_server(hub.client, sock=sock, limit=LINE_LIMIT, cleanup_socket=False)
 
 
-async def serve(hub, sock):
+async def idle_watch(hub, stop, timeout):
+    """Stops the hub (same path as SIGTERM) after `timeout`s of continuous
+    idle() -- systemd's socket activation starts a fresh one on the next
+    connection. Checked every 5s rather than reacting to each state change:
+    nothing here needs sub-5s precision, and this is simpler than hooking a
+    timer into every place idle()'s inputs can change."""
+    idle_since = None
+    while not stop.is_set():
+        await asyncio.sleep(5)
+        if hub.idle():
+            idle_since = idle_since or time.monotonic()
+            if time.monotonic() - idle_since >= timeout:
+                log(f"idle for {timeout}s, stopping")
+                stop.set()
+        else:
+            idle_since = None
+
+
+async def serve(hub, sock, idle_timeout):
     server = await listen(hub, sock)
     runners = [asyncio.create_task(b.run()) for b in hub.backends.values()]
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (2, 15):
         loop.add_signal_handler(sig, stop.set)
+    watcher = asyncio.create_task(idle_watch(hub, stop, idle_timeout)) if idle_timeout > 0 else None
     await stop.wait()
     server.close()
+    if watcher:
+        watcher.cancel()
     for task in runners:
         task.cancel()
     await asyncio.gather(*(b.stop() for b in hub.backends.values()))
@@ -714,10 +744,12 @@ def main():
     args = argparse.ArgumentParser(prog="coel-shared")
     args.add_argument("--config", required=True)
     args.add_argument("--socket", default=os.path.join(runtime, "coel-share.sock"))
+    args.add_argument("--idle-timeout", type=float, default=0,
+                       help="stop after this many idle seconds (0 disables; systemd's socket restarts it on the next connection)")
     args = args.parse_args()
     config = json.loads(Path(args.config).read_text())
     hub = Hub(config, Path(state) / "coel-share", Path(runtime) / "coel-share")
-    asyncio.run(serve(hub, listening_socket(args.socket)))
+    asyncio.run(serve(hub, listening_socket(args.socket), args.idle_timeout))
 
 
 if __name__ == "__main__":

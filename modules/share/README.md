@@ -29,6 +29,15 @@ appends `--dir DIR` (where received files go) and speaks one JSON object per lin
 Closing stdin asks the backend to give back what it holds and exit. `modules/airdrop/bridge`,
 `modules/quickshare/bridge` and `modules/localsend` are the references.
 
+## Idle shutdown
+
+`services.coel-share.idleTimeout` (default 120s, 0 disables): once the panel's closed (`discover {on: false}`),
+nothing's visible to others, and nothing's moving or waiting on the user (`Hub.idle()`), the hub stops itself after
+that many idle seconds -- same path as SIGTERM. `coel-share.socket` starts a fresh one on the next connection;
+`ShareDaemon.qml` already retries every 3s and re-sends `hello` on reconnect (it has to, for when the hub crashes or
+this is off), so this is invisible from the shell's side. A network left visible ("everyone", or LocalSend's `on`
+until the hub restarts) keeps the hub up for as long as that lasts.
+
 ## Rules (deliberate)
 
 - The hub never accepts anything by itself. The design's auto-accept for your own devices needs a backend that can
