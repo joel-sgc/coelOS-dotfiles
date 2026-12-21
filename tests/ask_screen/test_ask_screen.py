@@ -15,9 +15,10 @@ STUBS = {
     "wl-copy": 'cat >"$LOG.clip"',
     "hyprctl": 'echo "640, 480"',
     # Drops `ipc -p PATH call assistant`, logs the rest one call per line.
-    # For `region`, also answers like the picker: $PICK into the named file.
+    # For `regionLC` (every region pick, not just low-contrast ones -- see
+    # Panel.qml), also answers like the picker: $PICK into the named file.
     "quickshell": 'shift 5; printf "bar %s" "$*" | tr "\\n" "|" >>"$LOG"; echo >>"$LOG"; '
-                  '[[ $1 == region && -z "${PICK_HANG:-}" ]] && printf %s "${PICK-10,20 300x200}" >"$3"; true',
+                  '[[ $1 == regionLC && -z "${PICK_HANG:-}" ]] && printf %s "${PICK-10,20 300x200}" >"$3"; true',
 }
 
 
@@ -77,7 +78,7 @@ class AskScreen(unittest.TestCase):
 
     def test_region(self):
         log = self.run_script("region")
-        self.assertTrue(log[0].startswith("bar region -- "), log)
+        self.assertTrue(log[0].startswith("bar regionLC -- "), log)
         self.assertEqual(log[1], "bar working")
         self.assertIn("grim -g 10,20 300x200 ", log[2])
         self.assertEqual(log[3:], ["bar done -- B"])
@@ -87,17 +88,20 @@ class AskScreen(unittest.TestCase):
         self.assertTrue(log[0].endswith("/selection green"), log)
         self.assertEqual(log[-1], "bar tooltip -- B|second line 640 480 green")
 
-    def test_low_contrast_keeps_every_status(self):
+    def test_low_contrast_only_shows_the_tooltip(self):
+        # color=low_contrast mutes every other bar status (working/region/done/
+        # fail) via bar()'s own guard -- only the tooltip still reaches the bar.
+        # The regionLC picker call itself isn't through bar(), so it still shows.
         log = self.run_script("region", "tooltip", "color=low_contrast")
-        self.assertTrue(log[0].startswith("bar region -- "), log)
-        self.assertEqual(log[1], "bar working")
-        self.assertEqual(log[3:], ["bar done -- B", "bar tooltip -- B|second line 640 480 low_contrast"])
+        self.assertTrue(log[0].startswith("bar regionLC -- "), log)
+        self.assertIn("grim -g 10,20 300x200 ", log[1])
+        self.assertEqual(log[2:], ["bar tooltip -- B|second line 640 480 low_contrast"])
 
-    def test_low_contrast_reports_failure(self):
+    def test_low_contrast_mutes_the_failure_status(self):
         done = subprocess.run(self.command("color=low_contrast"), env=dict(self.env, CLAUDE_FAIL="1"), timeout=20)
         self.assertEqual(done.returncode, 1)
         with open(self.log) as f:
-            self.assertIn("bar fail claude failed", f.read())
+            self.assertNotIn("bar fail", f.read())
 
     def test_region_cancelled_does_nothing(self):
         log = self.run_script("region", PICK="")

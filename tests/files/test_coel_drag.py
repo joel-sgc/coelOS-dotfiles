@@ -190,13 +190,13 @@ class Dragging(unittest.TestCase):
             if "Configuration Loaded" in self.qs_log.read_text():
                 break
             time.sleep(0.1)
-        time.sleep(3)  # listed and drawn
+        time.sleep(6)  # listed and drawn (headroom under heavy parallel load)
 
     def names(self, folder=""):
         return sorted(os.listdir(self.work / folder))
 
     def becomes(self, folder, expected):
-        deadline = time.time() + 6
+        deadline = time.time() + 12
         while time.time() < deadline and self.names(folder) != sorted(expected):
             time.sleep(0.1)
         self.assertEqual(self.names(folder), sorted(expected), self.qs_log.read_text()[-1500:])

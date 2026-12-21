@@ -1,5 +1,6 @@
 // Region picker colours (home/quickshell/island/Parts.js):  python3 tests/run.py region-colors
-// Every colour mode must shade the screen, so an open picker is always visible.
+// Every colour mode shades the screen except low_contrast, which skips the
+// dim/fill entirely (and drops its own status-bar chip, see coel-ask-screen.sh).
 const fs = require('fs');
 const path = require('path');
 const src = fs
@@ -33,12 +34,17 @@ function eq(a, b) {
   if (a !== b) throw new Error('expected ' + b + ', got ' + a);
 }
 
-for (const name of ['purple', 'green', 'low_contrast', 'no-such-colour']) {
+for (const name of ['purple', 'green', 'no-such-colour']) {
   test(name + ' shades the screen and fills the box', () => {
     eq(P.dimColor(name), '#9e282c34');
     eq(P.fillColor(name), '#0fd55fde');
   });
 }
+
+test('low_contrast skips the dim and fill', () => {
+  eq(P.dimColor('low_contrast'), '#00000000');
+  eq(P.fillColor('low_contrast'), '#00000000');
+});
 
 test('accent follows the name, purple when unknown', () => {
   eq(P.accent('green'), P.C.gr);

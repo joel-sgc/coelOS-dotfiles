@@ -75,7 +75,9 @@ SUITES = [
     Suite("gcast-discover", "Google Cast: mDNS discovery parsing", "gcast", "python", "gcast/test_discover.py"),
     Suite("gcast-hls", "Google Cast: HLS server", "gcast", "python", "gcast/test_hls.py"),
     Suite("gcast-integration", "Google Cast: engine end to end vs mock device (needs gstreamer + x264/hlssink2/fdkaac)", "gcast",
-          "python", "gcast/integration.py", ("integration", "slow"), cmds=("gst-launch-1.0", "openssl")),
+          "python", "gcast/integration.py", ("integration", "slow"), cmds=("gst-launch-1.0", "openssl"),
+          nix=("gst_all_1.gstreamer", "gst_all_1.gst-plugins-base", "gst_all_1.gst-plugins-good",
+               "gst_all_1.gst-plugins-bad", "gst_all_1.gst-plugins-ugly", "openssl")),
 
     Suite("airplay-discover", "AirPlay: mDNS discovery parsing + paired-credentials check", "airplay", "python",
           "airplay/test_discover.py"),
