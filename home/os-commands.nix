@@ -24,20 +24,12 @@ let
     '';
   };
 
-  # Ends the current graphical session regardless of how it was started --
-  # "uwsm stop" (what $mainMod+M and the power dropdown's logout button used
-  # to run directly) only tears down a session uwsm itself launched via its
-  # own wayland-wm@*.service unit; a session started any other way (e.g. a
-  # plain, non-uwsm-wrapped Hyprland launch) has no such unit for it to find, so it just logs "Compositor is
-  # not running" and does nothing (confirmed live via journalctl after this
-  # exact symptom: Super+M did nothing while using the greeter's "Hyprland"
-  # entry rather than "Hyprland (uwsm-managed)"). `loginctl terminate-
-  # session` instead goes through systemd-logind directly -- the one thing
-  # every graphical session has in common (pam_systemd registers one
-  # regardless of compositor or launch method) -- which kills every process
-  # in the session's scope, triggering whatever normal shutdown handling
-  # that compositor has either way. $XDG_SESSION_ID is set by pam_systemd
-  # for exactly this reason.
+  # Ends the session regardless of how it was started. "uwsm stop" only
+  # tears down a session uwsm itself launched via wayland-wm@*.service;
+  # a plain non-uwsm Hyprland launch has no such unit, so it logs
+  # "Compositor is not running" and does nothing. loginctl terminate-session
+  # goes through systemd-logind directly instead -- the one thing every
+  # graphical session has regardless of compositor or launch method.
   logout = pkgs.writeShellApplication {
     name = "coel-logout";
     runtimeInputs = [ pkgs.systemd ];
@@ -46,13 +38,9 @@ let
     '';
   };
 
-  # Launched by home/hyprland.nix's XF86PowerOff bind -- see
-  # home/quickshell/power-menu-shell.qml's own comment for why this is a
-  # separate, standalone Quickshell process (not part of Panel.qml's
-  # already-running shell) and why it points at the live repo path rather
-  # than a Nix-store copy. The pgrep guard keys on that same path for the
-  # same reason: a second power-key press while the menu's already open
-  # should do nothing, not stack a second overlay on top of the first.
+  # Standalone Quickshell process, not part of Panel.qml's shell -- see
+  # power-menu-shell.qml's own comment. pgrep guard: a second power-key
+  # press while the menu's open should do nothing, not stack a second overlay.
   powerMenu = pkgs.writeShellApplication {
     name = "coel-power-menu";
     runtimeInputs = [
@@ -84,10 +72,9 @@ let
     '';
   };
 
-  # Lists what is announcing itself on the current network that a screen can
-  # be cast to (Chromecast, AirPlay, Miracast-over-LAN, Android TV). Empty
-  # output means nothing is discoverable here -- campus/guest wifi usually
-  # isolates clients and drops mDNS -- so only Wi-Fi Direct Miracast can work.
+  # Lists castable screens on the current network. Empty output means
+  # nothing is discoverable -- campus/guest wifi usually isolates clients
+  # and drops mDNS, so only Wi-Fi Direct Miracast can work there.
   castScan = pkgs.writeShellApplication {
     name = "coel-cast-scan";
     runtimeInputs = [
@@ -95,11 +82,8 @@ let
       pkgs.coreutils
       pkgs.gawk
     ];
-    # `avahi-browse -t` only dumps avahi's cache and exits, so on a fresh
-    # network the first scan came back empty and the second worked. Browse
-    # live for a few seconds first (output discarded) to fill the cache, then
-    # read it. timeout kills the live browse on purpose, hence the silenced
-    # stderr ("Got SIGTERM, quitting.") and `|| true`.
+    # `avahi-browse -t` only dumps the cache and exits; on a fresh network
+    # that came back empty, so browse live first to fill it, then read it.
     text = ''
       timeout 3 avahi-browse -a -r -p >/dev/null 2>&1 || true
       avahi-browse -a -r -t -p \
@@ -108,11 +92,8 @@ let
     '';
   };
 
-  # Screen share picker -- xdg-desktop-portal-hyprland runs this (see the
-  # xdph.conf entry at the bottom) instead of its stock hyprland-share-picker.
-  # The script lives in the repo so its comments sit next to the Quickshell
-  # side of the contract (home/quickshell/screenshare/SharePicker.qml); like
-  # coel-power-menu it launches the live repo copy of the QML.
+  # xdg-desktop-portal-hyprland runs this instead of its stock
+  # hyprland-share-picker (xdph.conf entry at the bottom).
   sharePicker = pkgs.writeShellApplication {
     name = "coel-share-picker";
     runtimeInputs = [
@@ -167,11 +148,8 @@ let
     text = builtins.readFile ../scripts/coel-screenshot.sh;
   };
 
-  # Super+A: silent full-screen capture -> headless claude -> clipboard +
-  # bar status chip. `claude` itself comes from the user profile (not
-  # pinned here) so it tracks however it's installed.
-  # Stores the Bambu printer's host/serial/access code in the keyring; `get` is
-  # what home/quickshell/scripts/coel-bambu.py (the island printer daemon) reads.
+  # Stores the Bambu printer's host/serial/access code in the keyring; `get`
+  # is what coel-bambu.py (the island printer daemon) reads.
   bambuSetup = pkgs.writeShellApplication {
     name = "coel-bambu-setup";
     runtimeInputs = with pkgs; [
@@ -190,6 +168,8 @@ let
     }
     (builtins.readFile ../scripts/coel-pick-file.py);
 
+  # Super+A: silent full-screen capture -> headless claude -> clipboard +
+  # bar status chip. `claude` comes from the user profile, not pinned here.
   askScreen = pkgs.writeShellApplication {
     name = "coel-ask-screen";
     runtimeInputs = with pkgs; [
@@ -221,16 +201,11 @@ let
   };
 
   # --- Fingerprint helpers ------------------------------------------------
-  # Keeps a one-shot script's terminal window open until a key is pressed, so
-  # output stays scrollable. Scripts built with writeShellApplication
-  # (`set -euo pipefail`) would otherwise exit and close ghostty with the
-  # error gone before this ever ran, so scripts install it as an EXIT trap
-  # instead of calling it at the bottom, which fires on failure too:
-  #
+  # Keeps a one-shot script's terminal window open until a key is pressed,
+  # so output stays scrollable (writeShellApplication's `set -euo pipefail`
+  # would otherwise close ghostty before anyone could read the error).
+  # Install as an EXIT trap so it fires on failure too:
   #   trap 'coel-show-done --status "$?"' EXIT
-  #
-  # `--status N` picks the message: "Done!" for 0, a red failure line
-  # otherwise. An optional TITLE can still be passed as the first argument.
   showDone = pkgs.writeShellApplication {
     name = "coel-show-done";
     runtimeInputs = [ pkgs.gum ];
@@ -336,20 +311,17 @@ in
   ];
 
   # Points xdg-desktop-portal-hyprland at the Quickshell picker. The portal
-  # only reads this at startup, so a changed file restarts it (onChange runs
-  # during activation; `|| true` because the user manager may not be up yet,
-  # e.g. on the first rebuild before any login).
+  # only reads this at startup, so a changed file restarts it (`|| true`:
+  # the user manager may not be up yet, e.g. first rebuild before login).
   config.xdg.configFile."hypr/xdph.conf" = {
     onChange = "systemctl --user restart xdg-desktop-portal-hyprland.service || true";
     text = ''
       screencopy {
           custom_picker_binary = ${sharePicker}/bin/coel-share-picker
-          # TESTING (not a final decision): skips DMA-BUF, forces SHM-backed capture
-          # buffers for every screencast session. Works around a Hyprland bug (DMA-BUF
-          # import of the scanout buffer aborts the whole compositor on this AMD iGPU --
-          # see modules/airplay/README.md), but affects every screen-share app, not just
-          # AirPlay, while a capture is active. Being measured against a more scoped
-          # doubletake-side fix before this is kept.
+          # TESTING, not final: forces SHM capture buffers for every
+          # screen-share app (not just AirPlay) to work around a Hyprland
+          # DMA-BUF crash on this AMD iGPU (modules/airplay/README.md).
+          # Weighing against a more scoped doubletake-side fix.
           force_shm = true
       }
     '';

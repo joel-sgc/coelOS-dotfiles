@@ -6,30 +6,26 @@
     enableCompletion = true;
     defaultKeymap = "emacs"; # Replaces `bindkey -e`
 
-    # 1. CORE & HISTORY
     history = {
       size = 1000;
       save = 1000;
       path = "${config.home.homeDirectory}/.histfile";
     };
 
-    # 5. ALIASES & UTILITIES
     shellAliases = {
       ls = "eza -l --header";
       grep = "grep --color=auto";
     };
 
-    # Set environment variables here
     sessionVariables = {
       WORDCHARS = "";
       NVM_DIR = "$HOME/.nvm";
     };
 
-    # 3. ZLE WIDGETS & 4. KEYBINDINGS (Injected at the end of .zshrc)
+    # ZLE widgets & keybindings, injected at the end of .zshrc.
     initContent = builtins.readFile ./zsh/init.sh;
   };
 
-  # 6. PROMPTS
   programs.starship = {
     enable = true;
     enableZshIntegration = true;

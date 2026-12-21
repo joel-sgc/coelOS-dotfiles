@@ -6,10 +6,9 @@
 }:
 
 let
-  # Nix string literals have no escape for arbitrary byte values, so the
-  # ANSI escape byte used by the box-drawing/color-swatch entries below is
-  # generated at build time via a trivial derivation instead of being
-  # pasted directly into this file as an invisible control character.
+  # Nix strings have no escape for arbitrary bytes, so the ANSI escape byte
+  # used below is generated at build time instead of pasted in as a raw
+  # control character.
   esc = builtins.readFile (pkgs.runCommand "fastfetch-esc-byte" { } ''printf '\033' > $out'');
 
   logoPath = "${config.xdg.configHome}/fastfetch/ascii-logo.txt";
@@ -21,11 +20,9 @@ let
   hardwareAccent = hardware;
 in
 {
-  # Omarchy-specific `omarchy-*` helper commands swapped for NixOS/flake
-  # analogues: nixos-version, git branch of ~/.nixos, the nixpkgs ref this
-  # flake is pinned to (read from flake.lock), and the last
-  # `nixos-rebuild switch` date (mtime of /run/current-system) in place of
-  # a pending-update count, which has no flake equivalent.
+  # Omarchy's `omarchy-*` helpers swapped for NixOS/flake analogues:
+  # nixos-version, git branch, the pinned nixpkgs ref (from flake.lock),
+  # and /run/current-system's mtime in place of a pending-update count.
   programs.fastfetch = {
     enable = true;
     settings = {

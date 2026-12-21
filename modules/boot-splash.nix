@@ -6,9 +6,9 @@
 # greeter.
 #
 # No black between the splash and the login screen. Stock boot runs
-# `plymouth quit` before the display manager, which wipes the splash and shows
-# the blank console until cage and the greeter draw. Instead (as nixpkgs' GDM
-# module does):
+# `plymouth quit` before the display manager, wiping the splash to a blank
+# console until cage and the greeter draw. Instead (as nixpkgs' GDM module
+# does):
 #   1. plymouth-quit doesn't run at boot; greetd starts while the splash is up.
 #   2. greetd first runs `plymouth deactivate`: Plymouth stops drawing and lets
 #      go of the display, its last frame staying on screen.
@@ -31,18 +31,14 @@
 let
   plymouth = "${config.boot.plymouth.package}/bin/plymouth";
 
-  # The boot splash itself is baked into the initrd image at build time --
-  # there's no runtime-writable path *early boot* consults, so that half can
-  # only ever be "correct as of the last rebuild", never instant-switched.
-  # But Plymouth also runs on the already-booted, live system (the shutdown/
-  # reboot-transition screen), reading /etc/plymouth -- and unlike early
-  # boot, that side CAN be redirected to a runtime-writable path. So this
-  # file builds two packages from the same recolored assets
-  # (home/theme/plymouth-assets.nix): a self-contained one embedded in the
-  # initrd (reboot-gated, as always), and a "live" one whose ImageDir/
-  # ScriptFile point at livePlymouthDir below instead of into the store, so
-  # coel-theme-switch (home/theme-cache.nix) can swap the live splash
-  # without a rebuild.
+  # The initrd-embedded splash can only ever be "correct as of the last
+  # rebuild" -- no runtime-writable path early boot consults. But Plymouth
+  # also runs live (shutdown/reboot-transition screen) reading
+  # /etc/plymouth, which CAN be redirected to a runtime-writable path. So
+  # this builds two packages from the same recolored assets
+  # (home/theme/plymouth-assets.nix): a self-contained initrd one, and a
+  # "live" one pointing at livePlymouthDir below so coel-theme-switch
+  # (home/theme-cache.nix) can swap it without a rebuild.
   theme = (import ../home/theme/default.nix).theme;
   strip = lib.removePrefix "#";
   byte = hex: i: toString (lib.fromHexString (builtins.substring i 2 (strip hex)));
@@ -86,11 +82,9 @@ let
     sed -i "s@^ConsoleLogBackgroundColor=.*@ConsoleLogBackgroundColor=0x${strip theme.base}@" coelos.plymouth
   '';
 
-  # Rebuilds nixpkgs' own plymouth.nix module's live /etc/plymouth/themes
-  # merge (every stock theme from the Plymouth package itself, since
-  # nothing but "coelos" is ever actually selected) with "coelos" replaced
-  # by the live-redirected package above instead of the self-contained one
-  # boot.plymouth.themePackages feeds the initrd with.
+  # Rebuilds plymouth.nix's own /etc/plymouth/themes merge, but with
+  # "coelos" replaced by the live-redirected package above instead of the
+  # self-contained one boot.plymouth.themePackages feeds the initrd.
   liveThemesDir = pkgs.runCommand "plymouth-themes-live" { } ''
     mkdir -p $out
     for d in ${config.boot.plymouth.package}/share/plymouth/themes/*; do

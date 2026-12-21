@@ -5,12 +5,10 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
-    # Frozen nixpkgs for the hand-vendored/out-of-band packages (Ultraleap,
-    # the GlobalProtect FHS env). Their derivations hash in every dependency
-    # (stdenv, glibc, bubblewrap, ...), so building them from the moving
-    # `nixpkgs` input re-unpacks/re-patchelfs them on every `nix flake
-    # update`. Built from this rev they never change. Bump it by hand (and
-    # expect one rebuild) only when you actually want newer libs under them.
+    # Frozen nixpkgs for hand-vendored/out-of-band packages (Ultraleap, the
+    # GlobalProtect FHS env) -- building them from the moving `nixpkgs`
+    # input re-unpacks/re-patchelfs them on every `nix flake update`. Bump
+    # by hand (expect one rebuild) only when newer libs are actually wanted.
     nixpkgs-pinned.url = "github:NixOS/nixpkgs/2f5a153c270b70cb0f8c11f46d96d6d3bc39f4e3";
 
     home-manager = {

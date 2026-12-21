@@ -20,58 +20,35 @@ let
     fi
   '';
 
-  # Secret Service (libsecret / `secret-tool`) attributes for the stored LUC
-  # portal password. On this box org.freedesktop.secrets is owned by
-  # gnome-keyring (PAM-unlocked at login), so we go through libsecret. The lookup key
-  # is the (service, account) pair below.
+  # libsecret lookup key for the stored LUC portal password; gnome-keyring
+  # owns org.freedesktop.secrets on this box (PAM-unlocked at login).
   secretService = "coel-vpn";
   secretLabel = "${host.vpn.name} GlobalProtect";
 
-  # Separate keyring service for the TOTP seed backing the "Enter Your
-  # Microsoft verification code" / "Challenge:" prompt -- kept apart from
-  # the portal password so forgetting/rotating one doesn't touch the other.
-  # This is the raw secret Microsoft shows once at enrollment time (the
-  # "can't scan the QR code? set up manually" option) -- store it once with
-  # coel-vpn-set-mfa-secret and coel-vpn-connect generates a fresh code
-  # itself from then on, same as the Microsoft Authenticator app would, just
-  # without needing to look at a phone. It's as sensitive as the password:
-  # anyone who has it can generate valid codes indefinitely. Entirely
-  # optional -- without it, coel-vpn-connect falls back to the existing
-  # interactive stdin prompt.
+  # Separate keyring service for the TOTP seed behind the MFA prompt, kept
+  # apart from the portal password so rotating one doesn't touch the other.
+  # This is the raw secret Microsoft's "can't scan the QR code?" enrollment
+  # option shows once -- as sensitive as the password, since anyone with it
+  # can generate valid codes indefinitely. Optional: without it,
+  # coel-vpn-connect falls back to an interactive stdin prompt.
   mfaSecretService = "coel-vpn-mfa";
   mfaSecretLabel = "${host.vpn.name} GlobalProtect MFA seed";
 
-  # Driven wrapper around `openconnect --protocol=gp` (see
-  # modules/globalprotect-openconnect.nix for the root-privileged half this
-  # hands off to, and modules/globalprotect/openconnect-hipreport.sh for the
-  # honest HIP report it sends). The vendor PAN client this used to drive
-  # (PanGPS/PanGPA, its FHS sandbox, gp-connect.exp) is gone -- removed once
-  # this backend was proven working; see [[project_globalprotect_luc]]. LUC
-  # auth is plain username+password against the portal (no SAML) followed
-  # by a gateway OTP challenge -- see
-  # home/globalprotect/openconnect-authenticate.exp for the reverse-engineered
-  # flow (same prompt sequence either client uses, since it's rendered by
-  # LUC's own portal form).
+  # Wrapper around `openconnect --protocol=gp` (root-privileged half in
+  # modules/globalprotect-openconnect.nix). LUC auth is plain
+  # username+password against the portal (no SAML) plus a gateway OTP
+  # challenge -- see home/globalprotect/openconnect-authenticate.exp for the
+  # reverse-engineered prompt flow. The vendor PAN client this used to drive
+  # is gone; see [[project_globalprotect_luc]].
   #
-  # Two phases:
-  #   1. Unprivileged: openconnect-authenticate.exp drives
-  #      `openconnect --authenticate` and writes the resulting session
-  #      cookie to this user's own runtime dir (never to argv, never to a
-  #      log).
-  #   2. Root, on demand: `systemctl start openconnect-luc@<uid>.service`
-  #      (polkit-authorized for exactly this user and this unit -- see
-  #      openconnect-luc-polkit.js) reads that cookie and makes the tunnel.
+  # Two phases: (1) unprivileged -- openconnect-authenticate.exp drives
+  # `openconnect --authenticate` and writes the session cookie to this
+  # user's runtime dir, never argv or a log; (2) root, on demand --
+  # `systemctl start openconnect-luc@<uid>.service` (polkit-authorized for
+  # this user/unit, openconnect-luc-polkit.js) reads that cookie and makes
+  # the tunnel.
   #
-  # Built to be called from another program (a Go TUI, a script):
-  #   - no controlling tty needed; expect makes its own pty for openconnect
-  #   - portal password comes from the keyring (or $GP_PASSWORD)
-  #   - MFA code comes from argv[0], $GP_MFA_CODE, or one line of stdin
-  #     printed after the "GP_STATUS: mfa-required" marker
-  #   - progress is emitted as "GP_STATUS: <state>" lines on stdout;
-  #     raw client chatter goes to stderr.
-  #   - exit: 0 connected | 2 auth-failed/password-rejected/mfa-failed/
-  #           unexpected-exit | 3 no-password
-  #           | 4 timeout/needs-attention | 5 mfa not supplied
+  # See the --help text below for the stdin/stdout contract.
   vpnConnect = pkgs.writeShellApplication {
     name = "coel-vpn-connect";
     runtimeInputs = [
@@ -138,10 +115,7 @@ let
         fi
       fi
 
-      # Auto-generate the MFA code from a stored TOTP seed, if one exists.
-      # Skipped entirely if a code was already given (argv/$GP_MFA_CODE) --
-      # those still take precedence inside the expect script regardless,
-      # this just avoids a pointless keyring hit when they're already set.
+      # Skip the keyring hit if a code was already given (argv/$GP_MFA_CODE).
       if [ -z "''${GP_MFA_CODE:-}" ] && [ -z "''${1:-}" ]; then
         if mfa_secret=$(secret-tool lookup service ${mfaSecretService} account "$vpn_user" 2>/dev/null) \
            && [ -n "$mfa_secret" ]; then
@@ -181,9 +155,8 @@ let
     '';
   };
 
-  # One-time helper: stash the LUC portal password in the login keyring so
-  # coel-vpn-connect can read it. Re-run to update it (e.g. after a password
-  # change). Neither this nor the Nix store ever holds the secret.
+  # Stashes the LUC portal password in the login keyring; re-run to update.
+  # Neither this nor the Nix store ever holds the secret.
   vpnSetPassword = pkgs.writeShellApplication {
     name = "coel-vpn-set-password";
     runtimeInputs = [ pkgs.libsecret ];
@@ -209,13 +182,9 @@ let
     '';
   };
 
-  # One-time helper: stash the TOTP seed for the MFA prompt, so
-  # coel-vpn-connect can generate codes itself instead of prompting a human.
-  # This is the raw secret key Microsoft's enrollment flow shows once under
-  # "I can't scan the barcode" -- not the QR code image itself, and not a
-  # 6-digit code (those expire in seconds; the seed doesn't). Validated by
-  # actually generating a code before storing, so a mistyped secret is
-  # caught here rather than at connect time.
+  # Stashes the TOTP seed (not a 6-digit code) so coel-vpn-connect can
+  # generate codes itself. Validated by generating a code before storing,
+  # so a mistyped secret is caught here rather than at connect time.
   vpnSetMfaSecret = pkgs.writeShellApplication {
     name = "coel-vpn-set-mfa-secret";
     runtimeInputs = [ pkgs.libsecret pkgs.oath-toolkit ];
@@ -250,20 +219,10 @@ let
     '';
   };
 
-  # Machine-readable status probe for the TUI / panel to poll. Prints one
-  # token on stdout:
-  #   connected | connecting | disconnecting | disconnected | unknown
-  # Exit 0 iff connected.
-  #
-  # Ground truth (the gpd0 tunnel interface having an address) is checked
-  # first and wins outright -- unlike the vendor client's unreliable banner
-  # text, openconnect-luc@.service's own systemctl state is only consulted
-  # as a fallback for the brief windows around startup/teardown when the
-  # interface doesn't yet (or no longer) reflect it. There is no
-  # "connected-internal" equivalent here (that distinction came from the
-  # vendor agent's own banner text, not from anything openconnect reports)
-  # and no persistent agent to be "down" -- the service only exists while a
-  # tunnel is up or coming up.
+  # Prints one token on stdout (connected | connecting | disconnecting |
+  # disconnected); exit 0 iff connected. Ground truth is the gpd0 interface
+  # having an address, checked first; systemctl state is only a fallback
+  # for the brief startup/teardown windows before/after that.
   vpnStatus = pkgs.writeShellApplication {
     name = "coel-vpn-status";
     runtimeInputs = [
@@ -289,10 +248,8 @@ let
     '';
   };
 
-  # Disconnect is already non-interactive: stopping the unit tears the
-  # tunnel down (SIGTERM to the whole cgroup, so openconnect itself exits
-  # cleanly); authorized by the same polkit rule as the start in
-  # coel-vpn-connect (openconnect-luc-polkit.js).
+  # Stopping the unit tears the tunnel down (SIGTERM to the cgroup);
+  # authorized by the same polkit rule as the start (openconnect-luc-polkit.js).
   vpnDisconnect = pkgs.writeShellApplication {
     name = "coel-vpn-disconnect";
     runtimeInputs = [ pkgs.systemd pkgs.coreutils ];

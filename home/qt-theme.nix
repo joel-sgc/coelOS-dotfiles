@@ -62,26 +62,19 @@ let
     + write "Icons" "Theme" "Papirus-Dark";
 in
 {
-  # qt6ct provides both the config GUI and the actual Qt6 platform-theme
-  # plugin (QT_QPA_PLATFORMTHEME=qt6ct below) that reads qt6ct.conf.
+  # qt6ct provides both the config GUI and the Qt6 platform-theme plugin
+  # (QT_QPA_PLATFORMTHEME=qt6ct, set in home/hyprland.nix) that reads
+  # qt6ct.conf -- without it, Qt6 apps (Dolphin, hyprland-share-picker)
+  # render in plain light defaults.
   #
-  # Why this exists: hyprland-share-picker (xdg-desktop-portal-hyprland's
-  # screen-share picker) and Dolphin are Qt6 apps that render in plain
-  # light Qt defaults without a platform theme.
+  # QT_QPA_PLATFORMTHEME alone isn't enough for KDE Frameworks apps: their
+  # Nix wrapper bakes in a QT_PLUGIN_PATH that never includes this
+  # package's plugin. home/hyprland.nix's own QT_PLUGIN_PATH (pointed at
+  # the home-manager profile's merged plugin dir) is what makes it
+  # discoverable.
   #
-  # QT_QPA_PLATFORMTHEME is set in home/hyprland.nix's own `env=` list and
-  # uwsm env file.
-  #
-  # QT_QPA_PLATFORMTHEME alone isn't enough for any KDE Frameworks app
-  # (Dolphin, etc.) -- their own Nix wrapper bakes in a QT_PLUGIN_PATH from
-  # just their own build closure, which never includes this package's
-  # plugin. home/hyprland.nix's own QT_PLUGIN_PATH (pointed at the
-  # home-manager profile's merged plugin dir, where installing this
-  # package via home.packages already symlinks libqt6ct.so to) is what
-  # actually makes it discoverable -- see that file's comment.
-  #
-  # Papirus-Dark, the icon theme qt6ct.conf names below (Dolphin's file and folder
-  # icons), is installed by home/gtk-theme.nix along with the GTK settings.
+  # Papirus-Dark (named in qt6ct.conf below) is installed by
+  # home/gtk-theme.nix along with the GTK settings.
   home.packages = [
     pkgs.kdePackages.qt6ct
   ];

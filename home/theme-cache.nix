@@ -34,11 +34,10 @@ let
         exit 1
       fi
 
-      # Progress for ThemesModal.qml's apply/done sequence (home/quickshell/
-      # launcher/ThemesModal.qml) -- rewritten whole on every step rather
-      # than appended, so a watcher never sees a half-written line.
-      # Reset first: a stale file from a previous switch must never read
-      # as progress on this one.
+      # Progress for ThemesModal.qml's apply/done sequence -- rewritten
+      # whole each step (never appended) so a watcher never sees a
+      # half-written line; reset first so a stale file can't read as
+      # progress on this switch.
       progress_file="$XDG_RUNTIME_DIR/coel-theme-switch-progress.json"
       progress_steps=()
       mark_step() {
@@ -161,13 +160,12 @@ let
       done
 
       # The boot-time splash (modules/plymouth-boot-sync, eac only) needs
-      # a password/fingerprint every time -- it writes to /boot/EFI/eacnix.
-      # The panel restart above drops quickshell's polkit agent
-      # registration for ~0.8s; firing pkexec inside that gap falls back
-      # to a text-mode agent that always fails. Wait for polkitd's own
-      # "agent re-registered" log line instead of guessing a delay.
-      # $XDG_SESSION_ID isn't reliably set in quickshell's own process
-      # tree, so fall back to loginctl for the session id.
+      # a password/fingerprint via pkexec, but the panel restart above
+      # drops quickshell's polkit agent registration for ~0.8s -- firing
+      # pkexec inside that gap falls back to a text-mode agent that always
+      # fails. Wait for polkitd's own re-registered log line instead of
+      # guessing a delay. $XDG_SESSION_ID isn't reliably set here, so fall
+      # back to loginctl for the session id.
       session_id="''${XDG_SESSION_ID:-}"
       if [ -z "$session_id" ]; then
         while read -r sid uid _ seat _; do

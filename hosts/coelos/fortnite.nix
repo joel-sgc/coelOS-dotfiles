@@ -1,9 +1,9 @@
 # Experimental: a second boot path for Fortnite's anti-cheat (EAC Linux v2),
-# which accepts only a distro-signed kernel. eacnix adds an "eac" specialisation
-# on Fedora's kernel and a "NixOS EAC" firmware entry (Fedora's shim and grub).
-# It needs Secure Boot ON; the normal entry is unsigned and needs it OFF.
-# This is root-level boot code from a small project: pinned by commit in
-# flake.nix, so read the diff before bumping.
+# which accepts only a distro-signed kernel. eacnix adds an "eac"
+# specialisation on Fedora's kernel and a "NixOS EAC" firmware entry. It
+# needs Secure Boot ON; the normal entry is unsigned and needs it OFF.
+# Root-level boot code from a small project, pinned by commit in flake.nix
+# -- read the diff before bumping.
 { inputs, pkgs, lib, ... }:
 
 let

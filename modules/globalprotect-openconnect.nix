@@ -1,27 +1,20 @@
-# openconnect backend for the LUC GlobalProtect VPN. Replaced the vendored
-# PanGPS/PanGPA client (its own module, FHS sandbox and binaries all
-# removed once this was proven working against the real gateway -- see
-# [[project_globalprotect_luc]]).
-#
-# Split into two privilege levels, the same shape the old vendor client
-# used (root daemon / user agent), for the same reason: openconnect itself
-# needs root to create the tun device, but authenticating to the portal
-# doesn't:
+# openconnect backend for the LUC GlobalProtect VPN, replacing the vendored
+# PanGPS/PanGPA client. Split into two privilege levels, since openconnect
+# needs root for the tun device but not for authenticating to the portal:
 #
 #   1. Unprivileged: `openconnect --authenticate` does the portal/gateway
 #      login (home/globalprotect/openconnect-authenticate.exp, driven by
-#      coel-vpn-connect) and writes the resulting session cookie to the
-#      invoking user's own XDG runtime dir -- never to argv, never logged.
+#      coel-vpn-connect) and writes the session cookie to the invoking
+#      user's XDG runtime dir -- never argv, never logged.
 #
-#   2. Root, on demand: `openconnect-luc@<uid>.service` reads that cookie and
-#      makes the actual tunnel. Started/stopped via `systemctl` by the user
-#      wrapper, authorized by the narrow polkit rule below instead of a
-#      persistent always-on daemon -- unlike the old vendor daemon, there's
-#      nothing for it to do while disconnected.
+#   2. Root, on demand: `openconnect-luc@<uid>.service` reads that cookie
+#      and makes the tunnel, started/stopped via systemctl by the user
+#      wrapper and authorized by the narrow polkit rule below -- no
+#      persistent always-on daemon.
 #
-# The HIP report sent during connection is genuine (see
-# globalprotect/openconnect-hipreport.sh for why) -- queried live from this
-# host, not vendored OPSWAT-based detection running inside a sandbox.
+# The HIP report sent during connection is genuine, queried live from this
+# host (see globalprotect/openconnect-hipreport.sh), not vendored
+# OPSWAT-based detection inside a sandbox.
 { pkgs, host, ... }:
 
 let
@@ -62,20 +55,17 @@ in
     builtins.replaceStrings [ "@user@" "@uid@" ] [ host.user.name (toString host.user.uid) ]
       (builtins.readFile ./globalprotect/openconnect-luc-polkit.js);
 
-  # Instantiated per-uid so the unit name itself carries no secret, only a
-  # number already visible in `id`/`ls -l /home` -- the polkit rule above
-  # checks the literal instance for host.user.uid, not a
-  # wildcard, so a different uid can't self-authorize by picking its own
-  # instance name.
+  # Instantiated per-uid so the unit name carries no secret, just a number
+  # already visible in `id`; the polkit rule checks the literal instance
+  # for host.user.uid, not a wildcard, so another uid can't self-authorize.
   systemd.services."openconnect-luc@" = {
     description = "openconnect tunnel to LUC GlobalProtect (uid %i)";
     serviceConfig = {
       Type = "simple";
       ExecStart = "${lucRun}/bin/coel-openconnect-luc-run %i";
-      # No Restart=: a cookie is single-use and the session file is deleted
-      # once read, so an automatic restart after this exits would just fail
-      # outright instead of reconnecting -- a fresh coel-vpn-connect run
-      # (fresh cookie) is what actually recovers a dropped tunnel.
+      # No Restart=: the cookie is single-use and deleted once read, so a
+      # restart would just fail instead of reconnecting -- a fresh
+      # coel-vpn-connect run is what actually recovers a dropped tunnel.
       Restart = "no";
     };
   };

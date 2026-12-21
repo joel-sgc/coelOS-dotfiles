@@ -104,11 +104,8 @@ in
     };
   };
 
-  # The existing ~/.config/mimeapps.list is a plain file Zen/KDE apps wrote, not
-  # something home-manager owns, and activation refuses to clobber those.
-  # Everything in it that mattered is reproduced above. force also covers
-  # the future: KDE's "Open With" replaces this symlink with a regular file
-  # when it saves a choice, and this puts the declared version back on the
-  # next activation instead of failing.
+  # The existing ~/.config/mimeapps.list was a plain file Zen/KDE wrote, not
+  # home-manager owned; force also covers the future, since KDE's "Open
+  # With" replaces the symlink with a regular file when it saves a choice.
   xdg.configFile."mimeapps.list".force = true;
 }

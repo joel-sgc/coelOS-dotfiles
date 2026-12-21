@@ -29,13 +29,11 @@ let
   home = "/home/${user}";
   uid = toString cfg.uid;
 
-  # Puts the profile into the (empty) tmpfs home. Done directly, as root, NOT by
-  # running home-manager's activation: that registers its generation with the
-  # Nix daemon (nix-store --realise --add-root), which the guest is not allowed
-  # to talk to (and a throwaway home needs no GC roots). The profile's files
-  # are symlinks into the store, but its directories are read-only store
-  # directories, so they are made writable and handed to the guest -- otherwise
-  # the guest could not create anything under ~/.config.
+  # Puts the profile into the (empty) tmpfs home directly, as root, NOT via
+  # home-manager's activation: that registers a Nix GC root, which the
+  # guest isn't allowed to do (and a throwaway home needs none anyway). The
+  # copied directories are read-only store dirs, so they're chmod'd
+  # writable or the guest couldn't create anything under ~/.config.
   seedScript = pkgs.writeShellScript "coel-guest-seed" ''
     set -eu
     PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.findutils ]}

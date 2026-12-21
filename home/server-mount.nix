@@ -2,20 +2,16 @@
 
 let
   fusermount = "/run/wrappers/bin/fusermount3";
-  # The server is mounted in the (RAM-backed) runtime directory, and ~/server is only a
-  # symlink to it. When the server is down nothing exists at the mount point, so ~/server
-  # is a dangling link: nothing can be saved, created or "mkdir -p"-ed through it, and no
-  # ghost copy of the folder can build up on the real disk. (Before, ~/server was a real
-  # directory, and anything written to it while the mount was down -- an app saving to its
-  # remembered path -- stayed behind on disk, hidden again by the next mount.)
+  # The server is mounted in the RAM-backed runtime dir; ~/server is only a
+  # symlink to it, so when the server is down ~/server dangles instead of
+  # letting writes build up a ghost copy on real disk (the old real-directory
+  # version did exactly that).
   uid = toString host.user.uid;
   mountPoint = "/run/user/${uid}/server";
 
-  # Remove whatever is left at the mount point when no mount is there: a stray directory,
-  # or files something managed to write during the few seconds a connect attempt takes.
-  # It only ever touches the runtime (RAM) directory, and only when `mountpoint` says
-  # for sure that nothing is mounted (exit status 32 means "not a mount point"; a timeout or
-  # any other result, such as on a dead mount, leaves everything alone).
+  # Removes a stray directory/files left at the mount point, but only when
+  # `mountpoint` confirms nothing is mounted there (exit 32); any other
+  # result, e.g. a dead mount, leaves it alone.
   cleanMountPoint = pkgs.writeShellScript "server-mount-clean" ''
     m="$XDG_RUNTIME_DIR/server"
     ${fusermount} -uz "$m" 2>/dev/null
@@ -28,16 +24,15 @@ let
   '';
 in
 {
-  # (~/server -> the mount point is made by the service below, directly, rather than by
-  # home-manager: its links go through a store path, and sandboxed apps -- the Flatpak
-  # slicers -- cannot follow a link into /nix. Flatpak apps also need the mount point itself
-  # shared: see services.flatpak.overrides in the host's apps.nix.)
+  # ~/server -> the mount point is made by the service below directly,
+  # rather than by home-manager: its links go through a store path, and
+  # sandboxed Flatpak apps can't follow a link into /nix. Those apps also
+  # need the mount point itself shared (services.flatpak.overrides, apps.nix).
 
-  # One-off migration: ~/server used to be a real directory. A symlink cannot replace a
-  # directory, so any old directory is moved aside first (never deleted): a still-live mount
-  # is let go, an empty directory is removed, and one with files in it -- the ghost copy --
-  # becomes ~/server.offline-copy for you to look through (it may hold files that exist
-  # nowhere else, saved while the server was unreachable).
+  # One-off migration: ~/server used to be a real directory, which a
+  # symlink can't replace. Any old directory is moved aside first, never
+  # deleted -- one with files in it (a ghost copy from writes made while
+  # the server was unreachable) becomes ~/server.offline-copy.
   home.activation.serverMountMigrate = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
     d="$HOME/server"
     ${fusermount} -uz "$d" 2>/dev/null || true
@@ -62,13 +57,10 @@ in
     }
   ];
 
-  # Personal server sshfs mount, as a background user service instead of an
-  # fstab x-systemd.automount entry (that version left an empty "server" autofs
-  # directory in $HOME even when the server was down, and anything that stat()ed it
-  # blocked on the mount attempt).
-  #
-  # Failures (tailscale/server down) just retry every 30s in the background; the
-  # session never waits on it.
+  # Background user service instead of an fstab x-systemd.automount entry:
+  # that version left an empty autofs directory in $HOME even when the
+  # server was down, and anything that stat()ed it blocked on the mount
+  # attempt. Failures just retry every 30s in the background.
   systemd.user.services.server-mount = {
     Unit = {
       Description = "sshfs mount of the personal server (~/server)";

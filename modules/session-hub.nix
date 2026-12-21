@@ -12,9 +12,10 @@
 #              bounces the screen back to the login screen).
 #
 # Leaving a session = switching to VT1 (the session stays alive, locked).
-# Coming back = authenticate at the hub, then the hub lets the session's lock
-# screen go (a token only the hub can write) and switches to it. coel-vt-guard bounces any switch into a session VT that did
-# not come through the hub, so the hub is the only door.
+# Coming back = authenticate at the hub, then the hub lets the session's
+# lock screen go (a token only the hub can write) and switches to it.
+# coel-vt-guard bounces any switch into a session VT that didn't come
+# through the hub, so the hub is the only door.
 #
 # Why this shape: greetd ties a greeter and its session to one VT, so the hub
 # cannot also be the session's VT. Splitting "the greeter" (VT1, permanent)
@@ -129,17 +130,15 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ hubClientWrapped ];
 
-    # One unit per host, started one after the other, the hub last; each host's
-    # start completes (ExecStartPost: coel-hub wait-host) once its idle greeter
-    # is registered and the screen isn't on its VT.
+    # One unit per host, started one after the other, the hub last; each
+    # host's start completes (ExecStartPost: coel-hub wait-host) once its
+    # idle greeter is registered and the screen isn't on its VT.
     #
-    # History: stock greetd switched to its VT at startup and BLOCKED until it
-    # was on screen (VT_SETACTIVATE + VT_WAITACTIVE); started together, those
-    # switches raced and a host could hang forever (the VM test hung at boot in
-    # 2 runs of 5), and even serialised they flashed VT7/VT8 black after the
-    # boot splash. Hosts now run with `switch = false` and a patched greetd that
-    # doesn't wait (hostGreetd above), so they never touch the screen; the
-    # serial chain is kept because it costs nothing.
+    # Stock greetd used to switch to its VT at startup and block until it was
+    # on screen, which raced when hosts started together (hung at boot in 2
+    # of 5 VM test runs) and flashed VT7/VT8 black even serialised. Hosts now
+    # run `switch = false` with a patched greetd that doesn't wait
+    # (hostGreetd above); the serial chain stays since it costs nothing.
     systemd.services = lib.mkMerge [
       (lib.listToAttrs (lib.imap0
         (i: vt: lib.nameValuePair (hostUnit vt) {

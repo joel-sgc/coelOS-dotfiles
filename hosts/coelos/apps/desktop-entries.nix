@@ -23,39 +23,28 @@ let
     "org.kicad.pcbnew"
   ] (id: mkDesktopItem id { desktopName = id; extraConfig.Hidden = "true"; });
 
-  # rpi-imager must run as root on Linux and expects to be launched via
-  # pkexec (its own strings/policykit annotations confirm this; it
-  # re-drops to the invoking user via runuser/pkexec for xdg-open itself).
-  # Quickshell's polkit agent already shows the prompt, so no extra polkit
-  # rule is needed. Rest of the entry copied verbatim
-  # from com.raspberrypi.rpi-imager.desktop, minus zh_CN translations (same
-  # convention as the gimp entry below).
+  # rpi-imager must run as root on Linux and expects pkexec; Quickshell's
+  # polkit agent already shows the prompt, so no extra polkit rule needed.
   #
-  # Split into a wrapper script rather than an inline `sh -c '...'` Exec=
-  # line: the Desktop Entry Spec's Exec= quoting grammar can't express a
-  # bare `'` plus an unescaped `$` together, both needed for `"$@"`.
+  # A wrapper script rather than an inline `sh -c '...'` Exec= line: the
+  # Desktop Entry Spec's quoting grammar can't express both a bare `'` and
+  # an unescaped `$` ("$@") together.
   #
-  # Deliberately does NOT `exec` into pkexec -- stays a foreground child
-  # and waits. A launcher spawns this script through an intermediate forked
-  # process that exits right after the real exec, so replacing this
-  # script's own process with pkexec (via `exec`) would leave pkexec a
-  # grandchild with an already-dead parent, and it refuses with "Refusing
-  # to render service to dead parents" before showing the prompt (known
-  # pkexec behavior -- see Fedora/GNOME bug 793445). Keeping this script
-  # alive gives pkexec a stable parent for its whole run.
+  # Deliberately does NOT `exec` into pkexec -- stays a foreground child.
+  # Launchers spawn this through an intermediate forked process that exits
+  # right after the real exec, so replacing this script's own process would
+  # leave pkexec a grandchild with an already-dead parent, and it refuses
+  # with "Refusing to render service to dead parents" (Fedora/GNOME bug
+  # 793445). Staying alive gives pkexec a stable parent for its whole run.
   rpiImagerLaunch = pkgs.writeShellApplication {
     name = "coel-rpi-imager-launch";
     text = ''
-      # /run/wrappers/bin/pkexec, not a bare "pkexec": that's the real
-      # setuid-root wrapper NixOS installs (security.wrappers); PATH could
-      # otherwise resolve to a non-setuid copy that can't escalate.
+      # /run/wrappers/bin/pkexec, not a bare "pkexec": the real setuid-root
+      # wrapper NixOS installs; PATH could resolve to a non-setuid copy.
       #
-      # env WAYLAND_DISPLAY=wayland-1: rpi-imager relaunches itself as root
-      # via pkexec, then reattaches to the caller's display by scanning
-      # /run/user/<uid>/ for anything wayland-looking -- and can pick up
-      # some other daemon's socket instead of the real compositor
-      # socket. Forcing the real value (Hyprland's actual socket
-      # name here) skips that broken auto-detection.
+      # rpi-imager reattaches to the caller's Wayland display by scanning
+      # /run/user/<uid>/ and can pick up the wrong socket; force the real
+      # one to skip that broken auto-detection.
       /run/wrappers/bin/pkexec env WAYLAND_DISPLAY=wayland-1 ${pkgs.rpi-imager}/bin/rpi-imager "$@"
     '';
   };
@@ -73,30 +62,18 @@ let
       categories = [ "Utility" ];
     };
 
-    # Cleaner, deduped metadata than the Flatpak-exported originals;
-    # written to $XDG_DATA_HOME like everything else here so it actually
-    # takes priority over the Flatpak/package originals in $XDG_DATA_DIRS.
-    # Every field is copied verbatim from the original except "gcode" in
-    # Keywords, dropped below.
+    # Cleaner, deduped metadata than the Flatpak-exported original.
     #
     # WEBKIT_DISABLE_DMABUF_RENDERER=1 replaces an earlier
     # LIBGL_ALWAYS_SOFTWARE=1 workaround for a 100%-reproducible segfault on
-    # Slice/Save (OrcaSlicer/OrcaSlicer#14453, #15810, #15930). Root cause
-    # (confirmed by the upstream fix's author, OrcaSlicer/OrcaSlicer#15873):
-    # Flathub's GNOME Platform//50 runtime update (2026-09-19) bumped
-    # WebKitGTK -- used by OrcaSlicer's "Home" tab webview -- to 2.54.0,
-    # whose DMA-BUF renderer now runs GL on the main thread. That collides
-    # with OrcaSlicer's own wx GL canvas when it renders plate thumbnails
-    # off-screen (Save/Slice/G-code thumbnails), which calls glDrawElements
-    # with no EBO bound in whatever context is current -- real GPU drivers
-    # (radeonsi here) segfault on that, llvmpipe happens not to.
-    # LIBGL_ALWAYS_SOFTWARE=1 "fixed" it by forcing software rendering for
-    # the *entire app*, which is also why the 3D viewport got so much
-    # slower. This instead stops WebKitGTK from touching GL at all, so
-    # OrcaSlicer's own canvas never loses its context and stays
-    # GPU-accelerated. The real fix (PR #15873, merged 2026-09-24) isn't in
-    # a tagged release yet -- Flathub's stable branch is still on 2.4.2 as
-    # of this writing -- drop this env var entirely once it is.
+    # Slice/Save (OrcaSlicer/OrcaSlicer#14453, #15810, #15930). Cause:
+    # Flathub's WebKitGTK 2.54.0 runs GL on the main thread, colliding with
+    # OrcaSlicer's own wx GL canvas when it renders plate thumbnails
+    # off-screen, segfaulting real GPU drivers (confirmed by the upstream
+    # fix's author, OrcaSlicer/OrcaSlicer#15873). This stops WebKitGTK from
+    # touching GL at all instead of forcing software rendering for the
+    # whole app. Drop this env var once PR #15873 reaches Flathub's stable
+    # branch (still 2.4.2 as of this writing).
     "com.orcaslicer.OrcaSlicer" = mkDesktopItem "com.orcaslicer.OrcaSlicer" {
       desktopName = "OrcaSlicer";
       genericName = "3D Printing Software";

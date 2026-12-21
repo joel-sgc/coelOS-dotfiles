@@ -60,22 +60,16 @@ in
   };
 
   config = {
-    # Kernel-level support -- unconditional. HFS+ needs nothing extra
-    # (mainline, auto-loads on mount); APFS needs the out-of-tree module
-    # explicitly listed and built.
+    # Kernel-level support, unconditional. HFS+ is mainline; APFS needs the
+    # out-of-tree module listed and built explicitly.
     #
-    # HFS+: most macOS-formatted volumes are journaled; if one wasn't
-    # cleanly unmounted from a Mac, the kernel driver refuses an rw mount
-    # unless told to bypass that safety check:
-    #   mount -t hfsplus -o rw,force /dev/sdXN /mnt/whatever
+    # HFS+: a journaled volume not cleanly unmounted from a Mac refuses an
+    # rw mount unless forced: `mount -t hfsplus -o rw,force ...`.
     #
-    # APFS: write support is real but explicitly marked experimental/
-    # dangerous upstream (linux-apfs-rw), so keep backups. No encrypted-
-    # volume (FileVault) support either. A single physical partition is
-    # usually an APFS *container* holding multiple logical *volumes* (e.g.
-    # modern macOS's own "Macintosh HD" + "Macintosh HD - Data" split) --
-    # `apfs-fuse -l` lists them, and a specific one is picked with
-    # `mount -t apfs -o vol=N ...`.
+    # APFS: write support is experimental upstream (linux-apfs-rw, keep
+    # backups), no FileVault support. A physical partition is usually an
+    # APFS *container* holding multiple *volumes* -- `apfs-fuse -l` lists
+    # them, pick one with `mount -t apfs -o vol=N ...`.
     boot.kernelModules = [ "hfsplus" "apfs" ];
     boot.extraModulePackages = [ config.boot.kernelPackages.apfs ];
 

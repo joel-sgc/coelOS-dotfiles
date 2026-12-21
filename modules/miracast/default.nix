@@ -3,11 +3,11 @@
 #
 #   services.miracast.enable = true;
 #
-# Phase 1 (this module): `miracast-linkd`, a root daemon that talks to
-# wpa_supplicant directly (NetworkManager's Wi-Fi P2P support drops the peers,
-# see README.md), finds Miracast sinks, and publishes them through a state file
-# and a control socket that any client can use. `coel-miracast` is the first
-# such client.
+# This module is `miracast-linkd`, a root daemon that talks to
+# wpa_supplicant directly (NetworkManager's Wi-Fi P2P support drops the
+# peers, see README.md), finds Miracast sinks, and publishes them through a
+# state file and control socket any client can use. `coel-miracast` is the
+# first such client.
 { config, lib, pkgs, ... }:
 
 let
@@ -26,9 +26,9 @@ let
     exec ${python}/bin/python3 ${./linkd/miracast_linkd.py} "$@"
   '';
 
-  # busybox udhcpc script: applies the lease the TV (the P2P group owner) hands
-  # out and records it for miracast-linkd. Deliberately no default route and no
-  # DNS: this link only carries the stream to the TV.
+  # Applies the lease the TV (P2P group owner) hands out and records it for
+  # miracast-linkd. Deliberately no default route and no DNS: this link
+  # only carries the stream to the TV.
   dhcpScript = pkgs.writeShellScript "miracast-udhcpc-script" ''
     # udhcpc passes the lease in $ip, $mask, $router, $serverid, ... so the
     # iproute2 binary must not be called "ip".

@@ -92,9 +92,6 @@
     playerctl
     libnotify
 
-    # General utility -- cross-referenced against a couple of well-known
-    # Hyprland rices' package lists (JaKooLit, HyDE), both include it as a
-    # baseline dependency
     imagemagick
   ];
 
@@ -107,20 +104,16 @@
     EDITOR = "micro";
     VISUAL = "micro";
 
-    # Makes Electron apps (VS Code) and Firefox-based browsers (Zen) render
-    # natively on Wayland instead of falling back to XWayland. Matters more
-    # than usual here since XWayland has no real fractional-scaling support
-    # -- at the monitor's 1.17 scale factor, XWayland-rendered apps look
-    # pixelated. Benefits Hyprland (Wayland-native), so
-    # this is global rather than Hyprland-only.
+    # Makes Electron apps and Firefox-based browsers render natively on
+    # Wayland instead of XWayland, which has no real fractional-scaling
+    # support -- at the monitor's 1.17 scale factor it looks pixelated.
     NIXOS_OZONE_WL = "1";
     MOZ_ENABLE_WAYLAND = "1";
 
     # nixpkgs.config.allowUnfree in configuration.nix only applies to the
-    # pkgs instance NixOS builds for this flake — plain `nix build/shell/run
-    # nixpkgs#...` instantiates a fresh nixpkgs straight from the registry
-    # and never sees it. This env var is the actual designed escape hatch for
-    # that case (flakes intentionally ignore ~/.config/nixpkgs/config.nix).
+    # pkgs instance NixOS builds; plain `nix build/shell/run nixpkgs#...`
+    # instantiates a fresh nixpkgs and never sees it (flakes intentionally
+    # ignore ~/.config/nixpkgs/config.nix). This env var is the escape hatch.
     NIXPKGS_ALLOW_UNFREE = "1";
   };
 }

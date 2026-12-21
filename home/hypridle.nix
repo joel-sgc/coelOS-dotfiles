@@ -10,60 +10,44 @@ let
   inherit (shared) hypridle;
 
   # The real Quickshell-based lock screen (home/quickshell/lock/), replacing
-  # hyprlock -- see programs.hyprlock's own comment below for why hyprlock's
-  # config is left in place, unused, as a manual fallback rather than
-  # removed.
+  # hyprlock -- see programs.hyprlock's own comment below for why its config
+  # stays as an unused manual fallback. Don't edit lock/*.qml while actually
+  # locked: it points at the live repo path, so an in-progress edit
+  # hot-reloads into a currently-held session lock.
   #
-  # Points at the live repo path, same convention as home/hyprland.nix's
-  # exec-once for the bar -- the home-manager-deployed config path
-  # (~/.config/quickshell/) only refreshes on an actual switch, so it can
-  # silently point at a stale pre-lock-screen generation. Trade-off: an
-  # in-progress edit here would hot-reload into a real, currently-held
-  # session lock -- don't edit lock/*.qml while actually locked.
-  #
-  # `coel-hub lock` (modules/session-hub.nix) locks this session, then goes to
-  # the login screen -- only if this session is the one on screen, so an idle
-  # session in the background is locked but never pulls you away from the one
-  # you are using. The Quickshell lock screen itself is still the in-session
-  # lock (started by coel-hub).
+  # `coel-hub lock` (modules/session-hub.nix) locks this session, then goes
+  # to the login screen -- only if this session is the one on screen, so an
+  # idle session in the background is locked but doesn't steal focus.
   lockCmd = "/run/current-system/sw/bin/coel-hub lock";
 
-  # Last resort only. Normally the lock has already gone to the login screen,
-  # which blanks and suspends the machine itself (modules/session-hub.nix).
-  # This one suspends only if THIS session is still the one on screen (locked
-  # in place because the login screen is not running); with the login screen or
-  # another session on screen it does nothing, so a session in the background
-  # never suspends the machine while someone is using another.
+  # Last resort only: suspends THIS session only if it's still the one on
+  # screen (login screen not running); a background session never suspends
+  # the machine while another is in use.
   suspendCmd = "/run/current-system/sw/bin/coel-hub suspend-fallback";
 in
 {
-  # Idle + lock screen. The three timeouts (lock / screen off / suspend) are not
-  # set here: they live in settings.toml's [idle] table (repo root) so they can
-  # be changed without a rebuild. This unit renders hypridle's config from that
-  # file each time it starts (`coel-settings render-hypridle`); `coel-settings
-  # apply` restarts it when the [idle] values changed. Defaults, used when the
-  # file or a key is missing (and for the guest account, which has no
-  # settings.toml): 10 min -> lock, 15 -> screen off, 20 -> suspend.
+  # The three timeouts (lock / screen off / suspend) aren't set here: they
+  # live in settings.toml's [idle] table so they can change without a
+  # rebuild. This unit renders hypridle's config from that file on every
+  # start (`coel-settings render-hypridle`); `coel-settings apply` restarts
+  # it on changes. Defaults (missing file/key, or the guest account): 10min
+  # -> lock, 15 -> screen off, 20 -> suspend.
   #
-  # Scoped to hyprland-session.target via home/hyprland.nix's
-  # wayland.systemd.target, so this only runs during a Hyprland session.
-  # (Replaces home-manager's services.hypridle, which can only ship a fixed
-  # config file from the Nix store.)
+  # Replaces home-manager's services.hypridle, which can only ship a fixed
+  # config file from the Nix store.
   systemd.user.services.hypridle =
     let
       dpms = state: "hyprctl dispatch 'hl.dsp.dpms({ action = \"${state}\" })'";
-      # The lock screen (lock/Lock.qml) stays alive after unlocking until this
-      # marker says the compositor has seen the unlock. A script, so that
-      # hyprlang never gets to expand the variables.
+      # Lock.qml stays alive after unlocking until this marker says the
+      # compositor has seen it. A script so hyprlang never expands the vars.
       unlocked = pkgs.writeShellScript "coel-unlocked" ''
         : > "$XDG_RUNTIME_DIR/coel-unlocked-$HYPRLAND_INSTANCE_SIGNATURE"
       '';
-      # hypridle 0.1.7 searches the default config locations *before* honouring
-      # -c and aborts when there's none there ("Could not find config in HOME,
-      # XDG_CONFIG_HOME, XDG_CONFIG_DIRS or /etc/hypr"); with the config only in
-      # $XDG_RUNTIME_DIR it crash-looped for weeks and idle lock never ran. So the
-      # rendered file goes in a private <dir>/hypr/hypridle.conf, and <dir> is
-      # put first on XDG_CONFIG_DIRS (keeping -c too).
+      # hypridle 0.1.7 searches default config locations *before* honouring
+      # -c and aborts if none exist there, so a config only in
+      # $XDG_RUNTIME_DIR crash-looped for weeks. The rendered file goes in a
+      # private <dir>/hypr/hypridle.conf with <dir> first on
+      # XDG_CONFIG_DIRS, keeping -c too.
       run = pkgs.writeShellScript "hypridle-run" ''
         dir="''${XDG_RUNTIME_DIR:-/tmp}/coel-hypridle"
         mkdir -p "$dir/hypr"
@@ -97,18 +81,15 @@ in
       };
     };
 
-  # No longer wired to lock_cmd/before_sleep_cmd/the idle listener above (or
-  # the $mainMod+L keybind in home/hyprland.nix) -- all three now point at
-  # the real Quickshell lock screen instead. Left enabled here anyway as a
-  # real, independent manual fallback (`hyprlock` still works standalone if
-  # the new one ever regresses); revisit removing this once Quickshell's
-  # lock has been the daily driver for a while.
+  # No longer wired to lock_cmd/before_sleep_cmd/$mainMod+L -- those all
+  # point at the Quickshell lock screen now. Left enabled as an independent
+  # manual fallback (`hyprlock` still works standalone); revisit removing
+  # once Quickshell's lock has been the daily driver for a while.
   #
-  # Requires security.pam.services.hyprlock in configuration.nix for the
-  # password prompt to authenticate -- see that file's comment on why
-  # `fprintAuth = false` there: hyprlock has two independent auth backends
-  # (Pam and Fingerprint), each unlocking on its own success.
-  # `auth.fingerprint.enabled` below turns on hyprlock's own native one.
+  # Requires security.pam.services.hyprlock's fprintAuth = false in
+  # configuration.nix: hyprlock has two independent auth backends (Pam and
+  # Fingerprint, `auth.fingerprint.enabled` below), each unlocking on its
+  # own success.
   programs.hyprlock = {
     enable = true;
     settings = {
@@ -124,10 +105,8 @@ in
         font_color = "rgb(${hypridle.font})";
       };
 
-      # The "COEL OS" wordmark, same asset used for the Plymouth boot
-      # splash (../coelos-theme/logo.png) -- positioned above the input
-      # field. Position is a starting guess (up from center), adjust to
-      # taste.
+      # Same wordmark asset as the Plymouth boot splash. Position is a
+      # starting guess, adjust to taste.
       image = [
         {
           path = "${../assets/plymouth-theme/logo.png}";

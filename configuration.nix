@@ -34,37 +34,28 @@
     ./modules/globalprotect-openconnect.nix
   ];
 
-  # The Quickshell/greetd login screen (modules/greeter.nix is a no-op
-  # until this is set).
+  # modules/greeter.nix is a no-op until this is set.
   services.qs-greeter.enable = true;
 
-  # Updates the eac boot path's Plymouth splash on every coel-theme-switch
-  # (modules/plymouth-boot-sync); a no-op if there's no eac specialisation.
+  # modules/plymouth-boot-sync; a no-op if there's no eac specialisation.
   services.coel-plymouth-boot-sync.enable = true;
 
-  # Load-bearing: coel-theme-switch (home/theme-cache.nix) polls this
-  # unit's journal for polkitd's "Registered Authentication Agent for
-  # unix-session:N ... quickshell" line to know the panel's polkit agent
-  # has finished re-registering after a restart, before it fires
-  # coel-plymouth-boot-sync. security.polkit.debug alone only drops
-  # --no-debug; polkitd's own --log-level still defaults to "notice" and
-  # filters that line regardless.
+  # Load-bearing: coel-theme-switch (home/theme-cache.nix) polls polkitd's
+  # journal for its agent-registered line before firing boot-sync above.
+  # security.polkit.debug alone doesn't surface that line; polkitd's own
+  # --log-level still defaults to "notice" and filters it regardless.
   security.polkit.debug = true;
   systemd.services.polkit.serviceConfig.ExecStart = lib.mkForce [
     ""
     "${config.security.polkit.package.out}/lib/polkit-1/polkitd --log-level=debug"
   ];
 
-  # The login screen stays on VT1 and is also the lock screen; sessions run on
-  # their own VTs (7, 8) behind it. Locking (Super+L, the menus, the idle timer)
-  # goes to the login screen, and coming back means signing in there. See
-  # modules/session-hub.nix. Needs services.qs-greeter above (that is the
-  # login screen); to switch back to the plain login, remove this line.
+  # Login screen doubles as the lock screen on VT1; sessions run behind it on
+  # their own VTs. See modules/session-hub.nix. Requires qs-greeter above.
   services.coel-hub.enable = true;
 
-  # A guest account (login screen: "guest", no password) whose home lives in RAM
-  # and is wiped when it logs out. Not an admin, no Nix builds, no VPN, no
-  # network changes. See modules/guest.nix and home/guest.nix.
+  # Guest account with a RAM-backed home wiped on logout, no admin/Nix
+  # builds/VPN/network changes. See modules/guest.nix, home/guest.nix.
   services.coel-guest.enable = host.features.guest;
 
   # Rebuild / Update / Purge / rollback as background jobs on the pill.
@@ -74,9 +65,7 @@
     flake = "${config.users.users.${host.user.name}.home}/.nixos";
   };
 
-  # What the Quickshell panel needs to know about this machine
-  # (home/quickshell/services/HostConfig.qml). World-readable: no secrets or
-  # account names.
+  # home/quickshell/services/HostConfig.qml. World-readable: no secrets.
   environment.etc."coel/host.json".text = builtins.toJSON {
     inherit (host) name features server;
     vpnName = host.vpn.name;
@@ -94,11 +83,9 @@
     "quiet"
     "splash"
   ];
-  # Plymouth and its handoff to the login screen: modules/boot-splash.nix.
+  # Handoff to the login screen: modules/boot-splash.nix.
 
-  # No disk swap on this machine. Compressed in-RAM swap gives the kernel
-  # somewhere to put idle memory, so under pressure it doesn't drop cached
-  # program files and re-read them from the SSD.
+  # No disk swap on this machine; compressed in-RAM swap instead.
   zramSwap.enable = true;
 
   ##############################################################################
@@ -109,38 +96,26 @@
   networking.networkmanager.enable = true;
   networking.firewall.checkReversePath = false; # Needed for ProtonVPN
 
-  # nftables/firewalld chosen over iptables-legacy per the LUC HIP-compliance
-  # investigation (modules/globalprotect/globalprotect-hip-investigation.md).
-  # Both run independently today and either alone satisfies LUC's HIP
-  # firewall check; firewalld stays regardless for the AirDrop/QuickShare
-  # zones (modules/airdrop, modules/quickshare).
-  # networking.firewall.package = pkgs.iptables-legacy;
+  # firewalld stays alongside nftables for the AirDrop/QuickShare zones
+  # (modules/airdrop, modules/quickshare); both satisfy LUC's HIP check.
   networking.nftables.enable = true;
   services.firewalld.enable = true;
 
-  # systemd-resolved for split-horizon DNS: Cloudflare as the general
-  # resolver, while Tailscale's *.ts.net names and any LUC-internal names
-  # GlobalProtect pushes get scoped to their own per-link resolvers instead
-  # of a flat try-in-order chain. Enabling this also wires NetworkManager/
-  # resolvconf to resolved automatically, so GlobalProtect's `resolvconf -a`
-  # calls and Tailscale's own DNS registration keep working unchanged.
+  # Split-horizon DNS: Cloudflare as the general resolver, Tailscale/
+  # GlobalProtect names scoped to their own per-link resolvers.
   services.resolved = {
     enable = true;
     settings.Resolve.DNS = [
       "1.1.1.1"
       "1.0.0.1"
     ];
-    # Avahi (below) does the mDNS browsing for casting; resolved's own mDNS
-    # would fight it over udp 5353 and also announces this host on every
-    # network, campus wifi included.
+    # Avahi below does mDNS for casting; resolved's own would fight it on
+    # udp 5353 and announce this host on every network, campus wifi included.
     settings.Resolve.MulticastDNS = "no";
   };
 
-  # Tailscale
   services.tailscale.enable = host.features.tailscale;
-  # --operator lets the user run `tailscale up/down/set/...` without sudo.
-  # Applied via a oneshot systemd unit (tailscaled-set, from the tailscale
-  # module itself) after every boot.
+  # --operator lets the user run tailscale commands without sudo.
   services.tailscale.extraSetFlags = lib.optionals host.features.tailscale (
     [ "--operator=${host.user.name}" ]
     ++ lib.optional host.tailscale.acceptRoutes "--accept-routes"
@@ -153,20 +128,16 @@
   networking.firewall.allowedUDPPorts = lib.optional host.features.tailscale 41641;
   networking.firewall.trustedInterfaces = lib.optional host.features.tailscale "tailscale0";
 
-  # mDNS browsing for casting (Chromecast/AirPlay discovery, used by
-  # coel-cast-scan). Browse only: nothing about
-  # this machine is announced on the network (publish off) -- matters on
-  # shared campus wifi. openFirewall opens udp 5353 for the replies.
+  # mDNS browsing for casting discovery (coel-cast-scan). Browse only;
+  # publish off so this host isn't announced on shared campus wifi.
   services.avahi = {
     enable = true;
     openFirewall = true;
     publish.enable = false;
     nssmdns4 = false;
   };
-  # Miracast (Wi-Fi Direct): the TV connects back to the source's RTSP
-  # control port.
+  # Miracast (Wi-Fi Direct): the TV connects back to this RTSP control port.
   networking.firewall.allowedTCPPorts = lib.optional host.features.miracast 7236;
-  # Miracast discovery/link daemon (modules/miracast, see its README.md).
   services.miracast.enable = host.features.miracast;
   services.miracast.interface = lib.mkIf host.features.miracast host.wifiInterface;
 
@@ -192,17 +163,11 @@
     wifiInterface = host.wifiInterface;
   };
 
-  # Open ports in the firewall.
-  # networking.firewall.allowedTCPPorts = [ ... ];
-  # networking.firewall.allowedUDPPorts = [ ... ];
-  # Or disable the firewall altogether.
-  # networking.firewall.enable = false;
-
-  # Personal server sshfs mount
+  # Personal server sshfs mount; the mount itself is a user service, not a
+  # fileSystems entry (home/server-mount.nix) -- an fstab/automount entry
+  # leaves a ghost directory and stalls anything that stats ~/server while
+  # the server is down.
   programs.fuse.userAllowOther = host.features.serverMount;
-  # The server mount itself is a user service, not a fileSystems entry: see
-  # home/server-mount.nix (an fstab/automount entry leaves a ghost directory
-  # and stalls anything that stats ~/server while the server is down).
 
   ##############################################################################
   # Desktop Environment
@@ -210,15 +175,13 @@
 
   services.xserver.enable = true;
 
-  # Services the Plasma module used to enable implicitly: udiskie
-  # (home/udiskie.nix) and Dolphin's device handling need udisks2, and
-  # battery/power data (poweralertd, the Quickshell panel) comes from UPower.
+  # No longer implicit from a Plasma module: udisks2 backs udiskie/Dolphin
+  # device handling, upower backs poweralertd and the panel's battery data.
   services.udisks2.enable = true;
   services.upower.enable = true;
 
-  # The Plasma module also supplied the system fonts and default families;
-  # without them GTK/wx apps (OrcaSlicer, ...) fall back to DejaVu and
-  # render missing glyphs as boxes.
+  # No longer implicit from a Plasma module either; without these GTK/wx
+  # apps fall back to DejaVu and render missing glyphs as boxes.
   fonts.packages = [
     pkgs.noto-fonts
     pkgs.noto-fonts-cjk-sans
@@ -267,55 +230,36 @@
   # making a typed password feel like it needed a fingerprint scan too.
   security.pam.services.hyprlock.fprintAuth = false;
 
-  # /etc/pam.d/login has the same "password waits on fingerprint" symptom
-  # as hyprlock, but no independent native fingerprint path to fall back
-  # on -- pam_fprintd is the only way it can check a fingerprint, so
-  # disabling it here would remove fingerprint login entirely rather than
-  # just unblocking the password field. Fix instead: reorder pam_fprintd to run just after the
-  # real password check (`unix`), not before it, so a typed password
-  # authenticates immediately and a lone fingerprint scan still falls
-  # through unix's fast failure to reach pam_fprintd. Set as an offset from
-  # unix's own order per the option's documented guidance, since the
-  # absolute values are nixpkgs' internal detail.
+  # /etc/pam.d/login has the same fingerprint-blocks-password symptom as
+  # hyprlock above, but no native fallback to disable fprintd outright, so
+  # instead reorder it to run just after `unix`: a typed password then
+  # authenticates immediately, and a lone fingerprint scan still falls
+  # through to fprintd on unix's fast failure.
   security.pam.services.login.rules.auth.fprintd.order =
     config.security.pam.services.login.rules.auth.unix.order + 10;
 
-  # Auth backend for the Quickshell lock screen (home/quickshell/lock/,
-  # replacing hyprlock -- see home/hypridle.nix for why hyprlock's config
-  # stays as an unused manual fallback), driven by a native PamContext
-  # (Quickshell.Services.Pam) in AuthBackend.qml -- not a `pamtester`
-  # subprocess, which an earlier pass wrongly believed was necessary before
-  # finding the real native binding. Two single-purpose stacks, not one
-  # shared one -- keeps pam_unix and pam_fprintd from ever sharing a stack,
-  # sidestepping the same ordering bug fixed above for hyprlock/login.
+  # Quickshell lock screen's auth backend (home/quickshell/lock/, native
+  # PamContext in AuthBackend.qml). Two single-purpose stacks, not one
+  # shared one, so pam_unix and pam_fprintd never share a stack -- same
+  # ordering bug as above otherwise.
   security.pam.services.quickshell-lock.fprintAuth = false;
   security.pam.services.quickshell-lock-fp.unixAuth = false;
 
-  # Grants the `video` group write access to /sys/class/backlight -- the
-  # swayosd-server binary itself is gone (replaced by
-  # home/quickshell/Osd.qml), but this udev rule is still what
-  # PowerDropdown.qml's brightness slider and Osd.qml's own brightness
-  # control both rely on to write there without running as root. Keeping
-  # `pkgs.swayosd` here only as the source of that rule file, not because
-  # anything actually runs it anymore.
-  # libmtp's rules tag phones/players as MTP devices (ID_MTP_DEVICE,
-  # ID_MEDIA_PLAYER). Dolphin's MTP support (kio-extras' kmtpd) only lists
-  # devices carrying those tags, so without this an unlocked, working phone
-  # never shows up there even though `mtp-detect` can read it.
+  # swayosd-server itself is gone (replaced by home/quickshell/Osd.qml), but
+  # this udev rule is still what grants `video` write access to
+  # /sys/class/backlight for the brightness controls to use without root.
+  # libmtp's rules tag phones/players as MTP devices; without them Dolphin's
+  # MTP support never lists an unlocked phone even though mtp-detect can.
   services.udev.packages = [ pkgs.swayosd pkgs.libmtp.out ];
 
-  # gvfs: what lets coel Files (and any GIO app: the GTK file dialogs, VS Code...) open servers
-  # (sftp://, smb://, dav://, ftp://, nfs://) and phones (mtp://, afc://) as folders. The mounts live
-  # in the user's session and are driven by the helper in modules/files/coel_remote.py.
+  # Backs coel Files/GIO apps opening servers (sftp://, smb://, ...) and
+  # phones (mtp://, afc://) as folders; mount helper in modules/files/coel_remote.py.
   services.gvfs.enable = true;
 
-  # Per-desktop portal backend selection (matched against
-  # $XDG_CURRENT_DESKTOP) instead of a flat default, so screen sharing/file
-  # pickers resolve to the actual running session's portal rather than
-  # whichever implementation is found first.
+  # Portal backend matched per $XDG_CURRENT_DESKTOP so screen-sharing/file
+  # pickers resolve to the actual running session, not whichever is found first.
   xdg.portal = {
     enable = true;
-    # (the hyprland portal is added by programs.hyprland, built against its package)
     extraPortals = [
       pkgs.xdg-desktop-portal-gtk
       (pkgs.callPackage ./modules/files/portal.nix { }) # coel Files as the file chooser
@@ -326,7 +270,6 @@
           "hyprland"
           "gtk"
         ];
-        # coel Files in picker mode (home/files.nix); gtk is the fallback if it isn't installed
         "org.freedesktop.impl.portal.FileChooser" = [
           "coel"
           "gtk"
@@ -342,7 +285,6 @@
 
   hardware.bluetooth.enable = true;
   hardware.bluetooth.powerOnBoot = true;
-  # services.blueman.enable = true; # Optional GUI Bluetooth manager
 
   # Backs the power-profile switcher (powerprofilesctl).
   services.power-profiles-daemon.enable = true;
@@ -356,7 +298,6 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    # jack.enable = true; # Uncomment for JACK applications
     # Never drop Bluetooth audio into handsfree just because an app opens the
     # mic (the laptop mic is used instead). The profile can still be picked by
     # hand in the audio popup's cards tab.
@@ -370,9 +311,8 @@
   services.fprintd.enable = true;
 
   # Suspends on lid-close even on AC power (systemd's default otherwise
-  # ignores lid-close while plugged in). Power-key handling isn't touched
-  # here -- Hyprland covers it separately (systemd-inhibit + coel-power-menu
-  # in home/hyprland.nix).
+  # ignores it while plugged in). Power-key handling is separate, in Hyprland
+  # (systemd-inhibit + coel-power-menu, home/hyprland.nix).
   services.logind.settings.Login = {
     HandleLidSwitch = "suspend";
     HandleLidSwitchExternalPower = "suspend";
@@ -397,9 +337,8 @@
       "networkmanager"
       "wheel"
       "video"
-      # Write access to /run/qs-greeter/active-theme (modules/greeter.nix) --
-      # coel-theme-switch runs as this user and needs to flip the login
-      # screen's runtime theme pointer without a rebuild or root.
+      # Write access to /run/qs-greeter/active-theme for coel-theme-switch
+      # (modules/greeter.nix).
       "greeter"
     ]
     ++ lib.optional host.features.vpn "globalprotect";
@@ -410,14 +349,11 @@
 
   ##############################################################################
   # Filesystem Support (HFS+ / APFS / NTFS / exFAT)
-  #
-  # Toggles the userspace tools (mkfs.*, fsck.*, apfs-fuse) from
-  # modules/filesystems.nix -- kernel-level read/write mount support for
-  # all four stays on regardless of these. All disabled for now since none
-  # of the external-drive work is currently active; flip back to true
-  # per-filesystem whenever that tooling is needed again.
   ##############################################################################
 
+  # Userspace tools only (mkfs.*, fsck.*, apfs-fuse); kernel mount support
+  # for all four stays on regardless. All but ntfs off since no external-drive
+  # work is active; flip back to true per-filesystem when needed.
   filesystemSupport = {
     ntfs.extraTools = true;
     hfs.extraTools = false;
@@ -439,10 +375,8 @@
     "cloud-hypervisor-53.1"
   ];
 
-  # Quickshell with QtMultimedia on its QML/plugin path, for the UI sounds
-  # (home/quickshell/services/SoundBank.qml: SoundEffect, preloaded, no
-  # latency). A wrapper only, no rebuild. Without it the sounds fall back to
-  # pw-play. home-manager shares these pkgs (useGlobalPkgs).
+  # Wraps Quickshell with QtMultimedia on its QML/plugin path for the UI
+  # sounds (SoundBank.qml); without it they fall back to pw-play.
   nixpkgs.overlays = [
     (final: prev: {
       quickshell = prev.symlinkJoin {
@@ -485,10 +419,7 @@
     pkgs.arp-scan
     pkgs.iw # the panel's hotspot view lists associated stations
 
-    # Dolphin, no longer pulled in by the Plasma module: kio-extras (sftp://,
-    # trash:/, MTP...), kio-fuse (lets non-KDE apps open files from KIO
-    # locations), kde-cli-tools (kioclient/"open with" helpers), thumbnailers
-    # and breeze-icons as the icon fallback behind Papirus.
+    # Dolphin + kio stack, no longer pulled in implicitly by a Plasma module.
     pkgs.kdePackages.dolphin
     pkgs.kdePackages.kio-extras
     pkgs.kdePackages.kio-fuse

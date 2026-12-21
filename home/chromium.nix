@@ -2,10 +2,8 @@
 
 let
   # Chromium "install as app" sites, declared per host (coel.webapps in
-  # hosts/<name>/apps.nix) instead of installed by hand.
-  # Written straight to $XDG_DATA_HOME/applications via home.file rather than
-  # xdg.desktopEntries, for the same ordering reason as home/desktop-entries.nix.
-  # --app=URL (not --app-id) so nothing depends on PWA state in the profile.
+  # hosts/<name>/apps.nix). --app=URL (not --app-id) so nothing depends on
+  # PWA state in the profile.
   webapps = config.coel.webapps;
 
 

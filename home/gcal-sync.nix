@@ -1,20 +1,15 @@
 { pkgs, ... }:
 
 let
-  # Pulls a Google Calendar "secret address in iCal format" feed and flattens
-  # it into ~/.local/share/coel/gcal-events.json, in the same
-  # {date,start,end,title,where,cal} shape the desktop calendar widget and the
-  # panel calendar dropdown already read. Written to its own file, not
-  # events.json, so a sync never clobbers hand-written events; the todos in the
-  # panel dropdown stay in their local SQLite db and are never touched.
+  # Pulls a Google Calendar iCal feed into ~/.local/share/coel/gcal-events.json
+  # (not events.json, so a sync never clobbers hand-written events or the
+  # dropdown's own SQLite todos).
   #
-  # The feed URL is a bearer secret (anyone holding it can read the calendar),
-  # so it lives outside this repo in ~/.config/coel/gcal-url, one URL per line
-  # (blank lines and #comments ignored). Missing file = silent no-op.
-  # A line may start with a label: `class https://...`. Its events get that
-  # label as `cal` (unlabelled feeds are "google"); a `class` feed is what
-  # drives Class mode (home/quickshell/modes/Modes.qml), so deadlines from the
-  # school's LMS feed never count as being in class.
+  # The feed URL is a bearer secret, so it lives outside this repo in
+  # ~/.config/coel/gcal-url, one URL per line (missing file = silent no-op).
+  # A line may start with a label (`class https://...`), stored as `cal`
+  # (unlabelled = "google"); a `class` feed drives Class mode
+  # (home/quickshell/modes/Modes.qml).
   gcalSync = pkgs.writers.writePython3Bin "coel-gcal-sync"
     {
       libraries = with pkgs.python3Packages; [ icalendar recurring-ical-events ];

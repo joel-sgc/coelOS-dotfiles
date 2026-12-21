@@ -66,10 +66,9 @@ in
     export QT_PLUGIN_PATH=${config.home.profileDirectory}/lib/qt-6/plugins
   '';
 
-  # Mirrors configuration.nix's system-level xdg.portal.config in
-  # home-manager's own separate option namespace (~/.config/xdg-desktop-portal/),
-  # since the Hyprland module only wires this up itself when `package != null`,
-  # and that's set to null below.
+  # Mirrors configuration.nix's system-level xdg.portal.config here since
+  # the Hyprland module only wires this up when `package != null`, and
+  # that's set to null below.
   xdg.portal.config = {
     hyprland = {
       default = [
@@ -84,12 +83,10 @@ in
     common.default = [ "gtk" ];
   };
 
-  # The user-profile portal service looks in this per-user profile's dir,
-  # not the system one configuration.nix's xdg.portal.extraPortals
-  # populates -- without gtk's package in home.packages too, its .portal
-  # file never reaches here, so "gtk" in the `default` list above would be
-  # a no-op. (xdg-desktop-portal-hyprland needs no such entry -- the
-  # Hyprland module adds it on its own.)
+  # Without gtk's package in home.packages too, its .portal file never
+  # reaches the user-profile portal's search dir, making "gtk" in
+  # `default` above a no-op. xdg-desktop-portal-hyprland needs no such
+  # entry; the Hyprland module adds it on its own.
   home.packages = [
     pkgs.xdg-desktop-portal-gtk
     restartQuickshell
@@ -103,10 +100,8 @@ in
   # home/settings.nix for the matching `coel-settings` CLI.
   xdg.configFile."hypr/settings.lua".source = ./hyprland/settings.lua;
 
-  # The active theme's colors only (home/theme/layers/hyprland.nix) -- kept
-  # separate from hyprland.lua itself so coel-theme-switch only ever
-  # replaces this one small file, never the real config (see looks.lua's
-  # own comment for why that matters).
+  # The active theme's colors only, kept separate from hyprland.lua so
+  # coel-theme-switch only ever replaces this one small file.
   # force: coel-theme-switch overwrites this at runtime, which would
   # otherwise break the next rebuild ("existing file is in the way").
   xdg.configFile."hypr/looks.lua" = {
@@ -130,11 +125,9 @@ in
     # in configuration.nix instead of installing a second copy here.
     package = null;
 
-    # The whole config is Lua (home/hyprland/hyprland.lua): Hyprland reads
-    # ~/.config/hypr/hyprland.lua instead of a hyprland.conf. Lua is what lets the
-    # workspace grid (rows that remember their column, vertical/sideways slide)
-    # live inside Hyprland instead of in an external script. The placeholders in
-    # the file are filled in here.
+    # Lua (home/hyprland/hyprland.lua), not hyprland.conf -- Lua is what
+    # lets the workspace grid logic live inside Hyprland itself instead of
+    # an external script. Placeholders filled in below.
     configType = "lua";
 
     # UWSM owns the systemd session (env import, graphical-session.target,

@@ -5,10 +5,9 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/fnlock/nixos/fnlock.nix
-    # On trial (started Oct 2026): returns the EC to the patched RW firmware at
-    # boot after an EC reset. Each jump is an unclean power-off that counts
-    # toward the TPM lockout limit -- see modules/fnlock/README.md. Remove this
-    # line to turn it off; the service is a no-op while the EC is already on RW.
+    # On trial: returns the EC to the patched RW firmware at boot after an EC
+    # reset. Each jump counts toward the TPM lockout limit (modules/fnlock/
+    # README.md). Remove this line to turn it off.
     ../../modules/fnlock/nixos/ec-jump-rw.nix
   ];
 
@@ -20,12 +19,11 @@
   # manage ("mmcli -L" reports no modems found), just idles for nothing.
   systemd.services.ModemManager.enable = false;
 
-  # The USB-C hub dongle (VIA hub 2109:0817 + Realtek r8152 Ethernet + card
-  # reader) on xhci 0000:c3:00.3 reset itself every ~10 s the moment the Ethernet
-  # link carried traffic (kernel: "Tx status -71", then "usb 6-1: reset
-  # SuperSpeed USB device"), which kept dropping the shared connection to the
-  # Raspberry Pi. Turning USB3 link power management (U1/U2) off on that
-  # controller's ports stopped it. Glob so it does not depend on the bus number.
+  # The USB-C hub dongle on xhci 0000:c3:00.3 reset itself every ~10s once
+  # the Ethernet link carried traffic ("Tx status -71", then a SuperSpeed
+  # reset), dropping the shared connection to the Raspberry Pi. Turning off
+  # USB3 link power management (U1/U2) on that controller's ports fixed it.
+  # Glob so it doesn't depend on the bus number.
   systemd.tmpfiles.rules = [
     "w /sys/bus/pci/devices/0000:c3:00.3/usb*/*-0:1.0/usb*-port*/usb3_lpm_permit - - - - 0"
   ];
