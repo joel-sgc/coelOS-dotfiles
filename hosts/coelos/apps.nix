@@ -83,7 +83,6 @@
       arduino-cli
       android-tools
       sqlite
-      neovim
 
       # Networking / VPN
       wireguard-tools

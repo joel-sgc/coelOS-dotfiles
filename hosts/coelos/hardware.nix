@@ -37,4 +37,29 @@
     ENV{ID_FS_TYPE}=="crypto_LUKS", ENV{ID_FS_UUID}=="e5e26cad-5394-4351-a7b4-d2f44f8f4972", ENV{UDISKS_PRESENTATION_HIDE}="1", ENV{UDISKS_IGNORE}="1"
     ENV{ID_FS_TYPE}=="crypto_LUKS", ENV{ID_FS_UUID}=="2ad05545-2e7b-4191-93ad-3f654549bb9d", ENV{UDISKS_PRESENTATION_HIDE}="1", ENV{UDISKS_IGNORE}="1"
   '';
+
+  # The MT7925's AP vif (configuration.nix's "hs0" udev rule, for the hotspot)
+  # shares phy0's PCI path with the real station interface, so both compute
+  # the same path-derived name ("wlp1s0"). Pinning the station vif's Name=
+  # below isn't enough on its own: hs0 still registers "wlp1s0" as an
+  # *altname* from that same path policy (altnames share the name
+  # namespace), and whichever of the two interfaces processes first claims
+  # it -- so the station vif's rename silently loses the race and falls
+  # back to the kernel's raw "wlan0", breaking anything pinned to
+  # host.wifiInterface. Fix: stop hs0 from registering the path-based
+  # altname at all (it already gets its real name explicitly from the `iw`
+  # command, so it never needed one), freeing "wlp1s0" for the station vif's
+  # Name= to actually apply.
+  systemd.network.links."10-wifi-station" = {
+    matchConfig.PermanentMACAddress = "46:0f:b4:f8:2f:db";
+    linkConfig.Name = "wlp1s0";
+  };
+
+  systemd.network.links."10-wifi-hotspot" = {
+    matchConfig.PermanentMACAddress = "44:0f:b4:f8:2f:db";
+    linkConfig = {
+      Name = "hs0";
+      AlternativeNamesPolicy = "database mac";
+    };
+  };
 }

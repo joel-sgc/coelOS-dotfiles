@@ -25,6 +25,7 @@
     # Programs
     ./home/zsh.nix
     ./home/micro.nix
+    ./home/neovim.nix
     ./home/quickshell.nix
     ./home/gcal-sync.nix
     ./home/ghostty.nix
