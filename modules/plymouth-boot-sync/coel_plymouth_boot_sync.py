@@ -62,10 +62,12 @@ def main(argv):
     # profile link is always the base toplevel regardless of which
     # specialisation is currently booted.
     toplevel = os.path.realpath(PROFILE_SYSTEM)
-    eac_toplevel = os.path.join(toplevel, "specialisation", "eac")
-    if not os.path.isdir(eac_toplevel):
-        log("this generation has no eac specialisation, nothing to do")
-        return
+    specialisation_eac = os.path.join(toplevel, "specialisation", "eac")
+    # eacnix.mode = "specialisation": the eac system lives one level down,
+    # and an older generation predating eacnix may not have it. eacnix.mode
+    # = "system": the generation itself already is the eac system, same as
+    # eacnix-boot.py's own `generations()` with subpath="".
+    eac_toplevel = specialisation_eac if os.path.isdir(specialisation_eac) else toplevel
     initrd = os.path.realpath(os.path.join(eac_toplevel, "initrd"))
 
     esp_name = store_file_name(initrd)

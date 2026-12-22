@@ -3,6 +3,7 @@
   host,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }:
 
@@ -80,7 +81,11 @@
     # CLI / shell tools
     eza
     starship
-    claude-code # behind coel-ask-screen (Super+A); run `claude` once to sign in
+    # pkgs-unstable: nixos-26.05's claude-code lags the fast-moving upstream
+    # releases (e.g. missed the 2.1.239 dark-ansi expanded-message contrast
+    # fix for a while). Behind coel-ask-screen (Super+A); run `claude` once
+    # to sign in.
+    pkgs-unstable.claude-code
 
     # Fonts
     nerd-fonts.fira-code # rofi + ghostty (home/os-commands.nix, home/ghostty.nix)

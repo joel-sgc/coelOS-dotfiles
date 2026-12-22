@@ -61,7 +61,9 @@ def main():
     log(f"theme assets: {plymouth_dir}")
 
     toplevel = os.path.realpath("/run/current-system")
-    eac_toplevel = os.path.join(toplevel, "specialisation", "eac")
+    specialisation_eac = os.path.join(toplevel, "specialisation", "eac")
+    # eacnix.mode = "system": the generation itself already is the eac system.
+    eac_toplevel = specialisation_eac if os.path.isdir(specialisation_eac) else toplevel
     kernel = os.path.realpath(os.path.join(eac_toplevel, "kernel"))
     initrd = os.path.realpath(os.path.join(eac_toplevel, "initrd"))
     with open(os.path.join(eac_toplevel, "kernel-params")) as f:

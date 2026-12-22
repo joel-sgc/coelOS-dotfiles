@@ -109,6 +109,7 @@
               home-manager.extraSpecialArgs = {
                 inherit inputs host;
                 pkgs-pinned = pkgsFrom inputs.nixpkgs-pinned;
+                pkgs-unstable = pkgsFrom nixpkgs-unstable;
               };
             }
           ]

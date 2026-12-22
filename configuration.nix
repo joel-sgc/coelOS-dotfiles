@@ -28,6 +28,7 @@
     ./modules/disk-usage
     ./modules/lan
     ./modules/plymouth-boot-sync
+    ./modules/claude-admin
   ]
   ++ lib.optionals host.features.vpn [
     ./modules/globalprotect-routes.nix
@@ -37,8 +38,12 @@
   # modules/greeter.nix is a no-op until this is set.
   services.qs-greeter.enable = true;
 
-  # modules/plymouth-boot-sync; a no-op if there's no eac specialisation.
+  # modules/plymouth-boot-sync; a no-op if the generation has no eac system.
   services.coel-plymouth-boot-sync.enable = true;
+
+  # modules/claude-admin: polkit prompt (instead of a terminal sudo, which
+  # has no TTY to answer in) for commands Claude Code's shell tool runs.
+  services.coel-claude-admin.enable = true;
 
   # Load-bearing: coel-theme-switch (home/theme-cache.nix) polls polkitd's
   # journal for its agent-registered line before firing boot-sync above.
@@ -84,6 +89,13 @@
     "splash"
   ];
   # Handoff to the login screen: modules/boot-splash.nix.
+
+  # "quiet" alone only raises the console threshold to warning (4); it still
+  # lets through err-level (3) lines like the kernel's harmless "virt/tdx:
+  # TDX not supported by the host platform" notice, which flashes on screen
+  # for a few seconds before Plymouth starts drawing. Drop the threshold one
+  # more step to hide it too.
+  boot.consoleLogLevel = 3;
 
   # No disk swap on this machine; compressed in-RAM swap instead.
   zramSwap.enable = true;

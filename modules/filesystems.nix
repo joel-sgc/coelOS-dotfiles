@@ -70,6 +70,10 @@ in
     # backups), no FileVault support. A physical partition is usually an
     # APFS *container* holding multiple *volumes* -- `apfs-fuse -l` lists
     # them, pick one with `mount -t apfs -o vol=N ...`.
+    #
+    # Doesn't load under lockdown on Fedora's signed kernel
+    # (hosts/coelos/fortnite.nix, eacnix.mode = "system"): it's unsigned and
+    # locally built. Set that back to "specialisation" to get it back.
     boot.kernelModules = [ "hfsplus" "apfs" ];
     boot.extraModulePackages = [ config.boot.kernelPackages.apfs ];
 

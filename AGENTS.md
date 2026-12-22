@@ -41,6 +41,17 @@ If it can't run in the build sandbox (needs a VM, a private D-Bus, gstreamer or
 a person), steps 1 and 2 still apply; say so to the user and list it with the
 others in `tests/README.md`. How to write each kind of test is in that file.
 
+## Need root on this machine? Use `coel-claude-admin`, not `sudo`.
+
+`sudo` fails here with "a terminal is required to read the password": this
+shell has no TTY for sudo (or a PAM fingerprint prompt) to talk to.
+`modules/claude-admin` instead installs `coel-claude-admin "<reason>"
+"<command>"`, which runs the command through `pkexec`: that asks the
+session's own polkit agent (`home/quickshell/Polkit.qml`), a GUI dialog
+that doesn't need the calling shell's TTY, showing `<reason> -> <command>`
+so the user can see why before approving. Use it for every root command;
+`sudo`/`pkexec` directly will just hang or fail non-interactively.
+
 ## Commit messages: a flat bullet list, not a subject + body.
 
 - Every line starts with `- `, one line per distinct change in the commit.

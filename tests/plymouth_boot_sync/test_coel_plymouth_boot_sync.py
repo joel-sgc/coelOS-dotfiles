@@ -99,17 +99,19 @@ class PlymouthBootSync(unittest.TestCase):
         with open(self.manifest_path, "w") as f:
             json.dump({"newtheme": self.bundle_dir}, f)
 
-    def install_initrd(self, theme_files):
-        """Builds a fixture initrd, installs it as the eac specialisation's
-        pristine store initrd, and installs the matching (pristine) copy
-        on the fake ESP -- the state a real rebuild leaves behind."""
+    def install_initrd(self, theme_files, toplevel=None):
+        """Builds a fixture initrd, installs it as the given toplevel's (the
+        eac specialisation's, by default) pristine store initrd, and
+        installs the matching (pristine) copy on the fake ESP -- the state
+        a real rebuild leaves behind."""
+        toplevel = toplevel if toplevel is not None else self.eac_toplevel
         store_dir = os.path.join(self.tmp, "store", f"{INITRD_HASH}-initrd-linux-fake")
         os.makedirs(store_dir, exist_ok=True)
         initrd_path, microcode_len = build_fixture_initrd(store_dir, theme_files)
         store_initrd = os.path.join(store_dir, "initrd")
         os.replace(initrd_path, store_initrd)
 
-        initrd_link = os.path.join(self.eac_toplevel, "initrd")
+        initrd_link = os.path.join(toplevel, "initrd")
         if os.path.lexists(initrd_link):
             os.remove(initrd_link)
         os.symlink(store_initrd, initrd_link)
@@ -135,6 +137,20 @@ class PlymouthBootSync(unittest.TestCase):
         files = read_theme_files(esp_path, microcode_len)
         self.assertEqual(files["coelos.script"], b"new script")
         self.assertEqual(files["bullet.png"], b"new bullet")
+
+    def test_works_with_eacnix_mode_system(self):
+        """eacnix.mode = "system": no specialisation/eac subdir at all, the
+        generation's own initrd already is the eac one."""
+        shutil.rmtree(os.path.join(self.profile, "specialisation"))
+        esp_path, microcode_len = self.install_initrd(
+            {"coelos.script": b"old script"}, toplevel=self.profile
+        )
+        self.write_bundle_file("coelos.script", b"new script")
+
+        c.main([self.manifest_path, "newtheme"])
+
+        files = read_theme_files(esp_path, microcode_len)
+        self.assertEqual(files["coelos.script"], b"new script")
 
     def test_repeated_calls_never_compound_on_a_previous_switch(self):
         """Always rebuilds from the pristine store initrd, not whatever the

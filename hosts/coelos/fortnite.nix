@@ -1,7 +1,8 @@
-# Experimental: a second boot path for Fortnite's anti-cheat (EAC Linux v2),
-# which accepts only a distro-signed kernel. eacnix adds an "eac"
-# specialisation on Fedora's kernel and a "NixOS EAC" firmware entry. It
-# needs Secure Boot ON; the normal entry is unsigned and needs it OFF.
+# Boot path for Fortnite's anti-cheat (EAC Linux v2), which accepts only a
+# distro-signed kernel. eacnix runs Fedora's signed kernel on the whole
+# system (eacnix.mode = "system") and registers a "NixOS EAC" firmware
+# entry for it. Needs Secure Boot ON; the plain systemd-boot entry is
+# unsigned and won't boot under it.
 # Root-level boot code from a small project, pinned by commit in flake.nix
 # -- read the diff before bumping.
 { inputs, pkgs, lib, ... }:
@@ -134,7 +135,7 @@ in
   # Easy Anti-Cheat reads the command line itself: eacnix's sysctl.d setting
   # for kexec isn't enough ("requires ... set to 1 at boot"). sig_enforce is
   # what other working setups pass as well; lockdown already enforces it.
-  specialisation.eac.configuration.boot.kernelParams = [
+  boot.kernelParams = [
     "sysctl.kernel.kexec_load_disabled=1"
     "module.sig_enforce=1"
   ];
@@ -142,8 +143,21 @@ in
   eacnix = {
     enable = true;
     vendor = "fedora"; # signed by Microsoft's keys, nothing to enroll
-    # The firmware boot menu (F12) only lists entries in BootOrder. Appended
-    # last, so systemd-boot stays the default.
-    boot.addToBootOrder = true;
+    # Fedora's signed kernel runs all the time instead of only in an "eac"
+    # specialisation: one compliant boot entry, no eac-reboot needed. Costs
+    # locally-built (unsigned) kernel modules system-wide -- here, APFS
+    # mounting (modules/filesystems.nix); apfsprogs/apfs-fuse still install,
+    # they just have no module to back them. Set this back to
+    # "specialisation" to get APFS back, at the cost of needing eac-reboot
+    # to reach the EAC-compliant kernel.
+    mode = "system";
+    boot = {
+      # The firmware boot menu (F12) only lists entries in BootOrder.
+      # Appended, never reordered -- BootOrder already lists "NixOS EAC"
+      # ahead of the plain systemd-boot entry on this machine.
+      addToBootOrder = true;
+      # No grub menu delay: this is the only boot path taken now.
+      timeout = 0;
+    };
   };
 }

@@ -94,7 +94,12 @@ Scope {
     fpSeen = false;
     fpState = "none";
     toast.shown = false;
-    message = f.message;
+    // pkexec always resolves its program argument to its full path before
+    // building $(command_line) (see its man page's SECURITY NOTES) -- not
+    // avoidable from modules/claude-admin's side, so coel-claude-admin's
+    // own request replaces that leading path here instead, with a plain
+    // label ahead of the reason and command Claude gave.
+    message = f.actionId === "org.coelos.claude-admin.run" ? f.message.replace(/^\S+\s*/, "AI Agent: ") : f.message;
     actionId = f.actionId;
     iconName = f.iconName;
     targetScreen = resolveFocusedScreen();
