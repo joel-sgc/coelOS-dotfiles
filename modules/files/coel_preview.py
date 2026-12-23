@@ -217,10 +217,29 @@ class Preview:
         # (format, width, height) or a tuple starting with None
         self.dimensions = (found[1], found[2]) if found and found[0] else (0, 0)
         if not self.dimensions[0]:
-            return self.sized(1)
+            return self.converted()
         # Those are the stored pixels; a camera's photo may be meant to be seen turned. The tag that
         # says so is near the start: read it without waiting (the file may be on a phone).
         self.file.read_async(GLib.PRIORITY_DEFAULT, self.cancel, self.head_opened)
+
+    def converted(self):
+        """No gdk-pixbuf loader (WebP, HEIC, AVIF, JPEG XL, RAW...): ImageMagick makes a picture the window can load."""
+        path = self.file.get_path()
+        if not path:
+            return self.sized(1)
+
+        def measured(output, ok, _truncated):
+            try:
+                width, height = (int(n) for n in output.split()[:2])
+            except ValueError:
+                return self.sized(1)
+            out = self.cached(path)
+            made = f"{out[:-4]}.{os.getpid()}.png"
+            self.picture(["magick", path + "[0]", "-auto-orient", "-resize", f"{PICTURE}x{PICTURE}>", "png:" + made],
+                         made, out, lambda picture: self.answer(
+                             "image", picture=picture or self.uri, width=width if picture else 0, height=height if picture else 0))
+
+        self.run(["magick", "identify", "-format", "%w %h", path + "[0]"], measured)
 
     def head_opened(self, file, result):
         try:

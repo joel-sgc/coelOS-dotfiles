@@ -1,6 +1,7 @@
 """coel-files previews (modules/files/coel_preview.py), asked for over the helper's protocol on throwaway files."""
 
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -94,6 +95,14 @@ class Previews(HelperCase):
         r = self.preview("d")
         self.assertEqual([(i["name"], i["dir"]) for i in r["items"]], [("z", True), ("b.txt", False)])
         self.assertEqual((r["type"], r["count"], r["more"]), ("folder", 2, False))
+
+    @unittest.skipUnless(shutil.which("magick"), "needs ImageMagick")
+    def test_a_webp_is_converted_and_measured(self):
+        if subprocess.run(["magick", "-size", "1600x800", "xc:gray", str(self.dir / "a.webp")]).returncode:
+            self.skipTest("this ImageMagick has no WebP")
+        r = self.preview("a.webp")
+        self.assertEqual((r["type"], r["width"], r["height"]), ("image", 1600, 800))
+        self.assertTrue(unquote(urlsplit(r["picture"]).path).endswith(".png"))
 
     def test_an_image_is_measured(self):
         (self.dir / "a.png").write_bytes(png(7, 5))

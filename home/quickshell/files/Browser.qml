@@ -139,6 +139,7 @@ Item {
 
   // The list was rebuilt; keepScroll when it is the same folder as before.
   signal listed(bool keepScroll)
+  signal reveal()   // scroll to the current item, even when it did not change
   // A right-click: on an item (entry, its index) or on empty space (null); x, y in the window's scene.
   signal menuAsked(var entry, int index, real x, real y)
   // A right-click on the sidebar: "place" | "drive" | "trash", what it is, x, y.
@@ -318,6 +319,7 @@ Item {
     if (!shown.length) return;
     nothing = false;
     current = Math.max(0, Math.min(shown.length - 1, index));
+    reveal();
     selected = shown[current].uri;
     markAnchor = current;     // where a shift-click or shift-arrow range starts
   }
@@ -396,6 +398,7 @@ Item {
     markedCount = Object.keys(next).length;
     nothing = false;
     current = to;
+    reveal();
     selected = shown[to].uri;
     markAnchor = from;
   }
@@ -412,6 +415,7 @@ Item {
     markedCount = Object.keys(next).length;
     nothing = false;
     current = to;
+    reveal();
     selected = shown[to].uri;
     markAnchor = from;
   }

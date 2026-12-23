@@ -27,6 +27,11 @@ Item {
     if (keepScroll) view.contentY = Math.max(view.originY, Math.min(y, view.originY + view.contentHeight - view.height));
     else if (browser.current >= 0) view.positionViewAtIndex(browser.current, ListView.Contain);
   }
+  function showCurrent() {
+    Qt.callLater(() => {
+      if (browser.current >= 0 && browser.current < view.count) view.positionViewAtIndex(browser.current, ListView.Contain);
+    });
+  }
   Component.onCompleted: sync(false)
 
   Connections {
@@ -34,6 +39,7 @@ Item {
     function onListed(keepScroll) { pane.sync(keepScroll); }
     // After the click that caused it has been handled: scrolling now moves the content
     // under the pointer before the empty-space handler (a parent of the row) looks at it.
+    function onReveal() { pane.showCurrent(); }
     function onCurrentChanged() {
       Qt.callLater(() => {
         if (pane.browser.current >= 0 && pane.browser.current < view.count) view.positionViewAtIndex(pane.browser.current, ListView.Contain);
@@ -223,4 +229,6 @@ Item {
   }
 
   Blank { browser: pane.browser; anchors.centerIn: view; width: view.width - 32 }
+
+  Scroller { view: view }
 }

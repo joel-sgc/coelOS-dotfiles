@@ -16,12 +16,13 @@ let
     # about the daemons. (The session has them too, but a window the portal starts may not.)
     export GIO_EXTRA_MODULES=${pkgs.gvfs}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}
     # What the previews, the git marks and dropped web links run: PDF pages, video
-    # frames, archive listings, git, curl.
+    # frames, WebP/HEIC/AVIF pictures, archive listings, git, curl.
     export PATH=${
       lib.makeBinPath [
         pkgs.poppler-utils
         pkgs.ffmpegthumbnailer
         pkgs.ffmpeg
+        pkgs.imagemagick
         pkgs.libarchive
         pkgs.git
         pkgs.curl

@@ -173,11 +173,14 @@ FloatingWindow {
     focus: true
 
     property bool filtering: false
-    property bool going: false      // after "g"
+    property bool going: false      // after ctrl G
+    property string typed: ""       // letters typed to jump to a name; forgotten after a pause
+    property int typeStart: -1
+    Timer { id: typeReset; interval: 1000; onTriggered: keys.typed = "" }
 
     Connections {
       target: browser
-      function onUriChanged() { keys.filtering = false; keys.going = false; win.looking = false; }
+      function onUriChanged() { keys.filtering = false; keys.going = false; keys.typed = ""; win.looking = false; }
       // The dialog took the keyboard with it; get it back when it is answered.
       function onConflictChanged() { keys.forceActiveFocus(); }
       function onSidebarMenuAsked(kind, data, x, y) { win.openMenu(kind, data, x, y); }
@@ -193,6 +196,15 @@ FloatingWindow {
     // how far up / down moves
     readonly property int row: grid ? browser.perRow : 1
     function page() { return grid ? row * Math.max(1, Math.floor(body.height / 180)) : Math.max(1, Math.floor(body.height / 30) - 2); }
+
+    // Typing a name selects the first item that starts with it, like a desktop file manager.
+    function typeSelect(ch) {
+      if (typed === "") typeStart = browser.current;
+      typed += ch;
+      typeReset.restart();
+      const at = F.typeTarget(browser.shown.map(x => x.name), typed, browser.current, typeStart);
+      if (at >= 0) browser.moveTo(at);
+    }
 
     Keys.onPressed: (e) => {
       e.accepted = true;
@@ -272,7 +284,9 @@ FloatingWindow {
         [Qt.Key_Home]: "Home", [Qt.Key_End]: "End", [Qt.Key_Left]: "Left", [Qt.Key_Right]: "Right" }[e.key];
       const shift = e.modifiers & Qt.ShiftModifier;
       if (name && !looking && !alt && (ctrl || shift || name !== "Left" && name !== "Right" || grid)) {
-        const to = F.navTarget(name, browser.current, browser.shown.length, row, page(), grid);
+        const everything = !ctrl && !shift && browser.markedCount > 1 && browser.markedCount === browser.shown.length;
+        const edge = everything ? F.edgeTarget(name, browser.shown.length, grid) : -1;
+        const to = edge >= 0 ? edge : F.navTarget(name, browser.current, browser.shown.length, row, page(), grid);
         if (to >= 0) {
           if (ctrl && shift) browser.addRange(to);
           else if (shift) browser.markRange(to);
@@ -289,6 +303,16 @@ FloatingWindow {
         else if (e.key === Qt.Key_X) browser.copy("cut");
         else if (e.key === Qt.Key_V) browser.paste();
         else if (e.key === Qt.Key_A) browser.markAll();
+        else if (e.key === Qt.Key_F) { browser.filter = ""; filtering = true; }
+        else if (e.key === Qt.Key_G) going = true;
+        else if (e.key === Qt.Key_H) browser.hidden = !browser.hidden;
+        else if (e.key === Qt.Key_S) browser.cycleSort();
+        else if (e.key === Qt.Key_T) { if (!browser.chooser) browser.terminal(); }
+        else if (e.key === Qt.Key_E) { if (!browser.chooser) browser.edit(browser.item); }
+        else if (e.key === Qt.Key_P) { if (!win.columns) win.previewChoice = !win.previewOn; }
+        else if (e.key === Qt.Key_1) browser.view = "columns";
+        else if (e.key === Qt.Key_2) browser.view = "list";
+        else if (e.key === Qt.Key_3) browser.view = "grid";
         else if (e.key === Qt.Key_Z) browser.undo();
         else if (e.key === Qt.Key_R) browser.reload();
         else if (e.key === Qt.Key_L) toolbar.editPath();
@@ -332,34 +356,22 @@ FloatingWindow {
         if (e.key === Qt.Key_Shift) { going = true; return; }
       }
 
-      // In the grid, left and right walk along the row.
-      if (grid && e.text === "h") browser.moveTo(browser.current - 1);
-      else if (grid && e.text === "l") browser.moveTo(browser.current + 1);
-      else if (e.key === Qt.Key_Escape) {
+      if (e.key === Qt.Key_Escape) {
+        typed = "";
         if (browser.markedCount) browser.clearMarks();
         else if (browser.filter) browser.filter = "";
         else if (browser.chooser) Qt.quit();   // asked for a file: Escape is "never mind"
         else if (browser.clip) browser.setClip(null);
       }
-      else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Right || e.text === "l") browser.open(browser.item);
-      else if (e.key === Qt.Key_Left || e.key === Qt.Key_Backspace || e.text === "h") browser.up();
-      else if (e.text === "j") browser.moveTo(browser.current < 0 ? 0 : browser.current + row);
-      else if (e.text === "k") browser.moveTo(browser.current < 0 ? 0 : browser.current - row);
-      else if (e.text === "1") browser.view = "columns";
-      else if (e.text === "2") browser.view = "list";
-      else if (e.text === "3") browser.view = "grid";
-      else if (e.text === " ") { if (browser.item) win.looking = true; }
+      else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Right) browser.open(browser.item);
+      else if (e.key === Qt.Key_Left || e.key === Qt.Key_Backspace) browser.up();
+      else if (e.text === " " && typed === "") { if (browser.item) win.looking = true; }
       else if (e.text === "/") { browser.filter = ""; filtering = true; }
-      else if (e.text === ".") browser.hidden = !browser.hidden;
-      else if (e.text === "s") browser.cycleSort();
-      else if (e.text === "g") going = true;
-      else if (e.text === "t" && !browser.chooser) browser.terminal();
-      else if (e.text === "e" && !browser.chooser) browser.edit(browser.item);
       else if (e.key === Qt.Key_Delete) { if (browser.inTrash) browser.askPurge(); else browser.trashTargets(); }
       else if (e.key === Qt.Key_F2) browser.startRename();
       else if (e.key === Qt.Key_F5) browser.reload();
-      else if (e.text === "p" && !win.columns) win.previewChoice = !win.previewOn;
       else if (e.text === "?") help.visible = !help.visible;
+      else if (e.text.length === 1 && e.text >= " " && e.text !== "\u007f") typeSelect(e.text);
       else e.accepted = false;
     }
 
@@ -667,12 +679,12 @@ FloatingWindow {
         x: 16; y: 12
         spacing: 4
         Repeater {
-          model: [["j k", "down / up"], ["h l", "out / in"], ["⏎", "open"], ["space", "quick look (arrows move on)"], ["ctrl click", "mark one"], ["shift click", "mark everything between"], ["ctrl shift click", "add that range"],
+          model: [["type a name", "jump to it"], ["↑ ↓ ← →", "move; after ctrl A, to first / last"], ["⏎ →", "open"], ["← ⌫", "out"], ["space", "quick look (arrows move on)"], ["ctrl click", "mark one"], ["shift click", "mark everything between"], ["ctrl shift click", "add that range"],
             ["shift ↑ ↓ ← →", "stretch the selection"], ["ctrl ↑ ↓ ← →", "move, keep the marks"], ["ctrl space", "mark or unmark"], ["ctrl A", "mark all"],
             ["click empty space", "select nothing"],
-            ["ctrl C X V", "copy, cut, paste"], ["Delete", "to Trash"], ["ctrl Z", "undo"], ["F2", "rename"], ["right-click  menu key", "menu: new file, new folder…"], ["alt ⏎", "properties"], ["alt ← →", "back / forward"], ["1 2 3", "columns, list, grid"], ["p", "preview pane"],
-            ["g h d n p D", "home, Downloads, .nixos, Pictures, Documents"], ["ctrl L", "type a path"], ["/", "filter"],
-            [".", "hidden files"], ["s", "cycle sort"], ["t", "terminal here"], ["e", "edit in micro"],
+            ["ctrl C X V", "copy, cut, paste"], ["Delete", "to Trash"], ["ctrl Z", "undo"], ["F2", "rename"], ["right-click  menu key", "menu: new file, new folder…"], ["alt ⏎", "properties"], ["alt ← →", "back / forward"], ["ctrl 1 2 3", "columns, list, grid"], ["ctrl P", "preview pane"],
+            ["ctrl G h d n p D", "home, Downloads, .nixos, Pictures, Documents"], ["ctrl L", "type a path"], ["/  ctrl F", "filter"],
+            ["ctrl H", "hidden files"], ["ctrl S", "cycle sort"], ["ctrl T", "terminal here"], ["ctrl E", "edit in micro"],
             ["ctrl R  F5", "read again"], ["ctrl W", "close"], ["?", "this list"]]
           Row {
             required property var modelData

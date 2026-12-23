@@ -5,7 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "home", "quickshell", "files", "Files.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES, bandHits, filterLabel, isPhone, hasTrash, phoneName, onlyStorage, canDrop };")();
+const F = new Function(src + "\nreturn { pathOf, uriOf, resolve, parent, sameFolder, pretty, label, crumbs, breakpoints, kindName, size, date, duration, details, matches, view, reselect, readState, writeState, width, SIDEBAR, PREVIEW, markOf, GIT, plural, freeName, nameProblem, stemEnd, readClip, writeClip, navTarget, edgeTarget, typeTarget, between, ctrlClickMarks, keepSelected, menuItems, menuSub, menuHeight, menuStep, modeString, modeOctal, bitState, bitChange, grouped, exactSize, longDate, kindsSummary, commonFolder, sizePair, bulkPlan, PERMISSIONS, appsFor, alwaysLabel, runnable, isAppImage, isArchive, archiveStem, globRegex, pickMatches, pickShows, pickResult, serverUri, serverLabel, cleanServers, SERVER_SCHEMES, bandHits, filterLabel, isPhone, hasTrash, phoneName, onlyStorage, canDrop };")();
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -186,6 +186,26 @@ test("with nothing selected the first key lands on the first item", () => {
   eq(["Down", "Up", "Right", "PageDown"].map(k => F.navTarget(k, -1, 5, 1, 3, true)), [0, 0, 0, 3]);
   eq(F.navTarget("Down", -1, 0, 1, 3, true), -1);
   eq(F.navTarget("Tab", 2, 5, 1, 3, true), -1);
+});
+
+test("with everything marked, up and down go to the ends", () => {
+  eq(["Up", "Down", "Left", "Right", "PageUp"].map(k => F.edgeTarget(k, 9, false)), [0, 8, -1, -1, -1]);
+  eq(["Up", "Down", "Left", "Right"].map(k => F.edgeTarget(k, 9, true)), [0, 8, 0, 8]);
+  eq(F.edgeTarget("Down", 0, true), -1);
+});
+
+test("typing a name jumps to the first item that starts with it", () => {
+  const names = ["Apple", "apricot", "Banana", "bar", "cherry"];
+  eq(F.typeTarget(names, "b", 0, 0), 2);
+  eq(F.typeTarget(names, "ba", 0, 0), 2);
+  eq(F.typeTarget(names, "bar", 0, 0), 3);
+  eq(F.typeTarget(names, "AP", 4, 4), 0);          // case is ignored, and it wraps round
+  eq(F.typeTarget(names, "b", 2, 2), 3);           // one letter again: the next match
+  eq(F.typeTarget(names, "bb", 2, 2), 3);          // the same letter repeated cycles too
+  eq(F.typeTarget(names, "z", 0, 0), -1);
+  eq(F.typeTarget(names, "", 0, 0), -1);
+  eq(F.typeTarget([], "a", -1, -1), -1);
+  eq(F.typeTarget(names, "c", -1, -1), 4);         // nothing selected yet
 });
 
 test("a range is the same whichever way it is dragged", () => {

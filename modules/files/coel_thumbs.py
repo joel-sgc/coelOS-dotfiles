@@ -108,6 +108,7 @@ class Job:
         except OSError:
             return self.done()
         mime = info.get_attribute_string("standard::fast-content-type") or ""
+        self.path = path
         self.temporary = f"{self.out[:-4]}.{os.getpid()}.png"
         if mime.startswith("image/") and info.get_size() <= BIGGEST_IMAGE:
             file.read_async(GLib.PRIORITY_LOW, None, self.opened)
@@ -119,18 +120,22 @@ class Job:
         else:
             self.done()
 
+    def fallback(self):
+        """Formats gdk-pixbuf has no loader for (WebP, HEIC, AVIF, JPEG XL, RAW...): ImageMagick."""
+        self.run(["magick", self.path + "[0]", "-auto-orient", "-thumbnail", f"{SIZE}x{SIZE}", "png:" + self.temporary])
+
     def opened(self, file, result):
         try:
             stream = file.read_finish(result)
         except GLib.Error:
-            return self.done()
+            return self.fallback()
         GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, SIZE, SIZE, True, None, self.scaled)
 
     def scaled(self, _source, result):
         try:
             picture = GdkPixbuf.Pixbuf.new_from_stream_finish(result)
         except GLib.Error:
-            return self.done()
+            return self.fallback()
         self.save(picture.apply_embedded_orientation() or picture)
 
     def run(self, argv):

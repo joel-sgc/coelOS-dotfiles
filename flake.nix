@@ -186,6 +186,7 @@
               poppler-utils
               ffmpeg-headless
               ffmpegthumbnailer
+              imagemagick
             ]
           );
           files-preview = filesSuite "files-preview" (
@@ -194,6 +195,7 @@
               poppler-utils
               ffmpeg-headless
               ffmpegthumbnailer
+              imagemagick
               libarchive
             ]
           );

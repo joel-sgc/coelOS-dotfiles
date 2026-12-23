@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import shutil
 import subprocess
 import unittest
 from urllib.parse import unquote, urlsplit
@@ -49,6 +50,13 @@ class Thumbs(HelperCase):
         os.utime(picture, (2000, 2000))
         self.assertEqual(self.size_of(self.ask("a.png")["a.png"])[1] * 2, self.size_of(made)[0])
         self.assertNotEqual(os.stat(made).st_ino, first)
+
+    @unittest.skipUnless(shutil.which("magick"), "needs ImageMagick")
+    def test_webp_and_heic_by_imagemagick(self):
+        for name in ("a.webp", "b.heic", "c.avif"):
+            if subprocess.run(["magick", "-size", "600x300", "xc:gray", str(self.dir / name)]).returncode:
+                continue   # this ImageMagick lacks that codec
+            self.assertEqual(self.size_of(self.ask(name)[name]), (256, 128), name)
 
     def test_a_pdf_and_a_video(self):
         (self.dir / "doc.pdf").write_bytes(pdf(b"x"))

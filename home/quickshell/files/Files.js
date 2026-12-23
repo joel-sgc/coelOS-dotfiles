@@ -134,7 +134,7 @@ const KINDS = {
 
 const EXTENSIONS = {};
 for (const pair of [
-  ["img", "png jpg jpeg gif webp svg bmp heic avif tif tiff ico"],
+  ["img", "png jpg jpeg gif webp svg bmp heic heif avif jxl tif tiff ico cr2 nef arw dng"],
   ["code", "lua py js ts jsx tsx qml c h cpp hpp rs go sh bash zsh java rb php css scss html xml json toml yaml yml sql"],
   ["nix", "nix"], ["pdf", "pdf"],
   ["arc", "zip tar gz tgz xz bz2 zst 7z rar iso"],
@@ -504,6 +504,28 @@ function navTarget(key, current, count, row, page, grid) {
     Right: grid ? (current < 0 ? 0 : at + 1) : null, Left: grid ? (current < 0 ? 0 : at - 1) : null
   }[key];
   return to === undefined || to === null ? -1 : Math.max(0, Math.min(count - 1, to));
+}
+
+// With every item marked, a plain arrow goes to the very first or last one.
+function edgeTarget(key, count, grid) {
+  if (count === 0) return -1;
+  if (key === "Up" || grid && key === "Left") return 0;
+  if (key === "Down" || grid && key === "Right") return count - 1;
+  return -1;
+}
+
+// Type-to-select: the item a typed prefix lands on. `start` is where the search begins;
+// it wraps round. One character (or the same one repeated) moves on to the next match.
+function typeTarget(names, typed, current, start) {
+  if (!typed || names.length === 0) return -1;
+  const cycle = /^(.)\1*$/.test(typed.toLowerCase());
+  const prefix = cycle ? typed[0].toLowerCase() : typed.toLowerCase();
+  const from = cycle ? current + 1 : start;
+  for (let i = 0; i < names.length; i++) {
+    const at = (Math.max(0, from) + i) % names.length;
+    if (names[at].toLowerCase().startsWith(prefix)) return at;
+  }
+  return -1;
 }
 
 // The uris of the items from `from` to `to`, whichever way round.
