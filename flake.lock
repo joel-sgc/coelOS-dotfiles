@@ -237,6 +237,7 @@
       "original": {
         "owner": "youwen5",
         "repo": "zen-browser-flake",
+        "rev": "a2f628a11f83d9d05c90164a52470e558a826d69",
         "type": "github"
       }
     }

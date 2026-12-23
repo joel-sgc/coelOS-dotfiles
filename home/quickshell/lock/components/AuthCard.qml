@@ -292,6 +292,7 @@ Item {
         Item {
           Layout.fillWidth: true
           Layout.fillHeight: true
+          clip: true   // a long password scrolls inside the pill instead of spilling out of it
           TextInput {
             id: pwInput
             anchors.fill: parent

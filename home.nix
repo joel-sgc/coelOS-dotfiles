@@ -32,6 +32,7 @@
     ./home/ghostty.nix
     ./home/development.nix
     ./home/zen-browser.nix
+    ./home/agents.nix
     ./home/chromium.nix
     ./home/mimeapps.nix
     ./home/hyprland.nix

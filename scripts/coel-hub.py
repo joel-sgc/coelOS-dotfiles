@@ -77,6 +77,7 @@ import socket
 import struct
 import subprocess
 import sys
+import syslog
 import time
 
 TOKEN_DIR = os.environ.get("COEL_HUB_DIR", "/run/coel-hub")
@@ -86,6 +87,18 @@ HUB_VT = 1
 
 def emit(**event):
     print(json.dumps(event), flush=True)
+
+
+def note(what):
+    """Timing for the login screen's lag: journalctl -t coel-hub. Seconds since this process was spawned."""
+    try:
+        with open("/proc/self/stat") as f:
+            started = int(f.read().rsplit(")", 1)[1].split()[19]) / os.sysconf("SC_CLK_TCK")
+        age = time.clock_gettime(time.CLOCK_BOOTTIME) - started
+    except (OSError, ValueError, IndexError):
+        age = -1
+    syslog.openlog("coel-hub")
+    syslog.syslog(f"{age:.2f}s after start: {what}")
 
 
 def run(*cmd):
@@ -236,9 +249,13 @@ def read_reply():
 def converse(sock, user):
     """Drive PAM through greetd until success or failure."""
     send(sock, {"type": "create_session", "username": user})
+    answered = None
     while True:
         reply = receive(sock)
         kind = reply.get("type")
+        if answered is not None:   # where the time between Enter and the next step goes: journalctl -t coel-hub
+            note(f"PAM took {time.monotonic() - answered:.2f}s to answer ({kind}: {reply.get('auth_message', '')[:40]})")
+            answered = None
         if kind == "success":
             return True, ""
         if kind == "error":
@@ -251,8 +268,11 @@ def converse(sock, user):
                 emit(event=style, text=text)
                 send(sock, {"type": "post_auth_message_response", "response": None})
             else:
+                note(f"asking: {text[:30]}")
                 emit(event="prompt", kind=style, text=text)
-                send(sock, {"type": "post_auth_message_response", "response": read_reply()})
+                response = read_reply()
+                answered = time.monotonic()
+                send(sock, {"type": "post_auth_message_response", "response": response})
 
 
 def activate_new_session(user, vt, timeout=5.0):
@@ -291,6 +311,7 @@ def cmd_auth(args):
             emit(event="fail", text="GREETD_SOCK is not set")
             return 1
 
+    note("host chosen" if starting else "ready")
     sock = socket.socket(socket.AF_UNIX)
     sock.connect(path)
     finished = False

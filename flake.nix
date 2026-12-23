@@ -16,8 +16,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Pinned by commit: Zen ships UI changes between releases. Bump on purpose.
     zen-browser = {
-      url = "github:youwen5/zen-browser-flake";
+      url = "github:youwen5/zen-browser-flake/a2f628a11f83d9d05c90164a52470e558a826d69";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
