@@ -122,9 +122,6 @@ ShellRoot {
   // Singletons load on first use; the mic level locks must apply from the start.
   readonly property var volumeLocks: VolumeLocks.locks
 
-  // The wallpaper itself, with its swap animation -- see Wallpaper.qml
-  Wallpaper {}
-
   // The context-aware desktop (mode chip, hero / rail / shelf cards) -- see desktop/Desktop.qml
   Desktop {
     readyScreens: border.readyScreens

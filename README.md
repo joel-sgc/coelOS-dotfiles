@@ -48,7 +48,7 @@ coelOS is a personal daily-driver system, built on a Framework Laptop 13 (AMD). 
 
 | Area | What coelOS does |
 |---|---|
-| **Shell** | Bar, launcher, notifications, OSD, lock screen, greeter, power menu, polkit agent, screen-share picker, overview and wallpaper, all in QML |
+| **Shell** | Bar, launcher, notifications, OSD, lock screen, greeter, power menu, polkit agent, screen-share picker, and overview, all in QML (wallpaper is awww) |
 | **Desktop** | Context-aware cards that rearrange themselves for class, deep work, printing, gaming, music and evening |
 | **Live activities** | A morphing "island" in the bar for print progress, calendar warnings, music and assistant results |
 | **Workspaces** | A 5-row workspace grid with a patched, finger-following 3-finger swipe and a zoomable overview |
@@ -438,7 +438,7 @@ Applied to Hyprland, Quickshell, Plymouth, the greeter, Ghostty, micro, kmscon, 
 
 **Type and icons:** JetBrains Mono and Phosphor in the shell, FiraCode Nerd Font in terminals, Papirus (blue) file icons, and a Material Design Dark cursor converted from its Windows original at build time.
 
-**Wallpapers:** a vendored One Dark collection, picked at random each login and cross-faded by Quickshell.
+**Wallpapers:** a vendored One Dark collection, picked at random each login and drawn by awww (grow transition).
 
 ---
 

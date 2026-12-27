@@ -10,4 +10,4 @@ if [ "${#candidates[@]}" -eq 0 ]; then
 fi
 pick="${candidates[RANDOM % ${#candidates[@]}]}"
 
-coel-set-wallpaper "$pick"
+coel-set-wallpaper "$pick" "$@"

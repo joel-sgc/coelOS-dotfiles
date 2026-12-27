@@ -56,7 +56,7 @@ CardFrame {
       Timer { id: disarm; interval: 3000; onTriggered: parent.armed = false }
     }
     IslandButton { visible: card.ended; icon: "broom"; text: "cleared the plate"; onClicked: card.pr.clearPlate() }
-    IslandButton { visible: card.big; icon: "arrow-square-out"; text: "Bambu Studio"; tint: Pal.overlay1; onClicked: card.pr.openStudio() }
+    IslandButton { visible: card.big; icon: "arrow-square-out"; text: "Orca Slicer"; tint: Pal.overlay1; onClicked: card.pr.openStudio() }
   }
 
   // ===== small =====

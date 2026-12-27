@@ -26,11 +26,6 @@ Scope {
   property color innerAccentColor: Qt.alpha(Pal.text, 0.13)
   property real innerAccentWidth: 1.5
   property int radius: Globals.eyeCandyOff ? 0 : 16
-  // Inner shadow cast by the frame onto the screen area (the mockup's
-  // "inset 0 6px 18px rgba(0,0,0,0.35)"). Off along with the other eye candy.
-  property color shadowColor: Qt.alpha(Pal.crust, 0.35)
-  property int shadowBlur: 18
-  property int shadowOffsetY: 6
   property bool enabled: true
   property int barHeight: 36
 
@@ -51,91 +46,44 @@ Scope {
   // present at startup or added afterward.
   property var readyScreens: []
 
-  // The inner shadow is its own window on the Bottom layer, so the desktop
-  // widgets (also Bottom) and real windows sit above it. Within one layer the
-  // later surface wins, so Widgets.qml waits for readyScreens like Panel does.
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Component {
-      PanelWindow {
-        required property var modelData
-        screen: modelData
-        anchors { top: true; left: true; right: true; bottom: true }
-        margins.top: root.barHeight - root.borderWidth
-        visible: root.enabled && !Globals.eyeCandyOff
-        color: "transparent"
-        WlrLayershell.layer: WlrLayer.Bottom
-        WlrLayershell.namespace: "coel-border-shadow"
-        WlrLayershell.exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        mask: Region { item: null }
-
-        // Qt's canvas blur takes seconds at full-screen size and blocks the
-        // whole shell, so paint a small tile once and stretch it (nine-patch).
-        Canvas {
-          id: tile
-          readonly property int edge: root.radius + root.shadowBlur * 2 + root.shadowOffsetY
-          width: edge * 2 + 8
-          height: width
-          opacity: 0
-
-          onPaint: {
-            var ctx = getContext("2d");
-            ctx.reset();
-            var s = width, r = root.radius;
-            var pad = root.shadowBlur * 2 + root.shadowOffsetY;
-            function cutout() {
-              ctx.moveTo(r, 0);
-              ctx.arcTo(s, 0, s, s, r);
-              ctx.arcTo(s, s, 0, s, r);
-              ctx.arcTo(0, s, 0, 0, r);
-              ctx.arcTo(0, 0, s, 0, r);
-              ctx.closePath();
-            }
-
-            // Clip to the cutout, then fill everything *outside* it, so only
-            // the shadow that shape casts inward gets drawn.
-            ctx.beginPath();
-            cutout();
-            ctx.clip();
-            ctx.shadowColor = root.shadowColor;
-            ctx.shadowBlur = root.shadowBlur;
-            ctx.shadowOffsetY = root.shadowOffsetY;
-            ctx.fillStyle = "black";
-            ctx.fillRule = Qt.OddEvenFill;
-            ctx.beginPath();
-            ctx.rect(-pad, -pad, s + pad * 2, s + pad * 2);
-            cutout();
-            ctx.fill();
-          }
-          // toDataURL() itself emits painted(), so grab only once per request.
-          property bool stale: true
-          onPainted: {
-            if (!stale) return;
-            stale = false;
-            shadow.source = toDataURL();
-          }
-          onEdgeChanged: { stale = true; requestPaint(); }
-        }
-
-        BorderImage {
-          id: shadow
-          anchors.fill: parent
-          anchors.margins: root.borderWidth
-          border { left: tile.edge; right: tile.edge; top: tile.edge; bottom: tile.edge }
-        }
-      }
-    }
+  // The ring is drawn as thin edge strips, one layer surface each, instead of
+  // one transparent full-screen surface: a full-screen window costs ~13 MB per
+  // buffer plus a full-size Canvas backing store, for a few pixels of actual
+  // content. Each strip paints the slice of a virtual full-size picture that
+  // falls under it (ox/oy), so the look is unchanged. The inner shadow is not
+  // drawn here at all: it is baked into the wallpaper (coel-set-wallpaper in
+  // home/wallpaper.nix).
+  // The left and right strips run the full height (so they carry all four
+  // rounded corners); the bottom one fits between them. The top edge is drawn
+  // by the bar's own window (sysPanel/Panel.qml), which needs this file's
+  // ringSpan as its inset.
+  readonly property var ringParts: {
+    const out = [];
+    const screens = Quickshell.screens;
+    for (let i = 0; i < screens.length; i++)
+      for (const k of ["left", "right", "bottom"]) out.push({ screen: screens[i], side: k });
+    return out;
   }
+  // The ring's rounded corners fill up to `radius` past the straight band.
+  readonly property int ringSpan: borderWidth + radius + 2
 
   Variants {
-    model: Quickshell.screens
+    model: root.ringParts
 
     delegate: Component {
       PanelWindow {
+        id: ring
         required property var modelData
-        screen: modelData
+        screen: modelData.screen
+
+        readonly property string side: modelData.side
+        readonly property bool vert: side === "left" || side === "right"
+        readonly property int span: root.ringSpan
+        readonly property int top0: root.barHeight - root.borderWidth
+        readonly property real vw: modelData.screen.width
+        readonly property real vh: modelData.screen.height - top0
+        readonly property real ox: side === "right" ? vw - span : side === "bottom" ? span : 0
+        readonly property real oy: side === "bottom" ? vh - span : 0
 
         // A short delay, not an immediate Component.onCompleted -- that
         // only means this QML object finished constructing, which can
@@ -155,25 +103,25 @@ Scope {
         // wide enough for Panel's own surface request -- already gated
         // on this screen appearing in readyScreens -- to still land
         // first. 120ms is a large margin for a local IPC round-trip, not
-        // a measured minimum.
+        // a measured minimum. One strip per screen reports (the left one);
+        // the others are created in the same pass.
         Timer {
           interval: 120
-          running: true
+          running: ring.side === "left"
           onTriggered: {
-            if (root.readyScreens.indexOf(modelData) < 0) root.readyScreens = root.readyScreens.concat([modelData]);
+            if (root.readyScreens.indexOf(ring.modelData.screen) < 0) root.readyScreens = root.readyScreens.concat([ring.modelData.screen]);
           }
         }
         Component.onDestruction: {
-          root.readyScreens = root.readyScreens.filter(s => s !== modelData);
+          if (side === "left") root.readyScreens = root.readyScreens.filter(s => s !== modelData.screen);
         }
 
-        anchors {
-          top: true
-          left: true
-          right: true
-          bottom: true
-        }
-        margins.top: root.barHeight - borderWidth
+        anchors { top: side !== "bottom"; bottom: true; left: side !== "right"; right: side !== "left" }
+        margins.top: side === "bottom" ? 0 : top0
+        margins.left: side === "bottom" ? span : 0
+        margins.right: side === "bottom" ? span : 0
+        implicitWidth: span
+        implicitHeight: span
 
         visible: root.enabled
         color: "transparent"
@@ -189,26 +137,34 @@ Scope {
           id: frame
           anchors.fill: parent
           z: -1
-        
+
           property int borderWidth: root.borderWidth
           property color borderColor: root.borderColor
           property color innerAccentColor: root.innerAccentColor
           property real innerAccentWidth: root.innerAccentWidth
           property int radius: Globals.eyeCandyOff ? 0 : root.radius
+          // Strip's place in the virtual full-screen frame.
+          property real vw: ring.vw
+          property real vh: ring.vh
+          property real ox: ring.ox
+          property real oy: ring.oy
 
           onPaint: {
             var ctx = getContext("2d");
             ctx.reset();
+            ctx.translate(-ox, -oy);
 
             // fill the whole area with the border color — square, flush edges
             ctx.fillStyle = borderColor;
-            ctx.fillRect(0, 0, width, height);
+            ctx.fillRect(0, 0, vw, vh);
 
             // cut a rounded rect out of the middle, revealing what's behind
             ctx.globalCompositeOperation = "destination-out";
             ctx.beginPath();
-            var x = borderWidth, y = borderWidth;
-            var w = width - borderWidth * 2, h = height - borderWidth * 2;
+            // The top edge sits 1px lower than the sides: the bar covers the
+            // first rows of this frame, so its line would show half as thick.
+            var x = borderWidth, y = borderWidth + 1;
+            var w = vw - borderWidth * 2, h = vh - borderWidth - y;
             var r = radius;
 
             ctx.moveTo(x + r, y);
@@ -238,6 +194,10 @@ Scope {
           // repaint whenever anything relevant changes
           onWidthChanged: requestPaint()
           onHeightChanged: requestPaint()
+          onVwChanged: requestPaint()
+          onVhChanged: requestPaint()
+          onOxChanged: requestPaint()
+          onOyChanged: requestPaint()
           onBorderWidthChanged: requestPaint()
           onBorderColorChanged: requestPaint()
           onInnerAccentColorChanged: requestPaint()

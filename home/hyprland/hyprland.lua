@@ -121,7 +121,7 @@ hl.config({
     },
 })
 
--- What shows before Quickshell's wallpaper draws (the first second or two after
+-- What shows before the wallpaper (awww) draws (the first second or two after
 -- login): plain One Dark background, the greeter's base color, instead of
 -- Hyprland's own logo and wallpaper on near-black. Part of the seamless
 -- login (home/quickshell/desktop/SessionIntro.qml takes over from here).
@@ -328,6 +328,8 @@ hl.on("workspace.active", sync)
 -- keybind changed workspace). These catch the first workspace and any monitor change.
 hl.on("hyprland.start", function() sync(); place_soon() end)
 hl.on("monitor.added", function() sync(); place_soon() end)
+-- A new monitor needs its own wallpaper with the frame shadow baked to its size.
+hl.on("monitor.added", function() hl.exec_cmd("sleep 1; coel-set-wallpaper --reapply --instant; nice -n 19 coel-bake-wallpapers all") end)
 hl.on("monitor.focused", sync)
 hl.on("workspace.created", sync)
 -- Which workspaces another monitor holds (and so may not be swiped onto) changes with these.
@@ -368,7 +370,9 @@ hl.on("hyprland.start", function()
     -- shutdown racing the menu.
     hl.exec_cmd("@systemd@/bin/systemd-inhibit --what=handle-power-key --who=Hyprland --why='Custom power menu' --mode=block sleep infinity")
     -- Random wallpaper on every login (home/wallpaper.nix).
-    hl.exec_cmd("coel-random-wallpaper")
+    hl.exec_cmd("coel-random-wallpaper --instant")
+    -- Fills any missing baked wallpapers in the background (home/wallpaper.nix).
+    hl.exec_cmd("nice -n 19 coel-bake-wallpapers all")
     -- -c straight at this repo (not ~/.config/quickshell) so quickshell
     -- hot-reloads on edit while developing the panel. Normal logins use Qt's
     -- compiled-QML cache; it is wiped on every rebuild (home/hyprland.nix).

@@ -127,6 +127,9 @@ Scope {
 
         implicitWidth: 340
         implicitHeight: toastColumn.implicitHeight
+        // Unmapped while there are no toasts: an empty always-mapped window
+        // still costs a render thread and GL context per screen.
+        visible: notifScope.backend.toasts.length > 0
 
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore

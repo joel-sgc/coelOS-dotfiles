@@ -318,8 +318,14 @@ Scope {
           right: true
         }
 
-        implicitHeight: root.barHeight
-        color: root.bgColor
+        // Taller than the bar: the extra rows draw the frame's top line right
+        // below it (formerly its own window in Border.qml). Only the bar
+        // itself takes input and reserves space.
+        implicitHeight: root.barHeight + 4
+        exclusionMode: ExclusionMode.Normal
+        exclusiveZone: root.barHeight
+        mask: Region { item: barArea }
+        color: "transparent"
 
         // Top, not Overlay -- Overlay is wlr-layer-shell's "never
         // hidden, even by a fullscreen client" layer, which is why the
@@ -332,6 +338,38 @@ Scope {
         // separate PanelWindow, unrelated to what layer this one, the
         // bar strip itself, is on.
         WlrLayershell.layer: WlrLayer.Top
+
+        Rectangle {
+          width: parent.width
+          height: root.barHeight
+          color: root.bgColor
+        }
+        // The frame's top edge, between the rounded corners that Border.qml's
+        // side strips draw (their inset is its ringSpan). Its Canvas puts the
+        // line at y = borderWidth + 1 below the frame's top, 4px above the bar's
+        // bottom edge, with 1.5px width and 13% Pal.text.
+        Rectangle {
+          x: 22
+          width: parent.width - 44
+          y: root.barHeight
+          height: 1
+          color: root.bgColor
+        }
+        Rectangle {
+          x: 22
+          width: parent.width - 44
+          y: root.barHeight + 0.25
+          height: 1.5
+          antialiasing: true
+          color: Qt.alpha(Pal.text, 0.13)
+        }
+
+        // Everything below lays out against the bar's own height, not the
+        // taller window.
+        Item {
+          id: barArea
+          width: parent.width
+          height: root.barHeight
 
         RowLayout {
           anchors.verticalCenter: parent.verticalCenter
@@ -639,6 +677,7 @@ Scope {
             popupOpen: root.openPopup === "system"
             onCloseRequested: root.openPopup = ""
           }
+        }
         }
       }
     }

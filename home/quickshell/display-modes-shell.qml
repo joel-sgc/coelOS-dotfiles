@@ -13,6 +13,7 @@ ShellRoot {
   LayerNudge { id: nudge }
   Connections {
     target: modes.backend
-    function onSettled() { nudge.fire(); }
+    // The wallpaper has the frame's shadow baked in per monitor size.
+    function onSettled() { nudge.fire(); Quickshell.execDetached(["coel-set-wallpaper", "--reapply", "--instant"]); }
   }
 }

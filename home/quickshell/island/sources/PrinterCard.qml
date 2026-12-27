@@ -130,7 +130,7 @@ Column {
     }
     IslandButton {
       anchors.right: parent.right
-      text: "Bambu Studio"
+      text: "Orca Slicer"
       icon: "arrow-square-out"
       tint: P.C.mu
       onClicked: { card.engine.closeCard(); card.s.openStudio(); }

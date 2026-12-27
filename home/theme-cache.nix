@@ -70,6 +70,9 @@ let
       # home-manager-deployed copy.
       install -m644 "$bundle/Pal.qml" "$HOME/.nixos/home/quickshell/widgets/Pal.qml"
       install -m644 "$bundle/wordmark.png" "$HOME/.nixos/home/quickshell/assets/coelos-wordmark.png"
+      # The wallpaper has the frame's inner shadow baked in, in the new crust colour.
+      coel-set-wallpaper --reapply --instant >/dev/null 2>&1 || true
+      (setsid nice -n 19 coel-bake-wallpapers all >/dev/null 2>&1 &)
       rm -rf "$HOME/.cache/quickshell/qmlcache"
       # setsid+disown: coel-restart-quickshell ends in `exec quickshell`,
       # which never exits -- without this it stays attached to whatever
