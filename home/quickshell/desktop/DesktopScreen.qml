@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import ".."
 import "../widgets"
@@ -24,10 +25,50 @@ PanelWindow {
   anchors { top: true; bottom: true; left: true; right: true }
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
-  visible: shown
+  // Unmapped while a tiled or fullscreen window is on this screen's workspace:
+  // it would only sit behind it, and a mapped window costs ~55 MB (buffers,
+  // render thread). Back in ~40 ms on an empty or floating-only workspace; the
+  // cards keep their state while it is away.
+  visible: shown && !covered
   WlrLayershell.layer: WlrLayer.Bottom
   WlrLayershell.namespace: "coel-desktop"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+  // Asked of hyprctl directly: Quickshell's cached toplevel objects don't
+  // update when a window floats or unfloats. Re-checked (debounced) on the
+  // Hyprland events that can change the answer.
+  property bool covered: false
+  Process {
+    id: coverProc
+    command: ["sh", "-c", "hyprctl -j monitors; printf '\\n@@\\n'; hyprctl -j clients"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        try {
+          const parts = text.split("\n@@\n");
+          const mon = JSON.parse(parts[0]).find(m => win.screen && m.name === win.screen.name);
+          const wsId = mon ? mon.activeWorkspace.id : -1;
+          win.covered = JSON.parse(parts[1]).some(c => c.workspace.id === wsId && c.mapped && (!c.floating || c.fullscreen > 0));
+        } catch (e) { win.covered = false; }
+      }
+    }
+  }
+  Timer { id: coverDebounce; interval: 40; onTriggered: coverProc.running = true }
+  Connections {
+    target: DeskState
+    function onCoverRecheck() { coverDebounce.restart(); }
+  }
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      switch (event.name) {
+      case "openwindow": case "closewindow": case "movewindow": case "movewindowv2":
+      case "workspace": case "workspacev2": case "moveworkspace": case "moveworkspacev2":
+      case "changefloatingmode": case "fullscreen": case "focusedmon": case "focusedmonv2":
+      case "monitoradded": case "monitorremoved": case "configreloaded": case "activewindowv2":
+        coverDebounce.restart();
+      }
+    }
+  }
 
   // Cards that have something to show. Music comes and goes with Mpris (Layout.js).
   readonly property var available: ({
@@ -61,7 +102,7 @@ PanelWindow {
     return o;
   }
   onOpenRectsChanged: if (screen) DeskState.publish(screen.name, openRects)
-  Component.onCompleted: if (screen) DeskState.publish(screen.name, openRects)
+  Component.onCompleted: { coverDebounce.start(); if (screen) DeskState.publish(screen.name, openRects); }
 
   mask: Region {
     Region { item: chip }

@@ -414,7 +414,11 @@ hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("coel-hub lock"))
 hl.bind(mainMod .. " + W", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("coel-logout"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("coel-random-wallpaper"))
-hl.bind(mainMod .. " + F",           hl.dsp.window.float({ action = "toggle" }))
+-- Floating a window sends no Hyprland event; tell the desktop widgets (they hide behind tiled windows).
+hl.bind(mainMod .. " + F", function()
+    hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
+    hl.exec_cmd("sleep 0.1; " .. qs .. " widgets recheck")
+end)
 hl.bind(mainMod .. " + SHIFT + F",   hl.dsp.window.fullscreen())
 
 -- Focus

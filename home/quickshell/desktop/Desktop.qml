@@ -44,6 +44,7 @@ Scope {
   IpcHandler {
     target: "widgets"
     function toggle(): void { root.shown = !root.shown; }
+    function recheck(): void { DeskState.coverRecheck(); }
     function newcard(): void { KanbanData.openNew(0); }
     // Move the desktop's selected day (calendar + next up): `day 1`, `day -7`, `today`.
     function day(n: int): void { CalendarData.shift(n); }

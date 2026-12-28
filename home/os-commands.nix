@@ -116,6 +116,31 @@ let
     '';
   };
 
+  # For when there's no network. --offline/--no-net only stop substituter
+  # (binary cache) lookups -- a fixed-output derivation (fetchurl and the
+  # like) still tries to fetch for real if its content isn't already in the
+  # store, offline or not. coel-rebuild-offline.py tells the two apart
+  # (only an FOD can ever touch network, sandboxing keeps every other
+  # derivation off it regardless of connectivity) and, if some uncommitted
+  # change is the reason one isn't cached, stashes just enough of the
+  # working tree to clear it before switching.
+  rebuildOfflineRun = pkgs.writers.writePython3Bin "coel-rebuild-offline-run"
+    { flakeIgnore = [ "E501" ]; }
+    (builtins.replaceStrings [ "@host@" ] [ osConfig.networking.hostName ]
+      (builtins.readFile ../scripts/coel-rebuild-offline.py));
+
+  rebuildOffline = pkgs.writeShellApplication {
+    name = "coel-rebuild-offline";
+    runtimeInputs = [
+      showDone
+      rebuildOfflineRun
+    ];
+    text = ''
+      trap 'coel-show-done --status "$?"' EXIT
+      coel-rebuild-offline-run
+    '';
+  };
+
   update = pkgs.writeShellApplication {
     name = "coel-update";
     runtimeInputs = [ showDone ];
@@ -297,6 +322,7 @@ in
     castScan
     sharePicker
     rebuild
+    rebuildOffline
     update
     screenshot
     askScreen

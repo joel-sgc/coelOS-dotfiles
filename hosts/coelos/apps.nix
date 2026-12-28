@@ -82,6 +82,7 @@
       arduino-ide
       arduino-cli
       android-tools
+      android-studio # only used for its emulator manager; builds use the project's dev shell
       sqlite
 
       # Networking / VPN

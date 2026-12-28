@@ -56,6 +56,8 @@ Singleton {
   // The login intro (desktop/SessionIntro.qml) is on screen; the greeting waits.
   property bool introActive: false
   signal greetGlance(var parts)
+  // Asks every desktop to re-check whether a window covers it (floating a window sends no Hyprland event).
+  signal coverRecheck()
 
   // A card's border flashes once: a chip landed on it, or a skipped glance.
   property var flashes: ({})
