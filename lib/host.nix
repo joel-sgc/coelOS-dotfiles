@@ -53,6 +53,15 @@ let
       exitNode = ""; # IP, MagicDNS name or node ID; empty = none
     };
 
+    # The phone launcher's link to this machine (modules/phone-link): public keys that may run
+    # coel-phone (status, lock, ring, clip) over SSH and nothing else. Needs features.sshServer.
+    phone = {
+      sshKeys = [ ]; # e.g. "ssh-ed25519 AAAA... coel-launcher"; empty = off
+      # OpenSSH also listens here. Tailscale SSH (tailscale.ssh) takes over port 22 on the tailnet
+      # address, so the phone cannot reach OpenSSH, and its key, there.
+      sshPort = 2222;
+    };
+
     vpn = {
       name = ""; # shown in keyring labels
       portal = "";

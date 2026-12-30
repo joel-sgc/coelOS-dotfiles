@@ -209,6 +209,9 @@ SUITES = [
     Suite("netwatch", "Panel restart when NetworkManager restarts (fake gdbus output)", "netwatch", "python",
           "netwatch/test_netwatch.py", cmds=("bash",)),
 
+    Suite("phone-link", "Phone link: the forced command's verbs (status, lock, ring, clip) against fake files and tools", "phone_link", "python",
+          "phone_link/test_coel_phone.py", cmds=("bash", "base64", "setsid"), nix=("util-linux",)),
+
     Suite("quickshare-bridge", "Quick Share backend: transfer states and time limits (cargo)", "share", "nixos",
           "modules/quickshare/bridge/src/track.rs", ("slow",), cmds=("nix",), timeout=1800, repo_path=True,
           command=("nix", "build", "--no-link", "--print-out-paths", "-L",

@@ -158,6 +158,7 @@
           share-hub = suite "share-hub" [ ];
           localsend = suite "localsend" [ checkPkgs.openssl ];
           netwatch = suite "netwatch" [ ];
+          phone-link = suite "phone-link" [ checkPkgs.util-linux ];
           region-colors = suite "region-colors" [ checkPkgs.nodejs ];
           ask-screen = suite "ask-screen" [ checkPkgs.procps ];
           files-view = suite "files-view" [ checkPkgs.nodejs ];

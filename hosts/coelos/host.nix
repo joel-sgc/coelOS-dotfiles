@@ -47,6 +47,10 @@
     ];
   };
 
+  phone.sshKeys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIINVGI473xFjWn5U2KDYXF+HRdEMKIZnyVfVzVYhJBPy coel-launcher"
+  ];
+
   serverMount = {
     remote = "sftp@jsgc-server:/upload";
     identityFile = "id_ed25519_coelos_server";

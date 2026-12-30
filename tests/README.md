@@ -32,6 +32,7 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 | `airplay/` | AirPlay (`modules/airplay`): mDNS discovery/paired-credentials parsing, the doubletake-log-line status state machine against canned output | — |
 | `miracast/` | Wi-Fi Display logic, profiles, link-daemon helpers; shell end-to-end runs against mock wpa_supplicant / sink / portal | dbus-daemon, dbus-fast for the daemon and portal runs |
 | `netwatch/` | `scripts/coel-netwatch.sh` (restart the panel when NetworkManager restarts) | bash |
+| `phone_link/` | `modules/phone-link/coel-phone.sh`, the one command the phone launcher's SSH key may run (status, lock, ring, clip), against fake sysfs/proc and tools | bash |
 | `share/` | `coel-shared` (`modules/share`) against a fake backend, clipboard and file chooser | python |
 | `system_job/` | `coel-job` (`modules/system-job`): parsing, queue, whole jobs against fake Nix tools | python |
 | `settings/` | `coel-settings` and `settings.toml` | python (tomllib) |

@@ -11,6 +11,7 @@
 {
   imports = [
     ./modules/kdeconnect.nix
+    ./modules/phone-link
     ./modules/nix-ld.nix
     ./modules/filesystems.nix
     ./modules/greeter.nix
@@ -489,6 +490,8 @@
   services.openssh.enable = host.features.sshServer;
   # Key-only. No authorized_keys exist on purpose (nothing needs to ssh in), so
   # nobody can log in; add a key to ~/.ssh/authorized_keys if that changes.
+  # The one exception is the phone launcher's key (host.phone.sshKeys), which
+  # may run a single command and nothing else: modules/phone-link.
   services.openssh.settings = {
     PasswordAuthentication = false;
     KbdInteractiveAuthentication = false;
