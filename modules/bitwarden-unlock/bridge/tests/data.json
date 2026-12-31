@@ -1,0 +1,29 @@
+{
+ "stateVersion": 75,
+ "global_account_accounts": {
+  "6e5f3b2a-0c1d-4e8f-9a7b-112233445566": {
+   "email": "Pat@example.com"
+  },
+  "7e5f3b2a-0c1d-4e8f-9a7b-112233445566": {
+   "email": "sam@example.com"
+  }
+ },
+ "user_6e5f3b2a-0c1d-4e8f-9a7b-112233445566_masterPasswordUnlock_masterPasswordUnlockKey": {
+  "salt": "Pat@example.com",
+  "kdf": {
+   "kdfType": 0,
+   "iterations": 5000
+  },
+  "masterKeyWrappedUserKey": "2.HLQybldn9cri6yM8Ck7wQw==|TiSXS06puXTnscTKRPHn7zn+2JbgzULLSgQwcliUtNMjlUJ1UCdobZ1tNhNI6dlvKLPCQYwWdvGXnrmI8HkgpXwlqmHAOPBcosFjsue9m9A=|BnVL7WG1Rpjt+nDKVF5C5L20ktzTZb7wanZ4arW/sBY="
+ },
+ "user_7e5f3b2a-0c1d-4e8f-9a7b-112233445566_masterPasswordUnlock_masterPasswordUnlockKey": {
+  "salt": "sam@example.com",
+  "kdf": {
+   "kdfType": 1,
+   "iterations": 2,
+   "memory": 16,
+   "parallelism": 2
+  },
+  "masterKeyWrappedUserKey": "2.bcQ0Wz0qLAHlh+rU9zU4Wg==|39BdXr596VMVCOhbFhzFdoHoqB1Hh2x5rNKKt0JqwLoYmeDwSntXAFSY/t7hCSbY6g/ORWt6WdRMi/AcpRvi0HFVl9XoDmzTcYgvpBp443w=|shu+MLJIsxF0Zpi+usjkktaFaB2zqx22Lo+sJM+m5qo="
+ }
+}

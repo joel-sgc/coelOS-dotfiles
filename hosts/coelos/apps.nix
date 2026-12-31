@@ -24,6 +24,13 @@
     pkgs-unstable.bitwarden-desktop
   ];
 
+  # Takes over fingerprint unlock from the desktop app. After turning it on:
+  # `coel-bitwarden-unlock setup`, once, then restart Zen.
+  services.coel-bitwarden-unlock = {
+    enable = true;
+    user = host.user.name;
+  };
+
   # Steam has to be a system option: it needs 32-bit graphics libraries,
   # controller udev rules and the FHS sandbox. Per-game settings: apps/steam.nix.
   programs.steam.enable = true;

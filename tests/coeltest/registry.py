@@ -75,6 +75,18 @@ SUITES = [
           "bitwarden/test_bitwarden_desktop.py", ("integration",), cmds=("Xvfb", "xwininfo", "dbus-daemon"), pymods=("dbus_fast",),
           nix=("xorg-server", "xwininfo") + DBUS_PY),
 
+    Suite("bitwarden-unlock", "Bitwarden unlock service: a stand-in extension through proxy and service, prompts, refusals (cargo)", "bitwarden",
+          "nixos", "modules/bitwarden-unlock/bridge/tests/flow.rs", ("slow",), cmds=("nix",), timeout=1800, repo_path=True,
+          command=("nix", "build", "--no-link", "--print-out-paths", "-L", "path:{repo}#checks.x86_64-linux.bitwarden-unlock")),
+    Suite("bitwarden-unlock-vm", "Bitwarden unlock service: hardened unit, real polkit and TPM storage (NixOS VM test)", "bitwarden", "nixos",
+          "nixos/bitwarden-unlock-test.nix", ("slow",), cmds=("nix",), timeout=1800,
+          command=("nix", "build", "--impure", "--no-link", "--print-out-paths", "--expr",
+                   'let f = builtins.getFlake "path:{repo}"; pkgs = import f.inputs.nixpkgs { system = "x86_64-linux"; }; '
+                   'in pkgs.testers.runNixOSTest (import {tests}/nixos/bitwarden-unlock-test.nix { inherit pkgs; inherit (f.inputs) bwphone; })')),
+
+    Suite("bitwarden-unlock-zen", "Bitwarden unlock service: the installed Zen and extension ask it for a made-up key (network)", "bitwarden",
+          "python", "bitwarden_unlock/test_zen.py", ("slow",), cmds=("nix", "zen"), timeout=600),
+
     Suite("gcast-castv2", "Google Cast: CASTV2 protocol client vs mock device", "gcast", "python",
           "gcast/test_castv2.py", ("unit",), cmds=("openssl",), nix=("openssl",)),
     Suite("gcast-discover", "Google Cast: mDNS discovery parsing", "gcast", "python", "gcast/test_discover.py"),
@@ -251,4 +263,5 @@ SUITES = [
 SUPPORT = {
     "gcast/mock_cast.py", "miracast/mock_portal.py", "miracast/mock_sink.py", "miracast/mock_wpa.py", "miracast/portal_e2e.py",
     "miracast/integration.sh", "hyprland-swipe/plugin.nix", "hyprland-swipe/swipetest.cpp",
+    "bitwarden_unlock/host.py",
 }

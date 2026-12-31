@@ -1,0 +1,29 @@
+[package]
+name = "coel-bitwarden-unlock"
+description = "Fingerprint unlock for the Bitwarden browser extension, without the desktop app"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+base64 = "0.22"
+# setup: Bitwarden's key derivation and AES-CBC + HMAC wrapping
+aes = "0.8"
+argon2 = { version = "0.5", features = ["zeroize"] }
+cbc = { version = "0.1", features = ["alloc", "block-padding"] }
+hkdf = "0.12"
+hmac = "0.12"
+pbkdf2 = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157" # older: RUSTSEC-2026-0650
+sha2 = "0.10"
+# The extension's private protocol. bridge.nix puts the flake's copy here.
+bwphone-ipc = { path = "../bwphone/crates/bwphone-ipc" }
+libc = "0.2"
+zeroize = "1"
+
+[dev-dependencies]
+bwphone-ipc = { path = "../bwphone/crates/bwphone-ipc", features = ["browser"] }
+
+[profile.release]
+panic = "abort"
+strip = true

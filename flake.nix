@@ -46,6 +46,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The Bitwarden extension's protocol (modules/bitwarden-unlock). Pinned by
+    # commit: it handles the vault key, so review the diff before bumping.
+    bwphone = {
+      url = "github:rafiibrahim8/bwphone/9a7a60f1b510ab21ba22a87c01f2b210a03ce3e5";
+      flake = false;
+    };
+
     # Declarative per-game Steam config (Proton version, launch options,
     # DLL overrides, mod files). Steam has no home-manager module of its
     # own; this one patches Steam's config files for us. See hosts/coelos/apps/steam.nix.
@@ -211,6 +218,7 @@
           };
           # `cargo test`, as part of the package build.
           airdrop-bridge = checkPkgs.callPackage ./modules/airdrop/bridge.nix { inherit (inputs) owly; };
+          bitwarden-unlock = checkPkgs.callPackage ./modules/bitwarden-unlock/bridge.nix { inherit (inputs) bwphone; };
           # The real app, in the version hosts/coelos installs.
           bitwarden = (suite "bitwarden" [ ]).overrideAttrs {
             nativeBuildInputs = [

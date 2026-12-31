@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "bwphone": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795253100,
+        "narHash": "sha256-cyRRNjpZqCmdb8R7G5FkWWqkGM0rckIhvj4qPHhv6EU=",
+        "owner": "rafiibrahim8",
+        "repo": "bwphone",
+        "rev": "9a7a60f1b510ab21ba22a87c01f2b210a03ce3e5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rafiibrahim8",
+        "repo": "bwphone",
+        "rev": "9a7a60f1b510ab21ba22a87c01f2b210a03ce3e5",
+        "type": "github"
+      }
+    },
     "eacnix": {
       "inputs": {
         "lanzaboote": [],
@@ -171,6 +188,7 @@
     },
     "root": {
       "inputs": {
+        "bwphone": "bwphone",
         "eacnix": "eacnix",
         "home-manager": "home-manager",
         "nix-flatpak": "nix-flatpak",
