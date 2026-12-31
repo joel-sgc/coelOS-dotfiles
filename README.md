@@ -397,7 +397,7 @@ Fn lock lives entirely in the Framework embedded controller, invisible to Linux.
 | **Development** | Git and GitHub CLI, Python + uv, Node + pnpm, Go, GCC, JDK 17, SQLite, devenv, Claude Code, nixd, nixfmt |
 | **Embedded and robotics** | Arduino IDE and CLI, DYNAMIXEL Wizard 2.0, Raspberry Pi Imager |
 | **CAD and fabrication** | FreeCAD, KiCad, OrcaSlicer, Bambu Studio, Onshape |
-| **Browsers** | Zen (default, with uBlock Origin and Bitwarden), Chromium |
+| **Browsers** | Zen (default, with uBlock Origin and Bitwarden), Chromium. Bitwarden's desktop app adds fingerprint unlock |
 | **Web apps** | Slack, WhatsApp, GroupMe, Onshape as standalone windows, with a URL router that opens matching links in the right one |
 | **Media and graphics** | VLC, Stremio, GIMP, FFmpeg, Satty, gpu-screen-recorder |
 | **Gaming** | Steam with declarative per-game config, Sober, Modrinth |

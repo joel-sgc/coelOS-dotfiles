@@ -70,6 +70,11 @@ SUITES = [
     Suite("bluetooth-agent", "Bluetooth pairing agent (BlueZ Agent1, ops, socket protocol)", "bluetooth", "python",
           "bluetooth_agent/test_coel_bt_agent.py", ("integration",), cmds=("dbus-daemon",), pymods=("dbus_fast",), nix=DBUS_PY),
 
+    # The app itself is not in `nix`: nix-shell would bring another version than the installed one.
+    Suite("bitwarden", "Bitwarden app: hidden start, tray icon and browser bridge that apps/bitwarden.nix counts on", "bitwarden", "python",
+          "bitwarden/test_bitwarden_desktop.py", ("integration",), cmds=("Xvfb", "xwininfo", "dbus-daemon"), pymods=("dbus_fast",),
+          nix=("xorg-server", "xwininfo") + DBUS_PY),
+
     Suite("gcast-castv2", "Google Cast: CASTV2 protocol client vs mock device", "gcast", "python",
           "gcast/test_castv2.py", ("unit",), cmds=("openssl",), nix=("openssl",)),
     Suite("gcast-discover", "Google Cast: mDNS discovery parsing", "gcast", "python", "gcast/test_discover.py"),

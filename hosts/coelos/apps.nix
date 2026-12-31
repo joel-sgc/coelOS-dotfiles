@@ -18,6 +18,10 @@
     pkgs.vlc
     pkgs-unstable.freecad
     pkgs.wireshark
+    # Not in home.packages: polkit only reads policies from system packages.
+    # Unstable: 26.05's version can't connect to the current browser extension.
+    # The rest is in apps/bitwarden.nix.
+    pkgs-unstable.bitwarden-desktop
   ];
 
   # Steam has to be a system option: it needs 32-bit graphics libraries,
@@ -51,6 +55,7 @@
       inputs.steam-config-nix.homeModules.default
       ./apps/steam.nix
       ./apps/desktop-entries.nix
+      ./apps/bitwarden.nix
       # ./apps/dynamixel-wizard.nix
       ./apps/stremiowt.nix
       ../../home/pnpm.nix # node + pnpm

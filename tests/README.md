@@ -27,6 +27,7 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 | `disk_usage/` | `coel-du` (`modules/disk-usage`): ncdu export reading, scan excludes, delete guards, a real scan of a throwaway folder. The modal can't run in the sandbox; try it by hand | python, ncdu |
 | `ask_screen/` | `scripts/coel-ask-screen.sh` (super+A) against stand-in screenshot, Claude and shell tools | bash, procps |
 | `bluetooth_agent/` | the BlueZ pairing agent (`home/bluetooth-agent`) against a fake bluetoothd on a private bus | dbus-daemon, dbus-fast |
+| `bitwarden/` | what `hosts/coelos/apps/bitwarden.nix` counts on from the packaged app (starts hidden, tray icon, manifest for Zen, name of its autostart entry), on the real app in a throwaway home. The unlock itself needs an account and a finger | the installed app, Xvfb, xwininfo, dbus-daemon, dbus-fast |
 | `files/` | the file manager's helper (`modules/files`) on throwaway folders and files, the file chooser portal backend on a private D-Bus with a fake picker window (`files-portal`), and servers/phones through gvfs against a throwaway local sshd (`files-remote`, skipped without gvfs/sshd; not a flake check), and dragging in the real window on a headless Sway with a virtual mouse (`files-drag`). The picker window itself (`PickBar.qml`, `FilesWindow.qml`) can't run in the sandbox: it was driven under Xvfb + xdotool by hand | PyGObject; poppler, ffmpeg, ffmpegthumbnailer, libarchive for previews; dbus-daemon |
 | `gcast/` | Google Cast protocol client, discovery, HLS server (+ `mock_cast.py`, the end-to-end `integration.py`) | openssl; gstreamer for the integration |
 | `airplay/` | AirPlay (`modules/airplay`): mDNS discovery/paired-credentials parsing, the doubletake-log-line status state machine against canned output | — |
@@ -80,4 +81,4 @@ How each kind of test returns data (this is what "not a CLI" means here):
 4. For a flake check, add a line to `checks` in `flake.nix` (`name = suite "<id>" [ tools ];`).
 
 `nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, localsend, netwatch, region-colors, ask-screen, disk-usage, disk-usage-view, lan, lan-view, settings, gcast-castv2/
-discover/hls, miracast-wfd/profiles/linkd, test-runner, system-job, system-job-view); the ones that need a private D-Bus, gstreamer or a VM run through the runner.
+discover/hls, miracast-wfd/profiles/linkd, test-runner, system-job, system-job-view, bitwarden); the ones that need a private D-Bus, gstreamer or a VM run through the runner.
