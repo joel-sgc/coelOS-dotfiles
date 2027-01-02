@@ -2,8 +2,10 @@
 # app (Electron, ~390 MB). The vault key is stored encrypted with the TPM and
 # is decrypted only after polkit's prompt, so no master password after a boot.
 #
-# After turning it on, run `coel-bitwarden-unlock setup` once: it needs the
-# desktop app's account data (~/.config/Bitwarden) and the master password.
+# After turning it on, run `coel-bitwarden-unlock setup` once, then restart
+# Zen. It needs the master password and the desktop app's account data
+# (~/.config/Bitwarden). The app is not installed; log in with a one-time run:
+#   nix run github:NixOS/nixpkgs/nixos-unstable#bitwarden-desktop
 # Again only if the account's encryption key is rotated. `forget` undoes it.
 #
 # The extension's private protocol comes from the bwphone input, pinned by
@@ -91,43 +93,13 @@ in
 
     systemd.services.coel-bitwarden-unlock = {
       description = "Fingerprint unlock for the Bitwarden browser extension";
-      serviceConfig = {
+      serviceConfig = import ../secrets/hardening.nix // {
         ExecStart = lib.concatStringsSep " " [
           "${exe} daemon"
           "--pkcheck ${lib.getExe' config.security.polkit.package "pkcheck"}"
           "--systemd-creds ${lib.getExe' config.systemd.package "systemd-creds"}"
         ];
         StateDirectory = "coel-bitwarden-unlock";
-        StateDirectoryMode = "0700";
-
-        # Vault keys pass through here: no core dumps, no swap, no network.
-        LimitCORE = 0;
-        MemorySwapMax = 0;
-        PrivateNetwork = true;
-        RestrictAddressFamilies = [ "AF_UNIX" ];
-        IPAddressDeny = "any";
-
-        CapabilityBoundingSet = "";
-        DevicePolicy = "closed";
-        DeviceAllow = [ "/dev/tpmrm0 rw" ];
-        LockPersonality = true;
-        MemoryDenyWriteExecute = true;
-        NoNewPrivileges = true;
-        PrivateTmp = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHome = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectSystem = "strict";
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        RestrictSUIDSGID = true;
-        SystemCallArchitectures = "native";
-        SystemCallFilter = [ "@system-service" ];
-        UMask = "0077";
       };
     };
   };

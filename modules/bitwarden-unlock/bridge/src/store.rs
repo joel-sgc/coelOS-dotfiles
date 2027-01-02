@@ -1,12 +1,6 @@
-//! Vault keys on disk: one file per Bitwarden account, encrypted by `systemd-creds` with the TPM and the host key.
+//! Vault keys on disk, one per Bitwarden account.
 
-use std::{
-    fs,
-    io::{Read, Write},
-    os::unix::fs::{DirBuilderExt, PermissionsExt},
-    path::PathBuf,
-    process::{Command, Stdio},
-};
+use std::path::PathBuf;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use zeroize::Zeroizing;
@@ -14,10 +8,7 @@ use zeroize::Zeroizing;
 /// AES-256 key + HMAC key.
 pub const KEY_LEN: usize = 64;
 
-pub struct Store {
-    pub dir: PathBuf,
-    pub systemd_creds: PathBuf,
-}
+pub struct Store(coel_guard::store::Store);
 
 /// The id comes from the browser and becomes a file name: only a plain UUID passes.
 fn is_user_id(s: &str) -> bool {
@@ -29,83 +20,46 @@ fn is_user_id(s: &str) -> bool {
 }
 
 impl Store {
-    fn path(&self, user: &str) -> Option<PathBuf> {
-        is_user_id(user).then(|| self.dir.join(format!("{user}.cred")))
+    pub fn new(dir: PathBuf, systemd_creds: PathBuf) -> Self {
+        Self(coel_guard::store::Store { dir, systemd_creds, prefix: "bw-" })
     }
 
     pub fn has(&self, user: &str) -> bool {
-        self.path(user).is_some_and(|p| p.is_file())
+        is_user_id(user) && self.0.has(user)
     }
 
     /// The key as the base64 the extension expects. Call only after the user approved.
     pub fn key(&self, user: &str) -> Result<Zeroizing<String>, String> {
-        let path = self.path(user).ok_or("not a user id")?;
-        let mut child = Command::new(&self.systemd_creds)
-            .arg("decrypt")
-            .arg(format!("--name=bw-{user}"))
-            .args([path.as_os_str(), "-".as_ref()])
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("systemd-creds: {e}"))?;
-        // One spare byte, to notice a longer value.
-        let mut buf = Zeroizing::new([0u8; KEY_LEN + 1]);
-        let mut out = child.stdout.take().expect("piped");
-        let mut n = 0;
-        while n < buf.len() {
-            match out.read(&mut buf[n..]) {
-                Ok(0) => break,
-                Ok(k) => n += k,
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(_) => break,
-            }
+        if !is_user_id(user) {
+            return Err("not a user id".into());
         }
-        drop(out);
-        let ok = child.wait().is_ok_and(|s| s.success());
-        if !ok || n != KEY_LEN {
-            return Err("the stored key could not be decrypted".into());
+        let key = self.0.read(user, KEY_LEN)?;
+        if key.len() != KEY_LEN {
+            return Err("the stored key has the wrong length".into());
         }
-        Ok(Zeroizing::new(STANDARD.encode(&buf[..KEY_LEN])))
+        Ok(Zeroizing::new(STANDARD.encode(&*key)))
     }
 
     pub fn enroll(&self, user: &str, base64: &str) -> Result<(), String> {
-        let path = self.path(user).ok_or("not a user id (expected a lowercase UUID)")?;
+        if !is_user_id(user) {
+            return Err("not a user id (expected a lowercase UUID)".into());
+        }
         let key = Zeroizing::new(STANDARD.decode(base64.trim()).map_err(|_| "the key is not base64")?);
         if key.len() != KEY_LEN {
             return Err(format!("the key is {} bytes long, expected {KEY_LEN}", key.len()));
         }
-        fs::DirBuilder::new().recursive(true).mode(0o700).create(&self.dir).map_err(|e| e.to_string())?;
-        let tmp = path.with_extension("new");
-        // No PCRs: binding to the boot state would lose the key at every firmware or bootloader update.
-        let mut child = Command::new(&self.systemd_creds)
-            .arg("encrypt")
-            .arg(format!("--name=bw-{user}"))
-            .args(["--with-key=host+tpm2", "--tpm2-pcrs=", "-"])
-            .arg(&tmp)
-            .stdin(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("systemd-creds: {e}"))?;
-        let written = child.stdin.take().expect("piped").write_all(&key);
-        let ok = child.wait().is_ok_and(|s| s.success());
-        if written.is_err() || !ok {
-            let _ = fs::remove_file(&tmp);
-            return Err("systemd-creds could not encrypt the key".into());
-        }
-        fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600))
-            .and_then(|()| fs::rename(&tmp, &path))
-            .map_err(|e| e.to_string())
+        self.0.write(user, &key)
     }
 
     pub fn forget(&self, user: &str) -> Result<(), String> {
-        fs::remove_file(self.path(user).ok_or("not a user id")?).map_err(|e| e.to_string())
+        if !is_user_id(user) {
+            return Err("not a user id".into());
+        }
+        self.0.remove(user)
     }
 
     pub fn list(&self) -> Result<Vec<String>, String> {
-        let names = fs::read_dir(&self.dir).map_err(|e| format!("{}: {e}", self.dir.display()))?;
-        Ok(names
-            .filter_map(|f| Some(f.ok()?.file_name().to_str()?.strip_suffix(".cred")?.to_string()))
-            .filter(|u| is_user_id(u))
-            .collect())
+        Ok(self.0.list()?.into_iter().filter(|u| is_user_id(u)).collect())
     }
 }
 

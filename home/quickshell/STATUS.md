@@ -276,7 +276,7 @@ Hard-won fixes, all still necessary:
 7. greetd PAM order is password -> keyring -> fingerprint (`authinfo_unavail=ignore`).
    Fingerprint-first made a good scan skip `pam_gnome_keyring`, so the keyring never
    unlocked. The `default` keyring alias now points at `login`; items in the old
-   "Default keyring" (e.g. the VPN password) need re-storing (`coel-vpn-set-password`).
+   "Default keyring" need re-storing.
    Recovery if login breaks: TTY (`login` PAM untouched), or the previous generation.
 8. `WLR_NO_HARDWARE_CURSORS=1` for cage (ghost cursor after handoff).
 9. UWSM: `programs.hyprland.withUWSM = true`, hand-rolled `hyprland-session.target`,

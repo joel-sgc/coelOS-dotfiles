@@ -18,10 +18,12 @@ serde_json = "1.0.157" # older: RUSTSEC-2026-0650
 sha2 = "0.10"
 # The extension's private protocol. bridge.nix puts the flake's copy here.
 bwphone-ipc = { path = "../bwphone/crates/bwphone-ipc" }
-libc = "0.2"
+# Storage, prompt and socket, shared with modules/secrets; bridge.nix puts it here.
+coel-guard = { path = "../guard" }
 zeroize = "1"
 
 [dev-dependencies]
+libc = "0.2"
 bwphone-ipc = { path = "../bwphone/crates/bwphone-ipc", features = ["browser"] }
 
 [profile.release]

@@ -219,17 +219,8 @@
           # `cargo test`, as part of the package build.
           airdrop-bridge = checkPkgs.callPackage ./modules/airdrop/bridge.nix { inherit (inputs) owly; };
           bitwarden-unlock = checkPkgs.callPackage ./modules/bitwarden-unlock/bridge.nix { inherit (inputs) bwphone; };
-          # The real app, in the version hosts/coelos installs.
-          bitwarden = (suite "bitwarden" [ ]).overrideAttrs {
-            nativeBuildInputs = [
-              (checkPkgs.python3.withPackages (p: [ p.dbus-fast ]))
-              nixpkgs-unstable.legacyPackages.${system}.bitwarden-desktop
-              checkPkgs.xorg-server
-              checkPkgs.xwininfo
-              checkPkgs.dbus
-            ];
-            FONTCONFIG_FILE = checkPkgs.makeFontsConf { fontDirectories = [ checkPkgs.jetbrains-mono ]; };
-          };
+          secrets = checkPkgs.callPackage ./modules/secrets/package.nix { };
+          vpn-session = suite "vpn-session" [ ];
           disk-usage = suite "disk-usage" [ checkPkgs.ncdu ];
           disk-usage-view = suite "disk-usage-view" [ checkPkgs.nodejs ];
           lan = suite "lan" [ ];

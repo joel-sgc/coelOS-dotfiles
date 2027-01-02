@@ -354,7 +354,7 @@ services.coel-localsend = { enable = true; name = "CoelOS"; };
 |---|---|
 | **NetworkManager + systemd-resolved** | Split-horizon DNS, so VPN and tailnet names resolve through their own links |
 | **Tailscale** | Exit node, accepted routes and Tailscale SSH, applied declaratively |
-| **University VPN** | `openconnect` with the GlobalProtect protocol, unprivileged login plus an on-demand root tunnel unit, keyring password and optional TOTP ([wrapper contract](modules/globalprotect/globalprotect-vpn-automation.md)) |
+| **University VPN** | `openconnect` with the GlobalProtect protocol, unprivileged login plus an on-demand root tunnel unit, password and optional TOTP from the protected store ([wrapper contract](modules/globalprotect/globalprotect-vpn-automation.md)) |
 | **Policy routing** | A reconciler lets the LAN, VPN and Tailscale exit node coexist |
 | **ProtonVPN / WireGuard** | Available alongside the above |
 | **Home server** | Self-healing `sshfs` user service at `~/server` that never blocks the session when the server is down |
@@ -469,7 +469,7 @@ No secrets belong in the repository. These are stored per user:
 
 | Secret | Location | Set with |
 |---|---|---|
-| VPN password and TOTP seed | Keyring | `coel-vpn-set-password`, `coel-vpn-set-mfa-secret` |
+| VPN password and TOTP seed | Protected store (`modules/secrets`): encrypted with the TPM, every use asks for a fingerprint or password | `coel-vpn-set-password`, `coel-vpn-set-mfa-secret` |
 | Printer address and access code | Keyring | `coel-bambu-setup` |
 | Calendar feed URLs | `~/.config/coel/gcal-url` | One per line, optionally prefixed with a label such as `class` |
 

@@ -18,14 +18,10 @@
     pkgs.vlc
     pkgs-unstable.freecad
     pkgs.wireshark
-    # Not in home.packages: polkit only reads policies from system packages.
-    # Unstable: 26.05's version can't connect to the current browser extension.
-    # The rest is in apps/bitwarden.nix.
-    pkgs-unstable.bitwarden-desktop
   ];
 
-  # Takes over fingerprint unlock from the desktop app. After turning it on:
-  # `coel-bitwarden-unlock setup`, once, then restart Zen.
+  # Fingerprint unlock for Bitwarden in Zen. Needs a one-time setup, see
+  # modules/bitwarden-unlock.
   services.coel-bitwarden-unlock = {
     enable = true;
     user = host.user.name;
@@ -43,13 +39,14 @@
 
   # For testing GlobalProtect's HIP compliance detection on a real .deb/.rpm
   # target (Palo Alto's Linux client is only built/tested for those).
+  # Not in the "libvirtd" group on purpose: it is root without a prompt, which
+  # any program of the user could use. virt-manager asks for approval instead.
   virtualisation.libvirtd.enable = true;
   virtualisation.spiceUSBRedirection.enable = true;
   programs.virt-manager.enable = true;
   virtualisation.podman.enable = true;
 
   users.users.${host.user.name}.extraGroups = [
-    "libvirtd" # manage VMs without sudo
     "dialout" # serial ports: Arduino, Dynamixel
   ];
 

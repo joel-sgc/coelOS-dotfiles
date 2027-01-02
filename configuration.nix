@@ -31,6 +31,7 @@
     ./modules/plymouth-boot-sync
     ./modules/claude-admin
     ./modules/bitwarden-unlock
+    ./modules/secrets
   ]
   ++ lib.optionals host.features.vpn [
     ./modules/globalprotect-routes.nix

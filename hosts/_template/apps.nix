@@ -10,7 +10,7 @@
 
   # programs.steam.enable = true;
   # virtualisation.libvirtd.enable = true;
-  # users.users.${host.user.name}.extraGroups = [ "libvirtd" "dialout" ];
+  # users.users.${host.user.name}.extraGroups = [ "dialout" ];
 
   home-manager.users.${host.user.name} = {
     home.packages = with pkgs; [

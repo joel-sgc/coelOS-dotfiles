@@ -135,7 +135,10 @@ PanelWindow {
 
   HyprlandFocusGrab {
     windows: popupRoot.barWindow ? [ popupRoot, popupRoot.barWindow ] : [ popupRoot ]
-    active: popupRoot.open
+    // Let go while the approval dialog is up (it takes the focus, which would
+    // count as a click outside): closing would kill what the dropdown is
+    // waiting for, such as a VPN connect.
+    active: popupRoot.open && !Globals.polkitActive
     onCleared: {
       if (popupRoot.screenshotting) popupRoot.closePending = true;
       else popupRoot.closeRequested();

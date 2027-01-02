@@ -2,6 +2,7 @@
   pkgs,
   lib,
   host,
+  osConfig,
   ...
 }:
 
@@ -20,19 +21,13 @@ let
     fi
   '';
 
-  # libsecret lookup key for the stored LUC portal password; gnome-keyring
-  # owns org.freedesktop.secrets on this box (PAM-unlocked at login).
-  secretService = "coel-vpn";
-  secretLabel = "${host.vpn.name} GlobalProtect";
-
-  # Separate keyring service for the TOTP seed behind the MFA prompt, kept
-  # apart from the portal password so rotating one doesn't touch the other.
-  # This is the raw secret Microsoft's "can't scan the QR code?" enrollment
-  # option shows once -- as sensitive as the password, since anyone with it
-  # can generate valid codes indefinitely. Optional: without it,
-  # coel-vpn-connect falls back to an interactive stdin prompt.
-  mfaSecretService = "coel-vpn-mfa";
-  mfaSecretLabel = "${host.vpn.name} GlobalProtect MFA seed";
+  # The portal password and the TOTP seed behind the MFA prompt live in the
+  # protected store (modules/secrets, bundle "vpn"), not in the login keyring:
+  # every connect asks for a fingerprint. The seed is the raw secret that
+  # Microsoft's "can't scan the QR code?" enrollment option shows once; anyone
+  # with it can make valid codes, so it never leaves that service. Optional:
+  # without it, coel-vpn-connect falls back to an interactive stdin prompt.
+  secrets = osConfig.services.coel-secrets.package;
 
   # Wrapper around `openconnect --protocol=gp` (root-privileged half in
   # modules/globalprotect-openconnect.nix). LUC auth is plain
@@ -53,8 +48,7 @@ let
     name = "coel-vpn-connect";
     runtimeInputs = [
       pkgs.expect
-      pkgs.libsecret
-      pkgs.oath-toolkit
+      secrets
       pkgs.systemd
       pkgs.gnugrep
       pkgs.coreutils
@@ -66,25 +60,26 @@ let
       coel-vpn-connect [MFA_CODE]
 
         Connects the LUC GlobalProtect VPN (via openconnect). Portal password
-        is read from the login keyring (store it once with
-        coel-vpn-set-password).
+        and code come from the protected store after a fingerprint prompt
+        (store them once with coel-vpn-set-password, coel-vpn-set-mfa-secret).
 
         MFA code sources, in order of precedence:
           1. MFA_CODE argument
           2. $GP_MFA_CODE
-          3. a TOTP code generated from a seed in the keyring, if one was
-             stored with coel-vpn-set-mfa-secret
+          3. a code made by the protected store, if a seed was stored with
+             coel-vpn-set-mfa-secret
           4. a single line on stdin, read after this prints:  GP_STATUS: mfa-required
 
-        Override: $GP_PASSWORD (skip the keyring lookup)
+        Override: $GP_PASSWORD (skip the protected store: no prompt, no source 3)
 
         stdout: "GP_STATUS: <state>" lines   stderr: raw client output
         states: connecting mfa-required mfa-rejected authenticated connected
                 password-rejected mfa-failed auth-failed unexpected-exit
-                no-password mfa-timeout needs-attention timeout
+                no-password not-approved mfa-timeout needs-attention timeout
         exit:   0 connected | 2 auth-failed/password-rejected/mfa-failed/
                 unexpected-exit | 3 no-password
                 4 timeout/needs-attention | 5 mfa not supplied
+                6 not-approved
       EOF
         exit 0
       fi
@@ -105,26 +100,23 @@ let
       export GP_SESSION_FILE="''${XDG_RUNTIME_DIR:-/run/user/$uid}/coel-openconnect-luc-session"
 
       if [ -z "''${GP_PASSWORD:-}" ]; then
-        if GP_PASSWORD=$(secret-tool lookup service ${secretService} account "$vpn_user" 2>/dev/null) \
-           && [ -n "$GP_PASSWORD" ]; then
-          export GP_PASSWORD
-        else
+        # Without a password there is nothing to approve.
+        if ! coel-secrets list | grep -qx 'vpn\.password'; then
           echo "GP_STATUS: no-password"
-          echo "coel-vpn-connect: no password in keyring -- run 'coel-vpn-set-password' or set GP_PASSWORD." >&2
+          echo "coel-vpn-connect: no stored password -- run 'coel-vpn-set-password' or set GP_PASSWORD." >&2
           exit 3
         fi
-      fi
-
-      # Skip the keyring hit if a code was already given (argv/$GP_MFA_CODE).
-      if [ -z "''${GP_MFA_CODE:-}" ] && [ -z "''${1:-}" ]; then
-        if mfa_secret=$(secret-tool lookup service ${mfaSecretService} account "$vpn_user" 2>/dev/null) \
-           && [ -n "$mfa_secret" ]; then
-          if GP_MFA_CODE=$(oathtool --totp -b "$mfa_secret" 2>/dev/null) && [ -n "$GP_MFA_CODE" ]; then
-            export GP_MFA_CODE
-          else
-            echo "coel-vpn-connect: stored MFA seed produced no code (check system clock?); falling back to interactive MFA" >&2
-          fi
+        if ! released=$(coel-secrets get vpn); then
+          echo "GP_STATUS: not-approved"
+          exit 6
         fi
+        while IFS= read -r line; do
+          case "$line" in
+            password=*) export GP_PASSWORD="''${line#password=}" ;;
+            code=*) [ -n "''${GP_MFA_CODE:-}" ] || export GP_MFA_CODE="''${line#code=}" ;;
+          esac
+        done <<<"$released"
+        unset released line
       fi
 
       expect -f ${./globalprotect/openconnect-authenticate.exp} "$@"
@@ -155,69 +147,14 @@ let
     '';
   };
 
-  # Stashes the LUC portal password in the login keyring; re-run to update.
-  # Neither this nor the Nix store ever holds the secret.
-  vpnSetPassword = pkgs.writeShellApplication {
-    name = "coel-vpn-set-password";
-    runtimeInputs = [ pkgs.libsecret ];
-    text = ''
-      ${resolveUser}
-      printf 'LUC portal password for %s: ' "$vpn_user" >&2
-      read -rs pw; echo >&2
-      [ -n "$pw" ] || { echo 'empty -- aborting, nothing changed' >&2; exit 1; }
-      printf '%s' "$pw" | secret-tool store --label='${secretLabel}' \
-        service ${secretService} account "$vpn_user"
-      echo "stored in keyring (service=${secretService} account=$vpn_user)" >&2
-    '';
-  };
-
-  # Remove the stored password from the keyring.
-  vpnForgetPassword = pkgs.writeShellApplication {
-    name = "coel-vpn-forget-password";
-    runtimeInputs = [ pkgs.libsecret ];
-    text = ''
-      ${resolveUser}
-      secret-tool clear service ${secretService} account "$vpn_user"
-      echo "cleared keyring entry (service=${secretService} account=$vpn_user)" >&2
-    '';
-  };
-
-  # Stashes the TOTP seed (not a 6-digit code) so coel-vpn-connect can
-  # generate codes itself. Validated by generating a code before storing,
-  # so a mistyped secret is caught here rather than at connect time.
-  vpnSetMfaSecret = pkgs.writeShellApplication {
-    name = "coel-vpn-set-mfa-secret";
-    runtimeInputs = [ pkgs.libsecret pkgs.oath-toolkit ];
-    text = ''
-      ${resolveUser}
-      printf 'TOTP secret key for %s (from the MFA enrollment page): ' "$vpn_user" >&2
-      read -rs raw; echo >&2
-      # Microsoft shows it in space-separated groups; strip all whitespace.
-      secret=$(printf '%s' "$raw" | tr -d '[:space:]')
-      [ -n "$secret" ] || { echo 'empty -- aborting, nothing changed' >&2; exit 1; }
-
-      if ! code=$(oathtool --totp -b "$secret" 2>&1); then
-        echo "coel-vpn-set-mfa-secret: that didn't produce a valid code ($code) -- not storing it" >&2
-        exit 1
-      fi
-      echo "generated a test code ($code) -- if that doesn't match your app right now, double-check the secret before trusting this" >&2
-
-      printf '%s' "$secret" | secret-tool store --label='${mfaSecretLabel}' \
-        service ${mfaSecretService} account "$vpn_user"
-      echo "stored in keyring (service=${mfaSecretService} account=$vpn_user)" >&2
-    '';
-  };
-
-  # Remove the stored MFA seed from the keyring (back to interactive MFA).
-  vpnForgetMfaSecret = pkgs.writeShellApplication {
-    name = "coel-vpn-forget-mfa-secret";
-    runtimeInputs = [ pkgs.libsecret ];
-    text = ''
-      ${resolveUser}
-      secret-tool clear service ${mfaSecretService} account "$vpn_user"
-      echo "cleared keyring entry (service=${mfaSecretService} account=$vpn_user)" >&2
-    '';
-  };
+  # Each of these asks for a fingerprint. Re-run a set command to update.
+  vpnSecret =
+    name: command: pkgs.writeShellScriptBin name "exec ${lib.getExe secrets} ${command}";
+  vpnSetPassword = vpnSecret "coel-vpn-set-password" "set vpn password";
+  vpnForgetPassword = vpnSecret "coel-vpn-forget-password" "forget vpn password";
+  # Prints a code made from the new seed, to compare with another authenticator.
+  vpnSetMfaSecret = vpnSecret "coel-vpn-set-mfa-secret" "set vpn code";
+  vpnForgetMfaSecret = vpnSecret "coel-vpn-forget-mfa-secret" "forget vpn code";
 
   # Prints one token on stdout (connected | connecting | disconnecting |
   # disconnected); exit 0 iff connected. Ground truth is the gpd0 interface

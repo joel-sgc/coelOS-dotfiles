@@ -11,21 +11,22 @@ The earlier vendored PanGPS/PanGPA client is gone; don't go looking for it.
 
 Plain portal username + password, then a gateway MFA code (Microsoft verification
 code). Not SAML, despite `saml-default-browser=yes` in the prelogin response. The portal
-never lets the client save the password. The password lives in the login keyring
-(`secret-tool`, service `coel-vpn`); an optional TOTP seed (`coel-vpn-set-mfa-secret`)
-lets `coel-vpn-connect` generate the code itself. Without the seed a human supplies it.
+never lets the client save the password. The password and an optional TOTP seed live
+in the protected store (`modules/secrets`, bundle `vpn`), so every connect asks for a
+fingerprint or the login password. The seed never leaves that service; it hands out the
+current code. Without a seed a human supplies the code.
 
 ## Commands (all on PATH)
 
 | Command | Purpose |
 |---|---|
-| `coel-vpn-set-password` / `coel-vpn-forget-password` | Store / remove the portal password in the keyring |
-| `coel-vpn-set-mfa-secret` | Optional TOTP seed so connects need no human |
+| `coel-vpn-set-password` / `coel-vpn-forget-password` | Store / remove the portal password (asks for approval) |
+| `coel-vpn-set-mfa-secret` | Optional TOTP seed, so nobody has to type the code |
 | `coel-vpn-connect [MFA_CODE]` | Connect; `GP_STATUS:` lines on stdout, raw client output on stderr |
 | `coel-vpn-disconnect` | Disconnect, prints `GP_STATUS: disconnected` |
 | `coel-vpn-status` | One token: `connected` / `disconnected` / `unknown`; exit 0 iff connected |
 
-`GP_PASSWORD` in the environment bypasses the keyring (headless, no session bus).
+`GP_PASSWORD` in the environment bypasses the store and its prompt (headless).
 
 ## `coel-vpn-connect` contract
 
@@ -35,12 +36,15 @@ on stdin after `GP_STATUS: mfa-required` is printed. No pty needed by the caller
 Statuses are authoritative in the `echo "GP_STATUS: ..."` lines of `home/globalprotect.nix`
 and `home/globalprotect/openconnect-authenticate.exp`; the ones consumers rely on:
 `connecting`, `mfa-required`, `mfa-rejected` (another `mfa-required` follows),
-`connected`, `auth-failed`, `no-password`, `timeout`, `unexpected-exit`, `disconnected`.
+`connected`, `auth-failed`, `no-password`, `not-approved`, `timeout`, `unexpected-exit`, `disconnected`.
 
 Never hot-loop connect on failure: repeated bad portal auth can lock the account.
 
 ## Gotchas worth knowing
 
+- **The session file is untrusted**: the user writes it, root reads it, and the tunnel
+  unit starts without a prompt. `openconnect-luc-run.sh` must parse and check it, never
+  source it (`tests/globalprotect`).
 - **Route hijack**: a full-tunnel connect injects a route for the whole local subnet
   through the tunnel, breaking local DNS/LAN. `modules/globalprotect-routes.nix` /
   `home/globalprotect/vpn-routes.sh` fix it with policy routing; if LAN/DNS breaks

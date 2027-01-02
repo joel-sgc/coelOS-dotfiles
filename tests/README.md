@@ -27,8 +27,9 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 | `disk_usage/` | `coel-du` (`modules/disk-usage`): ncdu export reading, scan excludes, delete guards, a real scan of a throwaway folder. The modal can't run in the sandbox; try it by hand | python, ncdu |
 | `ask_screen/` | `scripts/coel-ask-screen.sh` (super+A) against stand-in screenshot, Claude and shell tools | bash, procps |
 | `bluetooth_agent/` | the BlueZ pairing agent (`home/bluetooth-agent`) against a fake bluetoothd on a private bus | dbus-daemon, dbus-fast |
-| `bitwarden/` | what `hosts/coelos/apps/bitwarden.nix` counts on from the packaged app (starts hidden, tray icon, manifest for Zen, name of its autostart entry), on the real app in a throwaway home. The unlock itself needs an account and a finger | the installed app, Xvfb, xwininfo, dbus-daemon, dbus-fast |
 | `bitwarden_unlock/` | `modules/bitwarden-unlock`, slow. `bitwarden-unlock` (cargo, in the package build): a stand-in extension through proxy and service, `setup` on a terminal. `bitwarden-unlock-vm`: the hardened unit with a real polkit and an emulated TPM. `bitwarden-unlock-zen`: the installed Zen and extension ask for a made-up key; run it when unlocking broke after an extension update, or after bumping bwphone. The prompt itself needs a finger | nix; network and Zen for the last |
+| `secrets/` | `modules/secrets`, slow. `secrets` (cargo, in the package build): prompts, refusals, codes. `secrets-vm`: the hardened unit with a real polkit and an emulated TPM, and `coel-vpn-connect` from start to tunnel against a stand-in openconnect. `memscan.py` is for the VM tests | nix |
+| `globalprotect/` | the root half of the VPN (`openconnect-luc-run.sh`) against hostile session files | bash |
 | `files/` | the file manager's helper (`modules/files`) on throwaway folders and files, the file chooser portal backend on a private D-Bus with a fake picker window (`files-portal`), and servers/phones through gvfs against a throwaway local sshd (`files-remote`, skipped without gvfs/sshd; not a flake check), and dragging in the real window on a headless Sway with a virtual mouse (`files-drag`). The picker window itself (`PickBar.qml`, `FilesWindow.qml`) can't run in the sandbox: it was driven under Xvfb + xdotool by hand | PyGObject; poppler, ffmpeg, ffmpegthumbnailer, libarchive for previews; dbus-daemon |
 | `gcast/` | Google Cast protocol client, discovery, HLS server (+ `mock_cast.py`, the end-to-end `integration.py`) | openssl; gstreamer for the integration |
 | `airplay/` | AirPlay (`modules/airplay`): mDNS discovery/paired-credentials parsing, the doubletake-log-line status state machine against canned output | — |
@@ -40,7 +41,7 @@ enter on a result shows its tests, failure messages and output, `r` reruns the f
 | `settings/` | `coel-settings` and `settings.toml` | python (tomllib) |
 | `hyprland/` | workspace grid logic and the settings.lua TOML parser, under Lua 5.5 | lua |
 | `quickshell/` | the overview's and the desktop's layout logic, the fingerprint tool parsing, the system job text, the share modal's logic and the launcher's row actions, under Node | node |
-| `nixos/` | NixOS VM tests (slow): the session hub / VT guard, and the boot splash -> login screen handoff | nix |
+| `nixos/` | NixOS VM tests (slow): the session hub / VT guard, the boot splash -> login screen handoff, and libvirt asking for approval outside its group (`libvirt-prompt-vm`) | nix |
 | `hyprland-swipe/` | synthetic trackpad swipes for a nested Hyprland | — |
 | `coeltest/` | the runner itself, plus its own `meta` suite | — |
 
@@ -82,4 +83,4 @@ How each kind of test returns data (this is what "not a CLI" means here):
 4. For a flake check, add a line to `checks` in `flake.nix` (`name = suite "<id>" [ tools ];`).
 
 `nix flake check` runs the pure suites in the sandbox (hyprland-grid, hyprland-settings, overview-layout, desk-layout, fingerprint, launcher-actions, share, share-hub, localsend, netwatch, region-colors, ask-screen, disk-usage, disk-usage-view, lan, lan-view, settings, gcast-castv2/
-discover/hls, miracast-wfd/profiles/linkd, test-runner, system-job, system-job-view, bitwarden, bitwarden-unlock); the ones that need a private D-Bus, gstreamer or a VM run through the runner.
+discover/hls, miracast-wfd/profiles/linkd, test-runner, system-job, system-job-view, bitwarden-unlock, secrets, vpn-session); the ones that need a private D-Bus, gstreamer or a VM run through the runner.

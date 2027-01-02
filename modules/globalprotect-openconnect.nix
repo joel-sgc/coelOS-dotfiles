@@ -51,6 +51,19 @@ in
     lucRun
   ];
 
+  # The portal login for phase 1, used by home/globalprotect.nix.
+  services.coel-secrets = {
+    user = host.user.name;
+    bundles.vpn = {
+      use = "Use the ${host.vpn.name} VPN password and sign-in code";
+      change = "Change the stored ${host.vpn.name} VPN login";
+      items = {
+        password = "text";
+        code = "totp";
+      };
+    };
+  };
+
   security.polkit.extraConfig =
     builtins.replaceStrings [ "@user@" "@uid@" ] [ host.user.name (toString host.user.uid) ]
       (builtins.readFile ./globalprotect/openconnect-luc-polkit.js);

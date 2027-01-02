@@ -34,21 +34,7 @@
       send "correct horse \u00fc 1\r"
       expect "Done." {} timeout {exit 1} eof {exit 1}
     '';
-    environment.etc."memscan.py".text = ''
-      import base64, json, sys
-      b64 = sys.argv[2].encode(); raw = base64.b64decode(b64)
-      pid, data = sys.argv[1], b""
-      for line in open(f"/proc/{pid}/maps"):
-          span, perms = line.split()[:2]
-          if perms[0] != "r" or "[v" in line: continue
-          start, end = (int(x, 16) for x in span.split("-"))
-          with open(f"/proc/{pid}/mem", "rb", 0) as mem:
-              mem.seek(start)
-              try: data += mem.read(end - start) + b"|"
-              except OSError: pass
-      pieces = lambda k: sum(data.count(k[i:i + 16]) for i in range(0, len(k) - 15, 8))
-      print(json.dumps({"control": b"org.coelos.bitwarden-unlock.unlock" in data, "raw": pieces(raw), "base64": pieces(b64)}))
-    '';
+    environment.etc."memscan.py".source = ../secrets/memscan.py;
     environment.etc."host.py".source = ../bitwarden_unlock/host.py;
   };
 
@@ -80,9 +66,10 @@
         t.assertEqual(ask("AuthenticateBiometrics"), {"Ok": True})
 
     with subtest("no copy of the key stays in the service's memory"):
-        # Any 16 bytes of it, raw or base64. The action's name is in there for sure: proof that the scan works.
-        found = json.loads(machine.succeed(f"python3 /etc/memscan.py $(systemctl show -p MainPID --value coel-bitwarden-unlock) {KEY}"))
-        t.assertEqual(found, {"control": True, "raw": 0, "base64": 0})
+        # Raw and as base64.
+        twice = base64.b64encode(KEY.encode()).decode()
+        found = json.loads(machine.succeed(f"python3 /etc/memscan.py $(systemctl show -p MainPID --value coel-bitwarden-unlock) org.coelos.bitwarden-unlock.unlock {KEY} {twice}"))
+        t.assertEqual(found, {"control": True, "found": [0, 0]})
 
     with subtest("the key survives a reboot, without anyone enrolling again"):
         machine.shutdown()

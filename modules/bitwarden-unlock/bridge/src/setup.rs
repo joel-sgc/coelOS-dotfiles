@@ -2,21 +2,22 @@
 //! Bitwarden's desktop app keeps on disk, then hands it to `enroll` as root. The password goes nowhere else.
 
 use std::{
-    fs::File,
-    io::{Read, Write},
-    os::fd::AsRawFd,
+    io::Write,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::OnceLock,
 };
 
 use aes::cipher::{BlockDecryptMut, KeyIvInit, block_padding::Pkcs7};
 use base64::{Engine, engine::general_purpose::STANDARD};
+use coel_guard::terminal::ask_password;
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
+
+/// The desktop app is not installed; setup only needs the data one login leaves behind.
+const RUN_APP: &str = "nix run github:NixOS/nixpkgs/nixos-unstable#bitwarden-desktop";
 
 type Key32 = Zeroizing<[u8; 32]>;
 
@@ -110,58 +111,6 @@ fn vault_key(password: &str, unlock: &Unlock) -> Result<Option<Zeroizing<String>
     Ok(Some(Zeroizing::new(STANDARD.encode(key))))
 }
 
-/// The terminal as it was, for the signal handler too.
-static TERMINAL: OnceLock<(i32, libc::termios)> = OnceLock::new();
-
-fn restore() {
-    if let Some((fd, was)) = TERMINAL.get() {
-        // SAFETY: a termios this process read from the same terminal; async-signal-safe.
-        unsafe { libc::tcsetattr(*fd, libc::TCSAFLUSH, was) };
-    }
-}
-
-extern "C" fn on_signal(_: libc::c_int) {
-    restore();
-    // SAFETY: async-signal-safe.
-    unsafe { libc::_exit(130) }
-}
-
-/// Asks on the terminal itself with echo off, so the password cannot come from (or end up in) a pipe by accident.
-fn ask_password(prompt: &str) -> Result<Zeroizing<String>, String> {
-    let no_tty = |_| "run this in a terminal: it asks for your master password".to_string();
-    let mut tty = File::options().read(true).write(true).open("/dev/tty").map_err(no_tty)?;
-    // SAFETY: `was` is filled in by tcgetattr before use; the handler only calls async-signal-safe functions.
-    unsafe {
-        let mut was: libc::termios = std::mem::zeroed();
-        if libc::tcgetattr(tty.as_raw_fd(), &mut was) != 0 {
-            return Err(no_tty(std::io::Error::last_os_error()));
-        }
-        // The terminal stays open as fd `dup` for the handler.
-        TERMINAL.get_or_init(|| (libc::dup(tty.as_raw_fd()), was));
-        for s in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
-            libc::signal(s, on_signal as *const () as libc::sighandler_t);
-        }
-        let mut quiet = was;
-        quiet.c_lflag &= !(libc::ECHO | libc::ECHONL);
-        libc::tcsetattr(tty.as_raw_fd(), libc::TCSAFLUSH, &quiet);
-    }
-    let _ = write!(tty, "{prompt}");
-    let mut line = Zeroizing::new(Vec::with_capacity(4096));
-    let mut byte = Zeroizing::new([0u8]);
-    let read = loop {
-        match tty.read(&mut *byte) {
-            Ok(1) if byte[0] == b'\n' => break Ok(()),
-            Ok(1) if line.len() < line.capacity() => line.push(byte[0]),
-            Ok(_) => break Err("cancelled".to_string()),
-            Err(e) => break Err(e.to_string()),
-        }
-    };
-    restore();
-    let _ = writeln!(tty);
-    read?;
-    std::str::from_utf8(&line).map(|s| Zeroizing::new(s.to_string())).map_err(|_| "that is not text".into())
-}
-
 fn default_data() -> PathBuf {
     let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
     config.unwrap_or_else(|| Path::new(&std::env::var_os("HOME").unwrap_or_default()).join(".config")).join("Bitwarden/data.json")
@@ -170,7 +119,7 @@ fn default_data() -> PathBuf {
 pub fn run(user: Option<&str>, data: Option<PathBuf>, sudo: &Path) -> Result<(), String> {
     let path = data.unwrap_or_else(default_data);
     let json = std::fs::read_to_string(&path)
-        .map_err(|e| format!("{}: {e}\nLog in to Bitwarden's desktop app once, then try again.", path.display()))?;
+        .map_err(|e| format!("{}: {e}\nLog in to Bitwarden's desktop app once, then try again:\n  {RUN_APP}", path.display()))?;
     let mut all = accounts(&json)?;
     if let Some(user) = user {
         all.retain(|a| a.id == user);
@@ -192,7 +141,7 @@ pub fn run(user: Option<&str>, data: Option<PathBuf>, sudo: &Path) -> Result<(),
         if key.is_some() {
             break;
         }
-        println!("Wrong password. (Changed it recently? Open the desktop app once so it catches up.)");
+        println!("Wrong password. (Changed it recently? Open the desktop app once so it catches up: {RUN_APP})");
     }
     let key = key.ok_or("giving up after three tries")?;
 

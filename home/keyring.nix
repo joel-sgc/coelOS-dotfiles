@@ -15,8 +15,7 @@
   #     --method org.freedesktop.Secret.Service.SetAlias default \
   #     /org/freedesktop/secrets/collection/login
   #
-  # Secrets that were stored in the old Default keyring are NOT moved by this
-  # (e.g. re-run coel-vpn-set-password for the GlobalProtect password).
+  # Secrets that were stored in the old Default keyring are NOT moved by this.
   home.activation.keyringDefaultIsLogin = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     keyrings="$HOME/.local/share/keyrings"
     if [ -d "$keyrings" ] && [ "$(cat "$keyrings/default" 2>/dev/null)" != "login" ]; then

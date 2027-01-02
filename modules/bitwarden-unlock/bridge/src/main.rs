@@ -10,14 +10,14 @@ mod proxy;
 mod setup;
 mod store;
 
-use std::{io::Read, path::PathBuf, process::exit};
+use std::{io::Read, process::exit};
 
+use coel_guard::{SYSTEMD_CREDS, flag};
 use zeroize::Zeroizing;
 
 pub const SOCKET: &str = "/run/coel-bitwarden-unlock.sock";
 const STORE: &str = "/var/lib/coel-bitwarden-unlock";
-/// Full paths: both get the vault key, and sudo keeps the user's PATH here, so a name could be answered by any program.
-const SYSTEMD_CREDS: &str = "/run/current-system/sw/bin/systemd-creds";
+/// A full path: it gets the vault key, and the user's PATH could hold another program by that name.
 const SUDO: &str = "/run/wrappers/bin/sudo";
 
 const USAGE: &str = "usage: coel-bitwarden-unlock <command>
@@ -28,16 +28,8 @@ const USAGE: &str = "usage: coel-bitwarden-unlock <command>
   daemon             the service
   proxy              the browser's side of it";
 
-/// `--name value` from the command line, or the default.
-fn flag(args: &[String], name: &str, default: &str) -> PathBuf {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map_or(default, String::as_str).into()
-}
-
 fn run(args: &[String]) -> Result<(), String> {
-    let store = store::Store {
-        dir: flag(args, "--store", STORE),
-        systemd_creds: flag(args, "--systemd-creds", SYSTEMD_CREDS),
-    };
+    let store = store::Store::new(flag(args, "--store", STORE), flag(args, "--systemd-creds", SYSTEMD_CREDS));
     let user = || args.get(1).ok_or(USAGE.to_string());
     match args.first().map(String::as_str) {
         Some("daemon") => daemon::run(daemon::Config {
@@ -72,11 +64,7 @@ fn run(args: &[String]) -> Result<(), String> {
 }
 
 fn main() {
-    // SAFETY: plain settings for this process. No core dumps, and no reading our memory for the user's other programs.
-    unsafe {
-        libc::setrlimit(libc::RLIMIT_CORE, &libc::rlimit { rlim_cur: 0, rlim_max: 0 });
-        libc::prctl(libc::PR_SET_DUMPABLE, 0);
-    }
+    coel_guard::harden();
     if let Err(e) = run(&std::env::args().skip(1).collect::<Vec<_>>()) {
         eprintln!("{e}");
         exit(1);

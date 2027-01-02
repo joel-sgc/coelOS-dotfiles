@@ -9,10 +9,15 @@
 # $HIP_WRAPPER is exported by the Nix wrapper around this script -- the
 # store path of coel-openconnect-hipreport (modules/globalprotect-openconnect.nix).
 #
-# Env: GP_IFACE   tunnel interface name (default gpd0, matches vpn-routes.sh)
+# The session file belongs to the user and this unit starts without a prompt, so
+# everything in it is untrusted: never source it, and check each value before it
+# reaches root's openconnect, which would run a program named in an option.
+#
+# Env: GP_IFACE         tunnel interface name (default gpd0, matches vpn-routes.sh)
+#      GP_SESSION_FILE  for the tests
 
 uid="${1:?usage: coel-openconnect-luc-run <uid>}"
-session_file="/run/user/$uid/coel-openconnect-luc-session"
+session_file="${GP_SESSION_FILE:-/run/user/$uid/coel-openconnect-luc-session}"
 iface="${GP_IFACE:-gpd0}"
 
 # A device named $iface can be left behind persistent (survives its owning
@@ -30,11 +35,32 @@ if [ ! -r "$session_file" ]; then
   exit 1
 fi
 
-set -a
-# shellcheck disable=SC1090
-. "$session_file"
-set +a
-rm -f "$session_file"
+session=$(head -c 65536 -- "$session_file" | tr -d '\0')
+rm -f -- "$session_file"
+
+# field NAME PATTERN: the value of a NAME='value' line, as the .exp file's shq
+# wrote it. Empty if there is none; stops here if it does not match PATTERN.
+field() {
+  local line value=""
+  while IFS= read -r line; do
+    case "$line" in
+      "$1='"*"'") value="${line#"$1='"}"; value="${value%"'"}" ;;
+    esac
+  done <<<"$session"
+  value="${value//"'\\''"/"'"}"
+  if [ -n "$value" ] && ! [[ "$value" =~ ^($2)$ ]]; then
+    echo "coel-openconnect-luc-run: unexpected $1 in the session file" >&2
+    return 1
+  fi
+  printf '%s' "$value"
+}
+
+host_re='[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?'
+COOKIE=$(field COOKIE '.*') || exit 1
+CONNECT_URL=$(field CONNECT_URL "(https://)?$host_re(/[A-Za-z0-9._~%/?=&:+-]*)?") || exit 1
+HOST=$(field HOST "$host_re") || exit 1
+FINGERPRINT=$(field FINGERPRINT '[A-Za-z0-9:+/=-]+') || exit 1
+RESOLVE=$(field RESOLVE '[][A-Za-z0-9.:-]+') || exit 1
 
 : "${COOKIE:?session file had no COOKIE}"
 target="${CONNECT_URL:-${HOST:?session file had neither CONNECT_URL nor HOST}}"
